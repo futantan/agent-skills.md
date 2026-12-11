@@ -24,19 +24,27 @@ type RepoTreeResponse = {
   truncated: boolean;
 };
 
+// GitHub treats owner and repository names case-insensitively.
+export function repoFilesCacheTag(owner: string, repo: string) {
+  return `github-repo-files:${owner.toLowerCase()}/${repo.toLowerCase()}`;
+}
+
 export async function fetchRepoTree(
   owner: string,
   repo: string,
   token?: string
 ): Promise<RepoTreeEntry[]> {
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+  const tag = repoFilesCacheTag(owner, repo);
   const repoInfo = await getJson<RepoInfo>(
     `${API_BASE}/repos/${owner}/${repo}`,
-    headers
+    headers,
+    tag
   );
   const treeResponse = await getJson<RepoTreeResponse>(
     `${API_BASE}/repos/${owner}/${repo}/git/trees/${repoInfo.default_branch}?recursive=1`,
-    headers
+    headers,
+    tag
   );
 
   if (treeResponse.truncated) {
@@ -64,11 +72,17 @@ export async function fetchFileContent(
   repo: string,
   path: string,
   token?: string
-): Promise<{ content?: string; encoding?: string; size: number; type: string; }> {
+): Promise<{
+  content?: string;
+  encoding?: string;
+  size: number;
+  type: string;
+}> {
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
   return getJson(
     `${API_BASE}/repos/${owner}/${repo}/contents/${path}`,
-    headers
+    headers,
+    repoFilesCacheTag(owner, repo)
   );
 }
 
@@ -158,7 +172,11 @@ function sortTree(node: FileNode) {
   }
 }
 
-async function getJson<T>(url: string, headers?: Record<string, string>) {
+async function getJson<T>(
+  url: string,
+  headers?: Record<string, string>,
+  tag?: string
+) {
   const response = await fetch(url, {
     headers: {
       Accept: "application/vnd.github+json",
@@ -167,6 +185,7 @@ async function getJson<T>(url: string, headers?: Record<string, string>) {
     },
     next: {
       revalidate: 3600,
+      ...(tag ? { tags: [tag] } : {}),
     },
   });
   if (!response.ok) {
@@ -177,7 +196,9 @@ async function getJson<T>(url: string, headers?: Record<string, string>) {
       statusText: response.statusText,
       body: errorBody,
     });
-    throw new Error(`Failed to fetch ${url}: ${response.status} ${response.statusText}`);
+    throw new Error(
+      `Failed to fetch ${url}: ${response.status} ${response.statusText}`
+    );
   }
   return response.json() as Promise<T>;
 }
