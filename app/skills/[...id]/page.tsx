@@ -15,6 +15,7 @@ import { getAuthorSlug } from "@/lib/author-utils";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import {
   buildInstallCommands,
+  COPY_REPOS_SHOWN,
   currentRepoId,
   isRealCategory,
   isRealLicense,
@@ -43,8 +44,6 @@ const FACT_PILL =
 const SIDE_CARD = "rounded-2xl border border-border/40 bg-muted/20 p-4 sm:p-5";
 const SIDE_LABEL =
   "text-[11px] font-semibold uppercase tracking-[0.22em] wrap-break-word text-muted-foreground";
-// Repositories named in the "Also in" card; the rest are counted.
-const COPY_REPOS_SHOWN = 8;
 const SIDE_LINK =
   "text-foreground/80 underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary/50";
 
