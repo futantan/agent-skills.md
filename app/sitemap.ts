@@ -12,6 +12,7 @@ const HUB_PATHS = [
   "/authors",
   "/tags",
   "/categories",
+  "/agents",
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
