@@ -2,6 +2,7 @@ import { db } from "@/db";
 import { reposTable, skillsTable } from "@/db/schema";
 import { getAuthorDisplayName } from "@/lib/author-utils";
 import {
+  currentRepoId,
   listOncePerRepository,
   REPO_MIN_INDEXABLE_SKILLS,
 } from "@/lib/skill-seo";
@@ -463,6 +464,18 @@ export const fetchIndexableRepos = unstable_cache(
   ["browse:indexable-repos:once-per-repository"],
   { revalidate: SITEMAP_REVALIDATE_SECONDS }
 );
+
+// The id a repository's page lives under. A renamed repository is listed under
+// its current GitHub name once its skills have moved there; until then it
+// keeps the id it is stored under.
+export async function repoPageId(repo: { id: string; url: string }) {
+  const currentId = currentRepoId(repo.url);
+  if (currentId === repo.id) {
+    return repo.id;
+  }
+  const repos = await fetchIndexableRepos();
+  return repos.some(({ id }) => id === currentId) ? currentId : repo.id;
+}
 
 // bodyFetchedAt moves when the stored body does; updatedAt moves on every repo
 // sync. Strings, because unstable_cache serializes to JSON.
