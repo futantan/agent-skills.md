@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillsExplorer } from "@/components/skills-explorer";
 import { client } from "@/lib/api/orpc";
-import { pageMetadata } from "@/lib/page-metadata";
+import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
 import { websiteJsonLd } from "@/lib/structured-data";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
@@ -20,12 +20,20 @@ type HomeProps = {
   searchParams?: Promise<SearchParams>;
 };
 
-export const metadata: Metadata = {
-  ...pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/" }),
-  // The root layout's template only reaches the segments below this one.
-  title: { absolute: `${TITLE} | ${siteConfig.site.name}` },
-  alternates: { canonical: "/" },
-};
+// A search or a later page repeats skills that have pages of their own, so
+// only the bare home page is indexed.
+export async function generateMetadata({
+  searchParams,
+}: HomeProps): Promise<Metadata> {
+  const { q, page } = (await searchParams) ?? {};
+  const isVariant = q !== undefined || page !== undefined;
+  return {
+    ...pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/" }),
+    // The root layout's template only reaches the segments below this one.
+    title: { absolute: `${TITLE} | ${siteConfig.site.name}` },
+    ...(isVariant ? { robots: NOINDEX } : { alternates: { canonical: "/" } }),
+  };
+}
 
 export default async function Home({ searchParams }: HomeProps) {
   const resolvedSearchParams = await searchParams;

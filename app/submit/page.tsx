@@ -1,7 +1,19 @@
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
+import { pageMetadata } from "@/lib/page-metadata";
+import type { Metadata } from "next";
 import { SubmitForm } from "./submit-form";
+
+export const metadata: Metadata = {
+  ...pageMetadata({
+    title: "Submit a Skills Repository",
+    description:
+      "Paste a GitHub repository link to add its Agent Skills to the directory. Every SKILL.md with a name and description is listed.",
+    path: "/submit",
+  }),
+  alternates: { canonical: "/submit" },
+};
 
 export default function SubmitPage() {
   return (

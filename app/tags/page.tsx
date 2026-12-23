@@ -3,44 +3,51 @@ import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchTagsIndex } from "@/lib/browse-queries";
-import { pageMetadata } from "@/lib/page-metadata";
+import { hubMetadata } from "@/lib/page-metadata";
 import { absoluteUrl } from "@/lib/site-config";
+import { parseHubPage } from "@/lib/skill-seo";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  ...pageMetadata({
-    title: "Agent Skills Tags",
-    description:
-      "Browse all Agent Skills tags to find Agent Skills collections by topic, from automation to research and beyond.",
-    path: "/tags",
-  }),
-  alternates: { canonical: "/tags" },
-};
+const DESCRIPTION =
+  "Browse all Agent Skills tags to find Agent Skills collections by topic, from automation to research and beyond.";
+
+const tagsPath = (page: number) => (page > 1 ? `/tags?page=${page}` : "/tags");
 
 type TagsPageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+export async function generateMetadata({
+  searchParams,
+}: TagsPageProps): Promise<Metadata> {
+  return hubMetadata({
+    title: "Agent Skills Tags",
+    description: DESCRIPTION,
+    page: parseHubPage((await searchParams).page),
+    buildPath: tagsPath,
+  });
+}
+
 export default async function TagsPage({ searchParams }: TagsPageProps) {
-  const resolvedSearchParams = await searchParams;
-  const pageParam =
-    typeof resolvedSearchParams?.page === "string"
-      ? resolvedSearchParams.page
-      : "";
-  const parsedPage = Number.parseInt(pageParam, 10);
-  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const currentPage = parseHubPage((await searchParams).page);
+  if (!currentPage) {
+    notFound();
+  }
+
   const tags = await fetchTagsIndex();
   const totalTags = tags.length;
   const totalPages = Math.max(1, Math.ceil(totalTags / DEFAULT_PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
+  if (currentPage > totalPages) {
+    notFound();
+  }
+
   const startIndex = (currentPage - 1) * DEFAULT_PAGE_SIZE;
   const pagedTags = tags.slice(startIndex, startIndex + DEFAULT_PAGE_SIZE);
-  const buildPageHref = (value: number) =>
-    value > 1 ? `/tags?page=${value}` : "/tags";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -108,7 +115,7 @@ export default async function TagsPage({ searchParams }: TagsPageProps) {
               ))}
             </div>
             <PaginationNav
-              buildHref={buildPageHref}
+              buildHref={tagsPath}
               currentPage={currentPage}
               totalItems={totalTags}
               totalPages={totalPages}

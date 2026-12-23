@@ -3,52 +3,60 @@ import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchCategoriesIndex } from "@/lib/browse-queries";
-import { pageMetadata } from "@/lib/page-metadata";
+import { hubMetadata } from "@/lib/page-metadata";
 import { absoluteUrl } from "@/lib/site-config";
+import { parseHubPage } from "@/lib/skill-seo";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  ...pageMetadata({
-    title: "Agent Skills Categories",
-    description:
-      "Browse Agent Skills categories to explore curated collections, from automation to research and beyond.",
-    path: "/categories",
-  }),
-  alternates: { canonical: "/categories" },
-};
+const DESCRIPTION =
+  "Browse Agent Skills categories to explore curated collections, from automation to research and beyond.";
+
+const categoriesPath = (page: number) =>
+  page > 1 ? `/categories?page=${page}` : "/categories";
 
 type CategoriesPageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({
+  searchParams,
+}: CategoriesPageProps): Promise<Metadata> {
+  return hubMetadata({
+    title: "Agent Skills Categories",
+    description: DESCRIPTION,
+    page: parseHubPage((await searchParams).page),
+    buildPath: categoriesPath,
+  });
+}
 
 export default async function CategoriesPage({
   searchParams,
 }: CategoriesPageProps) {
-  const resolvedSearchParams = await searchParams;
-  const pageParam =
-    typeof resolvedSearchParams?.page === "string"
-      ? resolvedSearchParams.page
-      : "";
-  const parsedPage = Number.parseInt(pageParam, 10);
-  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const currentPage = parseHubPage((await searchParams).page);
+  if (!currentPage) {
+    notFound();
+  }
+
   const categories = await fetchCategoriesIndex();
   const totalCategories = categories.length;
   const totalPages = Math.max(
     1,
     Math.ceil(totalCategories / DEFAULT_PAGE_SIZE)
   );
-  const currentPage = Math.min(page, totalPages);
+  if (currentPage > totalPages) {
+    notFound();
+  }
+
   const startIndex = (currentPage - 1) * DEFAULT_PAGE_SIZE;
   const pagedCategories = categories.slice(
     startIndex,
     startIndex + DEFAULT_PAGE_SIZE
   );
-  const buildPageHref = (value: number) =>
-    value > 1 ? `/categories?page=${value}` : "/categories";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -116,7 +124,7 @@ export default async function CategoriesPage({
               ))}
             </div>
             <PaginationNav
-              buildHref={buildPageHref}
+              buildHref={categoriesPath}
               currentPage={currentPage}
               totalItems={totalCategories}
               totalPages={totalPages}
