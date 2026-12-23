@@ -29,6 +29,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { unstable_cache } from "next/cache";
 import * as z from "zod";
 
 const paginationInput = z.object({
@@ -65,50 +66,78 @@ const buildTagMatch = (normalizedTag: string) =>
 const buildCategoryMatch = (normalizedCategory: string) =>
   eq(skillsTable.category, normalizedCategory);
 
+const skillListColumns = {
+  id: skillsTable.id,
+  repoId: skillsTable.repoId,
+  name: skillsTable.name,
+  description: skillsTable.description,
+  category: skillsTable.category,
+  tags: skillsTable.tags,
+  authorName: skillsTable.authorName,
+  authorUrl: skillsTable.authorUrl,
+  authorAvatarUrl: skillsTable.authorAvatarUrl,
+  repoStars: reposTable.stars,
+  repoForks: reposTable.forks,
+};
+
+// A repo's position among its own skills. A renamed repo keeps its old id
+// with the new URL, so the URL is what tells two repos apart.
+const rankInRepo = sql<number>`row_number() over (
+  partition by coalesce(${reposTable.url}, ${skillsTable.repoId})
+  order by ${skillsTable.indexable} desc, ${skillsTable.name}, ${skillsTable.id}
+)`;
+
 async function fetchSkillsPage({
   where,
   page,
   pageSize,
+  spreadRepos = false,
 }: {
   where?: SQL;
   page: number;
   pageSize: number;
+  // Every repo's first skill comes before any repo's second, so one large
+  // repo cannot fill a page.
+  spreadRepos?: boolean;
 }) {
   const offset = (page - 1) * pageSize;
-  const listQuery = db
-    .select({
-      id: skillsTable.id,
-      repoId: skillsTable.repoId,
-      name: skillsTable.name,
-      description: skillsTable.description,
-      category: skillsTable.category,
-      tags: skillsTable.tags,
-      authorName: skillsTable.authorName,
-      authorUrl: skillsTable.authorUrl,
-      authorAvatarUrl: skillsTable.authorAvatarUrl,
-      createdAt: skillsTable.createdAt,
-      updatedAt: skillsTable.updatedAt,
-      repoStars: reposTable.stars,
-      repoForks: reposTable.forks,
-    })
+  const skills = db
+    .select(skillListColumns)
+    .from(skillsTable)
+    .leftJoin(reposTable, eq(skillsTable.repoId, reposTable.id));
+  const ranked = db
+    .select({ ...skillListColumns, rankInRepo: rankInRepo.as("rank_in_repo") })
     .from(skillsTable)
     .leftJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
-    .orderBy(
-      desc(sql`coalesce(${reposTable.stars}, 0)`),
-      desc(skillsTable.updatedAt),
-      skillsTable.id
-    )
-    .limit(pageSize)
-    .offset(offset);
+    .where(where)
+    .as("ranked");
+
+  // The subquery's own columns, without the rank it is ordered by.
+  const { rankInRepo: rank, ...rankedColumns } = ranked._.selectedFields;
+
+  const listQuery = spreadRepos
+    ? db
+        .select(rankedColumns)
+        .from(ranked)
+        .orderBy(rank, desc(sql`coalesce(${ranked.repoStars}, 0)`), ranked.id)
+        .limit(pageSize)
+        .offset(offset)
+    : skills
+        .where(where)
+        .orderBy(
+          desc(sql`coalesce(${reposTable.stars}, 0)`),
+          desc(skillsTable.updatedAt),
+          skillsTable.id
+        )
+        .limit(pageSize)
+        .offset(offset);
 
   const countQuery = db
     .select({ count: sql<number>`count(*)` })
-    .from(skillsTable);
+    .from(skillsTable)
+    .where(where);
 
-  const list = where ? listQuery.where(where) : listQuery;
-  const count = where ? countQuery.where(where) : countQuery;
-
-  const [items, countRows] = await Promise.all([list, count]);
+  const [items, countRows] = await Promise.all([listQuery, countQuery]);
   const total = Number(countRows[0]?.count ?? 0);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -121,14 +150,21 @@ async function fetchSkillsPage({
   };
 }
 
-const listSkills = os
-  .input(paginationInput)
-  .handler(async ({ input }) => {
-    return fetchSkillsPage({
-      page: input.page,
-      pageSize: input.pageSize,
-    });
+// The listing without a query is the home page. Ranking every skill takes a
+// few hundred milliseconds, and the result only moves when repos sync.
+const fetchDefaultSkillsPage = unstable_cache(
+  (page: number, pageSize: number) =>
+    fetchSkillsPage({ page, pageSize, spreadRepos: true }),
+  ["skills:default-page"],
+  { revalidate: 300 }
+);
+
+const listSkills = os.input(paginationInput).handler(async ({ input }) => {
+  return fetchSkillsPage({
+    page: input.page,
+    pageSize: input.pageSize,
   });
+});
 
 const searchSkills = os
   .input(
@@ -141,10 +177,7 @@ const searchSkills = os
   .handler(async ({ input }) => {
     const query = input.query?.trim() ?? "";
     if (!query) {
-      return fetchSkillsPage({
-        page: input.page,
-        pageSize: input.pageSize,
-      });
+      return fetchDefaultSkillsPage(input.page, input.pageSize);
     }
 
     const escaped = query.replace(/[%_]/g, "\\$&");
@@ -152,6 +185,7 @@ const searchSkills = os
     return fetchSkillsPage({
       page: input.page,
       pageSize: input.pageSize,
+      spreadRepos: true,
       where: or(
         ilike(skillsTable.name, pattern),
         ilike(skillsTable.description, pattern),
@@ -353,55 +387,51 @@ const tagSummary = os.input(tagInput).handler(async ({ input }) => {
   };
 });
 
-const tagSkills = os
-  .input(tagPaginationInput)
-  .handler(async ({ input }) => {
-    const normalizedTag = input.tag.trim();
-    const tagMatch = buildTagMatch(normalizedTag);
-    const offset = (input.page - 1) * input.pageSize;
+const tagSkills = os.input(tagPaginationInput).handler(async ({ input }) => {
+  const normalizedTag = input.tag.trim();
+  const tagMatch = buildTagMatch(normalizedTag);
+  const offset = (input.page - 1) * input.pageSize;
 
-    const items = await db
-      .select({
-        id: skillsTable.id,
-        repoId: skillsTable.repoId,
-        name: skillsTable.name,
-        description: skillsTable.description,
-        category: skillsTable.category,
-        tags: skillsTable.tags,
-        authorName: skillsTable.authorName,
-        authorUrl: skillsTable.authorUrl,
-        authorAvatarUrl: skillsTable.authorAvatarUrl,
-        createdAt: skillsTable.createdAt,
-        updatedAt: skillsTable.updatedAt,
-        repoStars: reposTable.stars,
-        repoForks: reposTable.forks,
-      })
-      .from(skillsTable)
-      .leftJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
-      .where(tagMatch)
-      .orderBy(desc(skillsTable.updatedAt))
-      .limit(input.pageSize)
-      .offset(offset);
+  const items = await db
+    .select({
+      id: skillsTable.id,
+      repoId: skillsTable.repoId,
+      name: skillsTable.name,
+      description: skillsTable.description,
+      category: skillsTable.category,
+      tags: skillsTable.tags,
+      authorName: skillsTable.authorName,
+      authorUrl: skillsTable.authorUrl,
+      authorAvatarUrl: skillsTable.authorAvatarUrl,
+      createdAt: skillsTable.createdAt,
+      updatedAt: skillsTable.updatedAt,
+      repoStars: reposTable.stars,
+      repoForks: reposTable.forks,
+    })
+    .from(skillsTable)
+    .leftJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
+    .where(tagMatch)
+    .orderBy(desc(skillsTable.updatedAt))
+    .limit(input.pageSize)
+    .offset(offset);
 
-    return { items, page: input.page, pageSize: input.pageSize };
-  });
+  return { items, page: input.page, pageSize: input.pageSize };
+});
 
-const categorySummary = os
-  .input(categoryInput)
-  .handler(async ({ input }) => {
-    const normalizedCategory = input.category.trim();
-    const categoryMatch = buildCategoryMatch(normalizedCategory);
+const categorySummary = os.input(categoryInput).handler(async ({ input }) => {
+  const normalizedCategory = input.category.trim();
+  const categoryMatch = buildCategoryMatch(normalizedCategory);
 
-    const [{ count }] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(skillsTable)
-      .where(categoryMatch);
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(skillsTable)
+    .where(categoryMatch);
 
-    return {
-      totalCount: Number(count ?? 0),
-      category: normalizedCategory,
-    };
-  });
+  return {
+    totalCount: Number(count ?? 0),
+    category: normalizedCategory,
+  };
+});
 
 const categorySkills = os
   .input(categoryPaginationInput)
