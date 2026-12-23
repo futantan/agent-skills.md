@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillFilesExplorer } from "@/components/skill-files-explorer";
 import { client } from "@/lib/api/orpc";
+import { fetchRepoPage, repoPageId } from "@/lib/browse-queries";
 import { getAuthorSlug } from "@/lib/author-utils";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import {
@@ -13,6 +14,7 @@ import {
   isRealCategory,
   isRealLicense,
   metaDescription,
+  repoIdOfSkill,
   repoPath,
   skillGithubUrl,
   skillIndexing,
@@ -110,6 +112,13 @@ export default async function SkillDetailPage({
   const skill = await fetchSkill(normalizedId);
 
   if (!skill) {
+    // A skill deleted upstream, or moved inside its repository: the old
+    // address leads to the repository's page, which lists what is there now.
+    const repoId = repoIdOfSkill(normalizedId);
+    const repoPage = repoId ? await fetchRepoPage(repoId) : null;
+    if (repoPage && repoPage.skills.length > 0) {
+      permanentRedirect(repoPath(await repoPageId(repoPage.repo)));
+    }
     notFound();
   }
 
