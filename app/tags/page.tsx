@@ -3,7 +3,7 @@ import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchTagsIndex } from "@/lib/browse-queries";
-import { hubMetadata } from "@/lib/page-metadata";
+import { hubMetadata, NOINDEX } from "@/lib/page-metadata";
 import { absoluteUrl } from "@/lib/site-config";
 import { parseHubPage } from "@/lib/skill-seo";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
@@ -25,12 +25,26 @@ type TagsPageProps = {
 export async function generateMetadata({
   searchParams,
 }: TagsPageProps): Promise<Metadata> {
-  return hubMetadata({
+  const page = parseHubPage((await searchParams).page);
+  const metadata = hubMetadata({
     title: "Agent Skills Tags",
     description: DESCRIPTION,
-    page: parseHubPage((await searchParams).page),
+    page,
     buildPath: tagsPath,
   });
+  if (!page) {
+    return metadata;
+  }
+
+  // Tags with indexable skills come first. A page past them leads only to
+  // noindex pages, so it is noindex itself, without a canonical.
+  const tags = await fetchTagsIndex();
+  const startIndex = (page - 1) * DEFAULT_PAGE_SIZE;
+  return tags
+    .slice(startIndex, startIndex + DEFAULT_PAGE_SIZE)
+    .some((tag) => tag.indexableCount > 0)
+    ? metadata
+    : { ...metadata, alternates: undefined, robots: NOINDEX };
 }
 
 export default async function TagsPage({ searchParams }: TagsPageProps) {

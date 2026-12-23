@@ -1,6 +1,7 @@
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CodeBlockCommand } from "@/components/code-block-command";
 import { JsonLd } from "@/components/json-ld";
+import { RepoBadgeSnippet } from "@/components/repo-badge-snippet";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchRepoPage, repoPageId } from "@/lib/browse-queries";
@@ -11,20 +12,18 @@ import {
   REPO_MIN_INDEXABLE_SKILLS,
   repoPath,
   skillPath,
-  summarize,
 } from "@/lib/skill-seo";
 import { itemListJsonLd } from "@/lib/structured-data";
 import { GitFork, Github, Star } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { RepoSkillList, repoSkillsPath } from "./repo-skill-list";
 
 export const revalidate = 300;
 
 type RepoPageProps = {
   params: Promise<{ owner: string; repo: string }>;
 };
-
-const DESCRIPTION_PREVIEW_LENGTH = 140;
 
 async function loadRepo({ params }: RepoPageProps) {
   const { owner, repo } = await params;
@@ -34,7 +33,8 @@ async function loadRepo({ params }: RepoPageProps) {
     return null;
   }
 
-  // A repo with indexable skills lists only those, like the skills hub.
+  // A repo with indexable skills lists only those, like the skills hub. The
+  // rest are one click away, on the page that lists every skill.
   const indexable = page.skills.filter((skill) => skill.indexable);
   return {
     ...page,
@@ -164,39 +164,25 @@ export default async function RepoPage(props: RepoPageProps) {
           <h2 className="text-lg font-semibold text-foreground">
             Skills in this repository
           </h2>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {listed.map((skill) => (
-              <li key={skill.id}>
-                <a
-                  className="group block h-full rounded-2xl border border-border/40 bg-card/50 p-4 transition hover:border-border hover:bg-card"
-                  href={skillPath(skill.id)}
-                >
-                  <span className="block font-semibold text-foreground group-hover:text-primary">
-                    {skill.name}
-                  </span>
-                  <span className="mt-1 block text-sm text-muted-foreground">
-                    {summarize(skill.description, DESCRIPTION_PREVIEW_LENGTH)}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-4">
+            <RepoSkillList skills={listed} />
+          </div>
           {unlisted > 0 ? (
             <p className="mt-6 text-sm text-muted-foreground">
               {unlisted.toLocaleString("en-US")} more skills from this
-              repository are on{" "}
+              repository are not shown here.{" "}
               <a
                 className="font-semibold text-foreground transition hover:text-primary"
-                href={repo.url}
-                rel="noopener noreferrer"
-                target="_blank"
+                href={repoSkillsPath(repo.id)}
               >
-                GitHub
+                Show all {totalSkills.toLocaleString("en-US")} skills{" "}
+                <span className="text-primary">→</span>
               </a>
-              .
             </p>
           ) : null}
         </section>
+
+        <RepoBadgeSnippet repoId={repo.id} />
       </main>
 
       <SiteFooter />
