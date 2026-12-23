@@ -17,6 +17,7 @@ import {
   skillGithubUrl,
   skillIndexing,
   skillMarkdownPath,
+  renamedSkillId,
   skillPath,
   skillTitle,
 } from "@/lib/skill-seo";
@@ -25,7 +26,7 @@ import { skillJsonLd } from "@/lib/structured-data";
 import { GitFork, Github, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 
 export const revalidate = 86400;
@@ -110,6 +111,11 @@ export default async function SkillDetailPage({
 
   if (!skill) {
     notFound();
+  }
+
+  const renamedId = renamedSkillId(skill);
+  if (renamedId) {
+    permanentRedirect(skillPath(renamedId));
   }
 
   const [markdownPreview, relatedSkills] = await Promise.all([

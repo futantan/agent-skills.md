@@ -6,6 +6,9 @@ import {
   isRealLicense,
   metaDescription,
   parseHubPage,
+  currentRepoId,
+  listOncePerRepository,
+  renamedSkillId,
   repoPath,
   skillGithubUrl,
   skillHubPath,
@@ -175,5 +178,99 @@ describe("metaDescription", () => {
   it("cuts long text at a word boundary near 160 characters", () => {
     const result = metaDescription("word ".repeat(60));
     expect(result).toBe(`${"word ".repeat(32).trim()}…`);
+  });
+});
+
+describe("renamedSkillId", () => {
+  const url = "https://github.com/openclaw/openclaw";
+  const copy = {
+    id: "steipete/clawdis/gog",
+    repoId: "steipete/clawdis",
+    repoUrl: url,
+    primaryId: "openclaw/openclaw/gog",
+    primaryRepoId: "openclaw/openclaw",
+    primaryRepoUrl: url,
+  };
+
+  it("names the primary of a skill whose repository was renamed", () => {
+    expect(renamedSkillId(copy)).toBe("openclaw/openclaw/gog");
+  });
+
+  it("leaves a copy in another repository alone", () => {
+    expect(
+      renamedSkillId({
+        ...copy,
+        primaryId: "fork/openclaw/gog",
+        primaryRepoId: "fork/openclaw",
+        primaryRepoUrl: "https://github.com/fork/openclaw",
+      })
+    ).toBeNull();
+  });
+
+  it("leaves a different skill of the same repository alone", () => {
+    expect(
+      renamedSkillId({ ...copy, primaryId: "openclaw/openclaw/gog-v2" })
+    ).toBeNull();
+    expect(
+      renamedSkillId({
+        ...copy,
+        primaryId: "steipete/clawdis/gog-copy",
+        primaryRepoId: "steipete/clawdis",
+      })
+    ).toBeNull();
+  });
+
+  it("leaves a skill without a primary alone", () => {
+    expect(
+      renamedSkillId({
+        ...copy,
+        primaryId: null,
+        primaryRepoId: null,
+        primaryRepoUrl: null,
+      })
+    ).toBeNull();
+  });
+});
+
+describe("listOncePerRepository", () => {
+  const url = "https://github.com/openclaw/openclaw";
+  const repo = (id: string, skillCount: number, repoUrl = url) => ({
+    id,
+    url: repoUrl,
+    skillCount,
+  });
+
+  it("keeps the id with the most skills and the order of the rest", () => {
+    const other = repo(
+      "obra/superpowers",
+      14,
+      "https://github.com/obra/superpowers"
+    );
+    expect(
+      listOncePerRepository([
+        repo("steipete/clawdis", 17),
+        other,
+        repo("openclaw/openclaw", 82),
+      ]).map(({ id }) => id)
+    ).toEqual(["obra/superpowers", "openclaw/openclaw"]);
+  });
+
+  it("prefers the current GitHub name on a tie, whichever comes first", () => {
+    const ids = (repos: ReturnType<typeof repo>[]) =>
+      listOncePerRepository(repos).map(({ id }) => id);
+    expect(
+      ids([repo("steipete/clawdis", 5), repo("openclaw/openclaw", 5)])
+    ).toEqual(["openclaw/openclaw"]);
+    expect(
+      ids([repo("openclaw/openclaw", 5), repo("steipete/clawdis", 5)])
+    ).toEqual(["openclaw/openclaw"]);
+  });
+});
+
+describe("currentRepoId", () => {
+  it("reads owner and name from the GitHub url", () => {
+    expect(currentRepoId("https://github.com/PostHog/posthog/")).toBe(
+      "PostHog/posthog"
+    );
   });
 });
