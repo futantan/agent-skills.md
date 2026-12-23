@@ -1,3 +1,5 @@
+import { timedCache } from "@/lib/timed-cache";
+
 const API_BASE = "https://api.github.com";
 
 export type RepoTreeEntry = {
@@ -15,35 +17,50 @@ export type FileNode = {
   children?: FileNode[];
 };
 
-type RepoInfo = {
-  default_branch: string;
-};
-
 type RepoTreeResponse = {
   tree: RepoTreeEntry[];
   truncated: boolean;
 };
 
-export async function fetchRepoTree(
+// Every skill page a browser opens and every zip download asks for its
+// repository's tree. Kept in memory, a repository costs one GitHub request an
+// hour however many of its skills are opened. Next's data cache cannot do
+// this for the largest repositories: it refuses anything over 2 MB.
+const cachedRepoTree = timedCache<RepoTreeEntry[]>({
+  ttlMs: 60 * 60 * 1000,
+  errorTtlMs: 10 * 60 * 1000,
+  // About 250 bytes an entry; the largest tree GitHub returns has 100,000.
+  maxWeight: 300_000,
+  weigh: (entries) => entries.length,
+});
+
+export function fetchRepoTree(
   owner: string,
   repo: string,
   token?: string
 ): Promise<RepoTreeEntry[]> {
-  const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
-  const repoInfo = await getJson<RepoInfo>(
-    `${API_BASE}/repos/${owner}/${repo}`,
-    headers
-  );
-  const treeResponse = await getJson<RepoTreeResponse>(
-    `${API_BASE}/repos/${owner}/${repo}/git/trees/${repoInfo.default_branch}?recursive=1`,
-    headers
-  );
+  // A caller's own token may see what the site's token does not.
+  const key = `${owner}/${repo}`.toLowerCase() + `\n${token ?? ""}`;
+  return cachedRepoTree(key, async () => {
+    const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+    // HEAD is the default branch, without asking for its name first.
+    const treeResponse = await getJson<RepoTreeResponse>(
+      `${API_BASE}/repos/${owner}/${repo}/git/trees/HEAD?recursive=1`,
+      headers,
+      { cache: "no-store" }
+    );
 
-  if (treeResponse.truncated) {
-    throw new Error("Repository tree is too large to fetch.");
-  }
+    if (treeResponse.truncated) {
+      throw new Error("Repository tree is too large to fetch.");
+    }
 
-  return treeResponse.tree;
+    return treeResponse.tree.map(({ path, type, sha, size }) => ({
+      path,
+      type,
+      sha,
+      size,
+    }));
+  });
 }
 
 export async function fetchBlobContent(
@@ -64,7 +81,12 @@ export async function fetchFileContent(
   repo: string,
   path: string,
   token?: string
-): Promise<{ content?: string; encoding?: string; size: number; type: string; }> {
+): Promise<{
+  content?: string;
+  encoding?: string;
+  size: number;
+  type: string;
+}> {
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
   return getJson(
     `${API_BASE}/repos/${owner}/${repo}/contents/${path}`,
@@ -158,21 +180,25 @@ function sortTree(node: FileNode) {
   }
 }
 
-async function getJson<T>(url: string, headers?: Record<string, string>) {
+async function getJson<T>(
+  url: string,
+  headers?: Record<string, string>,
+  caching: RequestInit = { next: { revalidate: 3600 } }
+) {
   const response = await fetch(url, {
     headers: {
       Accept: "application/vnd.github+json",
       "User-Agent": "agent-skills",
       ...headers,
     },
-    next: {
-      revalidate: 3600,
-    },
+    ...caching,
   });
   if (!response.ok) {
     await response.text();
     console.warn(`GitHub API ${response.status} for ${url}`);
-    throw new Error(`Failed to fetch ${url}: ${response.status} ${response.statusText}`);
+    throw new Error(
+      `Failed to fetch ${url}: ${response.status} ${response.statusText}`
+    );
   }
   return response.json() as Promise<T>;
 }
