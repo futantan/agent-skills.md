@@ -360,7 +360,7 @@ async function getJson(url: string, headers?: Record<string, string>) {
     },
   });
   if (!response.ok) {
-    await response.body?.cancel();
+    await response.text();
     throw new GitHubRequestError(url, response.status, response.statusText);
   }
   return response.json();

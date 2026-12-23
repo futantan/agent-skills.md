@@ -5,12 +5,16 @@ import { fetchSkillsFromRepo, MAX_SKILL_FILES_PER_REPO } from "./skills-parser";
 const API = "https://api.github.com/repos/acme/tools";
 
 const json = (body: unknown) => Response.json(body);
-const notFound = () => new Response("{}", { status: 404 });
-const rateLimited = () =>
-  new Response("{}", {
-    status: 403,
-    headers: { "x-ratelimit-remaining": "0" },
-  });
+
+// Next.js hands fetch callers one branch of a tee'd body. Cancelling it only
+// settles once the other branch is cancelled too, so failures are built the
+// same way here: code that awaits cancel() on them never returns.
+const failure = (status: number) => {
+  const [body] = new Response("{}").body!.tee();
+  return new Response(body, { status });
+};
+const notFound = () => failure(404);
+const rateLimited = () => failure(403);
 
 const skillFile = (name: string) =>
   json({

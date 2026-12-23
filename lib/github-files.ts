@@ -170,7 +170,7 @@ async function getJson<T>(url: string, headers?: Record<string, string>) {
     },
   });
   if (!response.ok) {
-    await response.body?.cancel();
+    await response.text();
     console.warn(`GitHub API ${response.status} for ${url}`);
     throw new Error(`Failed to fetch ${url}: ${response.status} ${response.statusText}`);
   }
