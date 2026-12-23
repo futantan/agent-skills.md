@@ -1,0 +1,83 @@
+import { absoluteUrl, siteConfig } from "./site-config";
+import { skillPath } from "./skill-seo";
+
+const CONTEXT = "https://schema.org";
+
+type Link = { name: string; path: string };
+
+// Skill names, descriptions and tags come from other people's repos, and
+// "</script>" inside one would end the script tag early.
+export function serializeJsonLd(data: object) {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+export function websiteJsonLd() {
+  return {
+    "@context": CONTEXT,
+    "@type": "WebSite",
+    name: siteConfig.site.name,
+    alternateName: "Agent Skills",
+    url: absoluteUrl("/"),
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${absoluteUrl("/")}?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  };
+}
+
+function listItems(items: Link[], firstPosition: number) {
+  return items.map(({ name, path }, index) => ({
+    "@type": "ListItem",
+    position: firstPosition + index,
+    name,
+    item: absoluteUrl(path),
+  }));
+}
+
+export function itemListJsonLd(items: Link[], firstPosition = 1) {
+  return {
+    "@context": CONTEXT,
+    "@type": "ItemList",
+    itemListElement: listItems(items, firstPosition),
+  };
+}
+
+export function breadcrumbJsonLd(items: Link[]) {
+  return {
+    "@context": CONTEXT,
+    "@type": "BreadcrumbList",
+    itemListElement: listItems(items, 1),
+  };
+}
+
+// GitHub reports SPDX ids, and NOASSERTION for a license it cannot name.
+function licenseUrl(license: string | null) {
+  return license && license !== "NOASSERTION"
+    ? `https://spdx.org/licenses/${license}.html`
+    : undefined;
+}
+
+export function skillJsonLd(skill: {
+  id: string;
+  name: string;
+  description: string;
+  tags: string[];
+  githubUrl: string;
+  license: string | null;
+}) {
+  return {
+    "@context": CONTEXT,
+    "@type": "SoftwareSourceCode",
+    name: skill.name,
+    description: skill.description,
+    url: absoluteUrl(skillPath(skill.id)),
+    codeRepository: skill.githubUrl,
+    programmingLanguage: "Markdown",
+    keywords: skill.tags.length > 0 ? skill.tags.join(", ") : undefined,
+    license: licenseUrl(skill.license),
+  };
+}

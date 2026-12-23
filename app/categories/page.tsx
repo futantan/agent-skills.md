@@ -1,3 +1,4 @@
+import { JsonLd } from "@/components/json-ld";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -71,10 +72,7 @@ export default async function CategoriesPage({
       <SiteHeader />
 
       <main className="relative mx-auto container flex-1 px-6 pt-12 pb-16">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        <JsonLd data={jsonLd} />
         <div className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute inset-x-0 top-0 h-64 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.15),transparent_65%)]" />
           <div className="absolute right-12 top-20 h-28 w-28 rounded-full border border-border/50 bg-muted/30 blur-2xl" />

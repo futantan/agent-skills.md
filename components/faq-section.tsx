@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/json-ld";
+
 const faqItems = [
   {
     question: "What are Agent Skills?",
@@ -72,10 +74,7 @@ export function FaqSection() {
         </div>
       </div>
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-      />
+      <JsonLd data={faqSchema} />
     </section>
   );
 }

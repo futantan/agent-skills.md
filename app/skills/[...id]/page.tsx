@@ -1,5 +1,6 @@
 import { CarbonAdInCard } from "@/components/carbon-ad";
 import { CodeBlockCommand } from "@/components/code-block-command";
+import { JsonLd } from "@/components/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillFilesExplorer } from "@/components/skill-files-explorer";
@@ -15,6 +16,7 @@ import {
   skillPath,
   skillTitle,
 } from "@/lib/skill-seo";
+import { skillJsonLd } from "@/lib/structured-data";
 import { GitFork, Github, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -147,6 +149,7 @@ export default async function SkillDetailPage({
   const repoForks = skill.repoForks ?? 0;
   const showRepoStats = repoStars > 0;
   const installCommands = buildInstallCommands(repoLabel, skill.name);
+  const githubUrl = skillGithubUrl(skill.repoId, skill.bodyPath);
   const authorSlug = getAuthorSlug({
     name: skill.authorName,
     url: skill.authorUrl,
@@ -158,6 +161,16 @@ export default async function SkillDetailPage({
       <SiteHeader />
 
       <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-14">
+        <JsonLd
+          data={skillJsonLd({
+            id: skill.id,
+            name: skill.name,
+            description: skill.description,
+            tags: skill.tags,
+            githubUrl,
+            license: skill.repoLicense,
+          })}
+        />
         <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/60 p-5 sm:p-10 shadow-xl shadow-primary/5">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(100%_100%_at_0%_0%,rgba(56,189,248,0.12),transparent_55%)]" />
           <div className="relative grid gap-6 sm:gap-8 lg:grid-cols-[1.3fr_0.7fr]">
@@ -337,7 +350,7 @@ export default async function SkillDetailPage({
         <SkillFilesExplorer
           skillId={skill.id}
           skillName={skill.name}
-          githubUrl={skillGithubUrl(skill.repoId, skill.bodyPath)}
+          githubUrl={githubUrl}
           initialPreview={
             markdownPreview
               ? {

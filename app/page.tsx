@@ -1,3 +1,4 @@
+import { JsonLd } from "@/components/json-ld";
 import { FaqSection } from "@/components/faq-section";
 import { LogoCarouselSection } from "@/components/logo-carousel-section";
 import { SiteFooter } from "@/components/site-footer";
@@ -6,6 +7,7 @@ import { SkillsExplorer } from "@/components/skills-explorer";
 import { client } from "@/lib/api/orpc";
 import { pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
+import { websiteJsonLd } from "@/lib/structured-data";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 
@@ -47,6 +49,7 @@ export default async function Home({ searchParams }: HomeProps) {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
+      <JsonLd data={websiteJsonLd()} />
 
       <div className="flex-1">
         <div className="relative -mt-14 pt-14">
