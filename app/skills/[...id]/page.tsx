@@ -16,6 +16,7 @@ import {
   repoPath,
   skillGithubUrl,
   skillIndexing,
+  skillMarkdownPath,
   skillPath,
   skillTitle,
 } from "@/lib/skill-seo";
@@ -109,6 +110,11 @@ export async function generateMetadata({
     return { title: "Skill not found", robots: NOINDEX };
   }
 
+  const indexing = skillIndexing({
+    id: skill.id,
+    indexable: skill.indexable,
+    primaryId: skill.primaryId,
+  });
   return {
     ...pageMetadata({
       title: skillTitle(skill.name, repoLabelOf(skill)),
@@ -116,11 +122,11 @@ export async function generateMetadata({
       path: skillPath(skill.id),
       type: "article",
     }),
-    ...skillIndexing({
-      id: skill.id,
-      indexable: skill.indexable,
-      primaryId: skill.primaryId,
-    }),
+    ...indexing,
+    alternates: {
+      ...indexing.alternates,
+      types: { "text/markdown": skillMarkdownPath(skill.id) },
+    },
   };
 }
 

@@ -8,6 +8,11 @@ export function skillPath(id: string) {
   return `/skills/${encodePath(id)}`;
 }
 
+// The same page as Markdown, for agents.
+export function skillMarkdownPath(id: string) {
+  return `${skillPath(id)}.md`;
+}
+
 // A repo page with a single skill says nothing its skill page does not.
 export const REPO_MIN_INDEXABLE_SKILLS = 2;
 
