@@ -1,5 +1,6 @@
 import { SiteLogo } from "@/components/site-logo";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Github } from "lucide-react";
 import Link from "next/link";
 
@@ -15,6 +16,24 @@ export function SiteHeader() {
             href="/skills"
           >
             Browse
+          </Link>
+          <Link
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              "hidden sm:inline-flex"
+            )}
+            href="/repos"
+          >
+            Repos
+          </Link>
+          <Link
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              "hidden sm:inline-flex"
+            )}
+            href="/agents"
+          >
+            API
           </Link>
           <Link
             className={buttonVariants({ variant: "default", size: "sm" })}
