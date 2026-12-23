@@ -31,14 +31,41 @@ type GitHubContent = {
 };
 
 type GitHubTreeResponse = {
-  tree: Array<{ path: string; type: string }>;
+  tree: Array<{ path: string; type: string; mode?: string }>;
 };
+
+const SYMLINK_MODE = "120000";
 
 const API_BASE = "https://api.github.com";
 
 // A sync spends one request per SKILL.md. Past this count it cannot finish
 // inside GitHub's hourly quota, so the repo is refused before the first one.
 export const MAX_SKILL_FILES_PER_REPO = 3000;
+
+// Every SKILL.md below a folder, shallowest first. When two files declare the
+// same skill the caller keeps the first, and a translation or a plugin's copy
+// of a skill sits deeper than the original. A symlink is left out: it is a
+// second address of a file, and its body cannot be fetched under that address.
+export function skillFilePaths(
+  tree: GitHubTreeResponse["tree"],
+  basePath: string
+) {
+  const prefix = basePath ? `${basePath}/` : "";
+  const depth = (path: string) => path.split("/").length;
+  return tree
+    .filter(
+      (item) =>
+        item.type === "blob" &&
+        item.mode !== SYMLINK_MODE &&
+        item.path.endsWith("/SKILL.md") &&
+        item.path.startsWith(prefix)
+    )
+    .map((item) => item.path)
+    .sort(
+      (left, right) =>
+        depth(left) - depth(right) || (left < right ? -1 : left > right ? 1 : 0)
+    );
+}
 
 export class GitHubRequestError extends Error {
   readonly status: number;
@@ -133,7 +160,9 @@ export async function fetchSkillsFromRepo(
   }
 
   const skills: ParsedSkill[] = [];
+  const readPaths = new Set<string>();
   const fetchSkillFile = async (path: string) => {
+    readPaths.add(path);
     const skillFile = await getJson(
       `${API_BASE}/repos/${repo.owner}/${repo.repo}/contents/${path}`,
       headers
@@ -169,7 +198,10 @@ export async function fetchSkillsFromRepo(
     }
   }
 
-  if (!skills.length && !hasExplicitPath) {
+  // The folders above hold the skills of most repositories. Without an
+  // explicit path the tree is read too, for skills that sit deeper: grouped
+  // by topic, inside plugins, or moved since the last sync.
+  if (!hasExplicitPath) {
     const defaultBranch = await fetchDefaultBranch();
     const tree = await getJson(
       `${API_BASE}/repos/${repo.owner}/${repo.repo}/git/trees/${defaultBranch}?recursive=1`,
@@ -177,20 +209,18 @@ export async function fetchSkillsFromRepo(
     ).catch(nullIfMissing);
 
     const treeItems = (tree as GitHubTreeResponse | null)?.tree ?? [];
-    const prefix = basePath ? `${basePath}/` : "";
-    const skillPaths = treeItems
-      .filter(
-        (item) =>
-          item.type === "blob" &&
-          item.path.endsWith("/SKILL.md") &&
-          item.path.startsWith(prefix)
-      )
-      .map((item) => item.path);
+    const skillPaths = skillFilePaths(treeItems, basePath).filter(
+      (path) => !readPaths.has(path)
+    );
 
     if (skillPaths.length > MAX_SKILL_FILES_PER_REPO) {
-      throw new Error(
-        `${repo.owner}/${repo.repo} has ${skillPaths.length} skills, more than one sync can fetch.`
-      );
+      // Too many to read: the folders' skills stand, if there are any.
+      if (!skills.length) {
+        throw new Error(
+          `${repo.owner}/${repo.repo} has ${skillPaths.length} skills, more than one sync can fetch.`
+        );
+      }
+      return { skills, skillsPath: basePath };
     }
 
     for (const skillPath of skillPaths) {
