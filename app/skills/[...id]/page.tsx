@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CarbonAdInCard } from "@/components/carbon-ad";
 import { CodeBlockCommand } from "@/components/code-block-command";
 import { JsonLd } from "@/components/json-ld";
+import { SkillFactsSection } from "@/components/skill-facts";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillFilesExplorer } from "@/components/skill-files-explorer";
@@ -13,6 +14,8 @@ import {
 } from "@/lib/browse-queries";
 import { getAuthorSlug } from "@/lib/author-utils";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
+import { skillChecklist, skillFacts } from "@/lib/skill-facts";
+import { fetchBodyFetchedAt } from "@/lib/skill-facts-queries";
 import {
   buildInstallCommands,
   COPY_REPOS_SHOWN,
@@ -133,15 +136,26 @@ export default async function SkillDetailPage({
     permanentRedirect(skillPath(renamedId));
   }
 
-  const [markdownPreview, relatedSkills, copyRepos] = await Promise.all([
-    fetchSkillMarkdown(normalizedId),
-    client.skills.related({
-      id: skill.id,
-      repoId: skill.repoId,
-      tags: skill.tags,
-    }),
-    client.skills.copyRepos({ id: skill.id, repoUrl: skill.repoUrl }),
-  ]);
+  const [markdownPreview, relatedSkills, copyRepos, bodyFetchedAt] =
+    await Promise.all([
+      fetchSkillMarkdown(normalizedId),
+      client.skills.related({
+        id: skill.id,
+        repoId: skill.repoId,
+        tags: skill.tags,
+      }),
+      client.skills.copyRepos({ id: skill.id, repoUrl: skill.repoUrl }),
+      skill.body ? fetchBodyFetchedAt(skill.id) : null,
+    ]);
+  const factsInput = {
+    name: skill.name,
+    description: skill.description,
+    body: skill.body,
+    bodyPath: skill.bodyPath,
+    repoLicense: skill.repoLicense,
+  };
+  const facts = skillFacts(factsInput);
+  const checklist = skillChecklist(factsInput, facts);
   // A copy's repository links to its page here when it has one, otherwise to
   // GitHub.
   const repoPageIds =
@@ -262,6 +276,21 @@ export default async function SkillDetailPage({
                 __yarn__={installCommands.yarn}
               />
             </section>
+
+            {/* Before the files below lg too, and after the ad: order-3 keeps
+                the order of the markup. */}
+            <SkillFactsSection
+              bodyFetchedAt={bodyFetchedAt}
+              checklist={checklist}
+              className="min-w-0 max-lg:order-3 lg:mt-10"
+              copyRepoCount={copyRepos.length}
+              createdAt={skill.createdAt}
+              description={skill.description}
+              facts={facts}
+              repoLicense={skill.repoLicense}
+              skillName={skill.name}
+              updatedAt={skill.updatedAt}
+            />
 
             <div className="min-w-0 max-lg:order-3">
               <SkillFilesExplorer
