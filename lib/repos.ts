@@ -1,8 +1,9 @@
 import { db } from "@/db";
 import { reposTable, skillsTable } from "@/db/schema";
 import { getAuthorSlug } from "@/lib/author-utils";
+import { skillsToRemove } from "@/lib/skill-sync";
 import { fetchSkillsFromRepo, parseGitHubRepo } from "@/lib/skills-parser";
-import { and, eq, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 type GitHubRepoInfo = {
   html_url?: string;
@@ -117,10 +118,13 @@ export async function submitRepo(repoInput: string, token?: string) {
         throw error;
       }
       if (!allowFailure) {
-        console.warn("Explicit skills path missing; falling back to discovery.", {
-          repoId,
-          skillsPath,
-        });
+        console.warn(
+          "Explicit skills path missing; falling back to discovery.",
+          {
+            repoId,
+            skillsPath,
+          }
+        );
       }
       return {
         skills: [],
@@ -163,6 +167,7 @@ export async function submitRepo(repoInput: string, token?: string) {
     uniqueSkills.set(skill.id, skill);
   }
 
+  let skillsKept = 0;
   await db.transaction(async (tx) => {
     const repoValues = {
       id: repoId,
@@ -202,6 +207,13 @@ export async function submitRepo(repoInput: string, token?: string) {
       });
 
     if (uniqueSkills.size) {
+      // Read before the upsert, so new skills do not count as stored.
+      const storedSkillIds = (
+        await tx
+          .select({ id: skillsTable.id })
+          .from(skillsTable)
+          .where(eq(skillsTable.repoId, repoId))
+      ).map(({ id }) => id);
       const skillValues = Array.from(uniqueSkills.values()).map((skill) => ({
         id: skill.id,
         repoId,
@@ -240,21 +252,34 @@ export async function submitRepo(repoInput: string, token?: string) {
           },
         });
 
-      const skillIds = skillValues.map((skill) => skill.id);
-      await tx
-        .delete(skillsTable)
-        .where(
-          and(
-            eq(skillsTable.repoId, repoId),
-            notInArray(skillsTable.id, skillIds)
-          )
-        );
+      const { remove, kept } = skillsToRemove(
+        storedSkillIds,
+        skillValues.map((skill) => skill.id)
+      );
+      if (kept.length > 0) {
+        console.warn("Sync lost most of a repository; its skills stay.", {
+          repoId,
+          skillsPath,
+          found: skillValues.length,
+          kept: kept.length,
+        });
+        skillsKept = kept.length;
+      }
+      if (remove.length > 0) {
+        await tx
+          .delete(skillsTable)
+          .where(
+            and(eq(skillsTable.repoId, repoId), inArray(skillsTable.id, remove))
+          );
+      }
     }
   });
 
   return {
     repoId,
     skillsAdded: skills.length,
+    // Stored skills the sync did not find and did not dare to delete.
+    skillsKept,
     alreadyExists: !!existingRepo,
   };
 }
