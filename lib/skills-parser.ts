@@ -271,19 +271,39 @@ export function parseFrontmatter(contents: string): SkillFrontmatter {
   return parseYaml(frontmatterLines.join("\n"));
 }
 
+// The header of a YAML block scalar, such as `|`, `>-` or `|2+`: the value is
+// the indented lines that follow.
+const BLOCK_SCALAR_HEADER = /^[|>][+\-\d]*$/;
+
 function parseYaml(source: string): SkillFrontmatter {
   const result: SkillFrontmatter = {};
   const metadata: Record<string, string> = {};
   let inMetadata = false;
+  // Lines of the description's block scalar while it is being read. They are
+  // joined into one paragraph whether the block is literal or folded, because
+  // a description is shown as one.
+  let descriptionBlock: string[] | null = null;
 
   for (const rawLine of source.split("\n")) {
-    if (!rawLine.trim() || rawLine.trim().startsWith("#")) {
-      continue;
-    }
-
     const indentMatch = rawLine.match(/^(\s*)/);
     const indent = indentMatch ? indentMatch[1].length : 0;
     const line = rawLine.trim();
+
+    if (descriptionBlock) {
+      if (!line || indent > 0) {
+        if (line) {
+          descriptionBlock.push(line);
+        }
+        continue;
+      }
+      result.description = descriptionBlock.join(" ");
+      descriptionBlock = null;
+    }
+
+    if (!line || line.startsWith("#")) {
+      continue;
+    }
+
     const separatorIndex = line.indexOf(":");
 
     if (separatorIndex === -1) {
@@ -298,11 +318,19 @@ function parseYaml(source: string): SkillFrontmatter {
       if (key === "name") {
         result.name = stripQuotes(value);
       } else if (key === "description") {
-        result.description = stripQuotes(value);
+        if (BLOCK_SCALAR_HEADER.test(value)) {
+          descriptionBlock = [];
+        } else {
+          result.description = stripQuotes(value);
+        }
       }
     } else if (inMetadata) {
       metadata[key] = stripQuotes(value);
     }
+  }
+
+  if (descriptionBlock) {
+    result.description = descriptionBlock.join(" ");
   }
 
   if (Object.keys(metadata).length) {
