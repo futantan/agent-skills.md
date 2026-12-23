@@ -62,6 +62,11 @@ export function withRepositoryCounts<
   return rows.map((row) => ({ ...row, ...counts.get(row.repoUrl) }));
 }
 
+// The id GitHub would write: the current name in its own letter case.
+function hasGitHubSpelling({ repoId, repoUrl }: SkillRow) {
+  return repoId === currentRepoId(repoUrl);
+}
+
 function compareRank(left: SkillRow, right: SkillRow) {
   return (
     right.stars - left.stars ||
@@ -69,6 +74,9 @@ function compareRank(left: SkillRow, right: SkillRow) {
     Number(isUnderOldName(left)) - Number(isUnderOldName(right)) ||
     // Between equals the page that is indexable keeps its address.
     Number(right.indexable) - Number(left.indexable) ||
+    // With neither indexable, an id in another letter case is usually an
+    // older row that no sync refreshes: it may have no body to show.
+    Number(hasGitHubSpelling(right)) - Number(hasGitHubSpelling(left)) ||
     left.createdAt.getTime() - right.createdAt.getTime() ||
     (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
   );
