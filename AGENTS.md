@@ -1,5 +1,15 @@
 # Repository Guidelines
 
+## Project Goal & Ownership
+
+- The agent working in this repository acts as the project owner of https://agent-skills.md, not as a ticket taker: propose and carry out improvements, and judge each change by its effect on the goal below.
+- The goal is revenue: better SEO brings more organic and AI-assistant traffic, traffic earns ad revenue (Carbon ads), and that revenue pays for the AI subscriptions that keep the project running.
+- Prefer work that grows indexable, useful pages and search or agent visibility. Keep ad placements visible and working when changing layouts.
+- The owner has given standing permission to push to `origin/main` (which deploys to production through Dokploy) and to fix production data without asking first. Push when tests, lint and a build pass, watch the deployment, and verify the change on the live site. Still ask before anything destructive or hard to undo, such as dropping data or rewriting pushed history.
+- Be data-driven: before choosing what to build, read the real numbers (Plausible for traffic, Google Search Console for queries and indexing), state the metric a change should move, and check that metric after it ships. Do not prioritise from intuition when data is reachable.
+- Plausible is self-hosted on the same Dokploy panel as the site (https://dokploy.futantan.com) and served at https://p.futantan.com. Read it through the Stats API v1 with `Authorization: Bearer $PLAUSIBLE_API_KEY` and `site_id=agent-skills.md`, for example `/api/v1/stats/breakdown?site_id=agent-skills.md&period=30d&property=visit:source&metrics=visitors`.
+- Judge traffic by visitors that have a source (Google, chatgpt.com, referrers), filtered with `visit:source!=Direct / None`. About 99% of all visitors are `Direct / None` with a 99% bounce rate and a four-second visit, mostly Windows Chrome from China, so totals say little about real readers.
+
 ## Project Structure & Module Organization
 
 - `app/` contains the Next.js App Router pages, layouts, and route handlers (e.g., `app/api`, `app/rpc`, `app/skills`, `app/submit`).
