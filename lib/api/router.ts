@@ -318,6 +318,28 @@ const relatedSkills = os
     return { sameRepo, otherRepos: [...sharedTag, ...filler] };
   });
 
+// Other GitHub repositories that hold this skill under the same name and
+// description, most starred first. A renamed repository is stored under every
+// name it had, all sharing one url, so the url counts it once.
+const skillCopyRepos = os
+  .input(z.object({ id: z.string(), repoUrl: z.string().nullable() }))
+  .handler(async ({ input }) => {
+    const stars = sql<number>`coalesce(max(${reposTable.stars}), 0)::int`;
+    return db
+      .select({ url: reposTable.url, stars })
+      .from(skillsTable)
+      .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
+      .where(
+        and(
+          eq(skillsTable.canonicalSkillId, input.id),
+          ne(skillsTable.id, input.id),
+          input.repoUrl ? ne(reposTable.url, input.repoUrl) : undefined
+        )
+      )
+      .groupBy(reposTable.url)
+      .orderBy(desc(stars), reposTable.url);
+  });
+
 const authorSummary = os.input(authorInput).handler(async ({ input }) => {
   const normalizedAuthor = input.author.trim().toLowerCase();
   const authorMatch = buildAuthorMatch(normalizedAuthor);
@@ -658,6 +680,7 @@ export const router = {
     search: searchSkills,
     find: findSkill,
     related: relatedSkills,
+    copyRepos: skillCopyRepos,
     tree: skillTree,
     file: skillFile,
   },
