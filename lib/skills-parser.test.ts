@@ -4,6 +4,7 @@ import {
   fetchSkillsFromRepo,
   MAX_SKILL_FILES_PER_REPO,
   parseFrontmatter,
+  skillFilePaths,
 } from "./skills-parser";
 
 const API = "https://api.github.com/repos/acme/tools";
@@ -87,6 +88,96 @@ describe("fetchSkillsFromRepo", () => {
       /more than one sync can fetch/
     );
     expect(requested).not.toContain("contents/skills/group/skill-0/SKILL.md");
+  });
+});
+
+describe("fetchSkillsFromRepo without an explicit path", () => {
+  const tree = (...paths: string[]) =>
+    json({ tree: paths.map((path) => ({ path, type: "blob" })) });
+
+  it("reads the skills that sit deeper than one folder, after the folders", async () => {
+    const requested = stubGitHub({
+      "contents/skills": () => dirs("jira", "marketing"),
+      "contents/skills/jira/SKILL.md": () => skillFile("jira"),
+      "contents/skills/marketing/seo/SKILL.md": () => skillFile("seo"),
+      "contents/skills/marketing/ads/copy/SKILL.md": () => skillFile("copy"),
+      "git/trees/main?recursive=1": () =>
+        tree(
+          "docs/ja/skills/jira/SKILL.md",
+          "skills/jira/SKILL.md",
+          "skills/marketing/ads/copy/SKILL.md",
+          "skills/marketing/seo/SKILL.md"
+        ),
+    });
+
+    const { skills, skillsPath } = await fetchSkillsFromRepo("acme/tools");
+
+    expect(skills.map((skill) => skill.name)).toEqual(["jira", "seo", "copy"]);
+    expect(skillsPath).toBe("skills");
+    expect(
+      requested.filter((url) => url === "contents/skills/jira/SKILL.md")
+    ).toHaveLength(1);
+    expect(requested).not.toContain("contents/docs/ja/skills/jira/SKILL.md");
+  });
+
+  it("keeps the folders' skills when the tree holds more than one sync can read", async () => {
+    const paths = Array.from(
+      { length: MAX_SKILL_FILES_PER_REPO + 1 },
+      (_, index) => `skills/group/skill-${index}/SKILL.md`
+    );
+    const requested = stubGitHub({
+      "contents/skills": () => dirs("jira", "group"),
+      "contents/skills/jira/SKILL.md": () => skillFile("jira"),
+      "git/trees/main?recursive=1": () => tree(...paths),
+    });
+
+    const { skills } = await fetchSkillsFromRepo("acme/tools");
+
+    expect(skills.map((skill) => skill.name)).toEqual(["jira"]);
+    expect(requested).not.toContain("contents/skills/group/skill-0/SKILL.md");
+  });
+
+  it("does not read the tree for an explicit path", async () => {
+    const requested = stubGitHub({
+      "contents/skills": () => dirs("jira"),
+      "contents/skills/jira/SKILL.md": () => skillFile("jira"),
+    });
+
+    await fetchSkillsFromRepo("acme/tools/skills");
+
+    expect(requested).toEqual([
+      "contents/skills",
+      "contents/skills/SKILL.md",
+      "contents/skills/jira/SKILL.md",
+    ]);
+  });
+});
+
+describe("skillFilePaths", () => {
+  const blobs = (...paths: string[]) =>
+    paths.map((path) => ({ path, type: "blob" }));
+
+  it("lists the SKILL.md files below a folder, shallowest first, without symlinks", () => {
+    const tree = [
+      ...blobs(
+        "docs/ja-JP/skills/pdf/SKILL.md",
+        "skills/pdf/SKILL.md",
+        "SKILL.md",
+        "skills/pdf/README.md",
+        "plugins/a/SKILL.md",
+        "b/SKILL.md"
+      ),
+      { path: "skills/dir/SKILL.md", type: "tree" },
+      { path: "a/SKILL.md", type: "blob", mode: "120000" },
+    ];
+
+    expect(skillFilePaths(tree, "")).toEqual([
+      "b/SKILL.md",
+      "plugins/a/SKILL.md",
+      "skills/pdf/SKILL.md",
+      "docs/ja-JP/skills/pdf/SKILL.md",
+    ]);
+    expect(skillFilePaths(tree, "skills")).toEqual(["skills/pdf/SKILL.md"]);
   });
 });
 
