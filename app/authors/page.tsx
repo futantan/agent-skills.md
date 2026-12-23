@@ -2,7 +2,7 @@ import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { AUTHORS_PAGE_SIZE, fetchAuthorsPage } from "@/lib/browse-queries";
-import { hubMetadata } from "@/lib/page-metadata";
+import { hubMetadata, NOINDEX } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
 import { parseHubPage } from "@/lib/skill-seo";
 import type { Metadata } from "next";
@@ -21,12 +21,23 @@ type AuthorsPageProps = {
 export async function generateMetadata({
   searchParams,
 }: AuthorsPageProps): Promise<Metadata> {
-  return hubMetadata({
+  const page = parseHubPage((await searchParams).page);
+  const metadata = hubMetadata({
     title: "Agent Skills Authors",
     description: DESCRIPTION,
-    page: parseHubPage((await searchParams).page),
+    page,
     buildPath: authorsPath,
   });
+  if (!page) {
+    return metadata;
+  }
+
+  // Authors with indexable skills come first. A page past them leads only to
+  // noindex pages, so it is noindex itself, without a canonical.
+  const { authors } = await fetchAuthorsPage(page);
+  return authors.some((author) => author.indexableCount > 0)
+    ? metadata
+    : { ...metadata, alternates: undefined, robots: NOINDEX };
 }
 
 export default async function AuthorsPage({ searchParams }: AuthorsPageProps) {

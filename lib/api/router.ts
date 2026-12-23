@@ -96,8 +96,9 @@ async function fetchSkillsPage({
   where?: SQL;
   page: number;
   pageSize: number;
-  // Every repo's first skill comes before any repo's second, so one large
-  // repo cannot fill a page.
+  // Indexable skills first. Among them, and then among the rest, every repo's
+  // first skill comes before any repo's second, so one large repo cannot fill
+  // a page.
   spreadRepos?: boolean;
 }) {
   const offset = (page - 1) * pageSize;
@@ -106,20 +107,33 @@ async function fetchSkillsPage({
     .from(skillsTable)
     .leftJoin(reposTable, eq(skillsTable.repoId, reposTable.id));
   const ranked = db
-    .select({ ...skillListColumns, rankInRepo: rankInRepo.as("rank_in_repo") })
+    .select({
+      ...skillListColumns,
+      indexable: skillsTable.indexable,
+      rankInRepo: rankInRepo.as("rank_in_repo"),
+    })
     .from(skillsTable)
     .leftJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
     .where(where)
     .as("ranked");
 
-  // The subquery's own columns, without the rank it is ordered by.
-  const { rankInRepo: rank, ...rankedColumns } = ranked._.selectedFields;
+  // The subquery's own columns, without the two it is ordered by.
+  const {
+    rankInRepo: rank,
+    indexable,
+    ...rankedColumns
+  } = ranked._.selectedFields;
 
   const listQuery = spreadRepos
     ? db
         .select(rankedColumns)
         .from(ranked)
-        .orderBy(rank, desc(sql`coalesce(${ranked.repoStars}, 0)`), ranked.id)
+        .orderBy(
+          desc(indexable),
+          rank,
+          desc(sql`coalesce(${ranked.repoStars}, 0)`),
+          ranked.id
+        )
         .limit(pageSize)
         .offset(offset)
     : skills
@@ -155,7 +169,7 @@ async function fetchSkillsPage({
 const fetchDefaultSkillsPage = unstable_cache(
   (page: number, pageSize: number) =>
     fetchSkillsPage({ page, pageSize, spreadRepos: true }),
-  ["skills:default-page"],
+  ["skills:default-page:indexable-first"],
   { revalidate: 300 }
 );
 
