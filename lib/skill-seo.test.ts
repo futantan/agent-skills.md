@@ -9,6 +9,7 @@ import {
   currentRepoId,
   listOncePerRepository,
   renamedSkillId,
+  repoIdOfSkill,
   repoPath,
   skillGithubUrl,
   skillHubPath,
@@ -178,6 +179,19 @@ describe("metaDescription", () => {
   it("cuts long text at a word boundary near 160 characters", () => {
     const result = metaDescription("word ".repeat(60));
     expect(result).toBe(`${"word ".repeat(32).trim()}…`);
+  });
+});
+
+describe("repoIdOfSkill", () => {
+  it("names the repository of a skill, however deep the skill sits", () => {
+    expect(repoIdOfSkill("openclaw/openclaw/bird")).toBe("openclaw/openclaw");
+    expect(repoIdOfSkill("owner/repo/plugins/a/skill")).toBe("owner/repo");
+  });
+
+  it("is null for an id that names no skill", () => {
+    expect(repoIdOfSkill("owner/repo")).toBeNull();
+    expect(repoIdOfSkill("owner/repo/")).toBeNull();
+    expect(repoIdOfSkill("owner")).toBeNull();
   });
 });
 

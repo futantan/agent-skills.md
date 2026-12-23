@@ -26,6 +26,12 @@ export function repoPath(repoId: string) {
   return `/repos/${encodePath(repoId)}`;
 }
 
+// The owner/repo a skill id sits under, or null when the id names no skill.
+export function repoIdOfSkill(skillId: string) {
+  const [owner, repo, ...rest] = skillId.split("/");
+  return owner && repo && rest.some(Boolean) ? `${owner}/${repo}` : null;
+}
+
 // The folder holding the stored SKILL.md, or the repo when its path is unknown.
 export function skillGithubUrl(repoId: string, bodyPath: string | null) {
   const repoUrl = `https://github.com/${encodePath(repoId)}`;
