@@ -93,18 +93,36 @@ function groupKey(row: SkillRow) {
   return `${row.name.toLowerCase()}\0${row.description.trim()}`;
 }
 
+// One repository that gives the same description to two names holds one
+// skill twice, as ruvnet/ruflo does in .agents/skills and .claude/skills.
+function repositoryGroupKey(row: SkillRow) {
+  return `${row.repoUrl}\0${row.description.trim()}`;
+}
+
+// Descriptions a generator wrote for every agent of a repository, such as
+// "Agent skill for coder - invoke with $agent-coder". They say nothing a
+// reader could search for.
+const GENERATED_DESCRIPTION = /^Agent skill for \S+ - invoke with \$\S+$/i;
+
+export function isGeneratedDescription(description: string) {
+  return GENERATED_DESCRIPTION.test(description.trim());
+}
+
 function characterCount(value: string) {
   return Array.from(value).length;
 }
 
 // Ranks every skill once: the first row seen in a group is its primary, and the
-// filters and repo cap then apply to primaries only. Rows of a repository
-// stored under several ids must carry equal counts: see withRepositoryCounts. Proven ids rank first and
-// skip the filters; the ordinary ranking orders them among themselves.
+// filters and repo cap then apply to primaries only. A group is the copies of
+// a skill: the same name and description anywhere, or the same description
+// inside one repository. Rows of a repository stored under several ids must
+// carry equal counts: see withRepositoryCounts. Proven ids rank first and skip
+// the filters; the ordinary ranking orders them among themselves.
 export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
   const provenIds = new Set(proven);
   const tier = ({ id }: SkillRow) => (provenIds.has(id) ? 0 : 1);
   const primaryByGroup = new Map<string, SkillRow>();
+  const primaryByRepositoryGroup = new Map<string, SkillRow>();
   const primaryOf = new Map<string, string>();
   const repoCounts = new Map<string, number>();
   const candidates: SkillRow[] = [];
@@ -115,18 +133,22 @@ export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
 
   for (const row of ranked) {
     const key = groupKey(row);
-    const primary = primaryByGroup.get(key);
+    const repositoryKey = repositoryGroupKey(row);
+    const primary =
+      primaryByGroup.get(key) ?? primaryByRepositoryGroup.get(repositoryKey);
     if (primary) {
       primaryOf.set(row.id, primary.id);
       continue;
     }
     primaryByGroup.set(key, row);
+    primaryByRepositoryGroup.set(repositoryKey, row);
 
     const isProven = provenIds.has(row.id);
     if (
       !isProven &&
       (row.stars < MIN_REPO_STARS ||
-        characterCount(row.description.trim()) < MIN_DESCRIPTION_LENGTH)
+        characterCount(row.description.trim()) < MIN_DESCRIPTION_LENGTH ||
+        isGeneratedDescription(row.description))
     ) {
       continue;
     }
