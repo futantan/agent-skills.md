@@ -8,7 +8,8 @@ import {
   resolveSkillPrefixFromTree,
   resolveSkillsPath,
 } from "@/lib/skill-path";
-import { skillGithubUrl } from "@/lib/skill-seo";
+import { absoluteUrl } from "@/lib/site-config";
+import { skillGithubUrl, skillPath } from "@/lib/skill-seo";
 import archiver from "archiver";
 import { NextResponse } from "next/server";
 import { PassThrough, Readable } from "node:stream";
@@ -17,15 +18,37 @@ import { eq } from "drizzle-orm";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ id: string | string[] }> }
-) {
+type RouteContext = { params: Promise<{ id: string | string[] }> };
+
+async function skillParamsOf({ params }: RouteContext) {
   const { id } = await params;
-  const combined = Array.isArray(id) ? id.join("/") : id;
-  const skillParams = parseSkillId(combined);
+  return parseSkillId(Array.isArray(id) ? id.join("/") : id);
+}
+
+const invalidId = () =>
+  NextResponse.json({ error: "Invalid skill id." }, { status: 400 });
+
+// Building the zip costs a GitHub request per file, and crawlers followed the
+// link on every skill page. The page's button posts a form, which crawlers do
+// not submit; an address fetched with GET leads back to the skill's page.
+export async function GET(_request: Request, context: RouteContext) {
+  const skillParams = await skillParamsOf(context);
   if (!skillParams) {
-    return NextResponse.json({ error: "Invalid skill id." }, { status: 400 });
+    return invalidId();
+  }
+  const { owner, repo, skillDir } = skillParams;
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: absoluteUrl(skillPath(`${owner}/${repo}/${skillDir}`)),
+    },
+  });
+}
+
+export async function POST(_request: Request, context: RouteContext) {
+  const skillParams = await skillParamsOf(context);
+  if (!skillParams) {
+    return invalidId();
   }
 
   const { owner, repo, skillDir } = skillParams;
@@ -118,7 +141,7 @@ export async function GET(
     });
     // Temporary and uncached: the zip works again once GitHub answers.
     return new Response(null, {
-      status: 302,
+      status: 303,
       headers: {
         Location: skillGithubUrl(repoId, repoRow?.bodyPath ?? null),
         "Cache-Control": "no-store",

@@ -124,13 +124,16 @@ export function SkillFilesExplorer({
             The files that make up {skillName}.
           </p>
         </div>
-        <a
-          className="inline-flex items-center rounded-full bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground shadow-lg shadow-primary/30 transition hover:bg-primary/90"
-          href={`/api/skills/download/${downloadId}`}
-          rel="nofollow"
-        >
-          Download Skill
-        </a>
+        {/* A form, not a link: crawlers follow links and each zip costs a
+            GitHub request per file. */}
+        <form action={`/api/skills/download/${downloadId}`} method="post">
+          <button
+            className="inline-flex cursor-pointer items-center rounded-full bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground shadow-lg shadow-primary/30 transition hover:bg-primary/90"
+            type="submit"
+          >
+            Download Skill
+          </button>
+        </form>
       </div>
 
       <div
