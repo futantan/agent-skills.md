@@ -2,6 +2,8 @@ import { stripFrontmatter } from "./skill-selection";
 import { absoluteUrl } from "./site-config";
 import {
   buildInstallCommands,
+  COPY_REPOS_SHOWN,
+  currentRepoId,
   isRealLicense,
   skillGithubUrl,
   skillPath,
@@ -19,11 +21,35 @@ export type MarkdownSkill = {
   repoLicense: string | null;
 };
 
+export type CopyRepo = { url: string; stars: number };
+
+const stars = (count: number) => `★ ${count.toLocaleString("en-US")}`;
+
+// "Also in 32 other repositories: [a/b](url) (★ 5), ... and 24 more".
+function copyReposFact(copyRepos: CopyRepo[]) {
+  const named = copyRepos
+    .slice(0, COPY_REPOS_SHOWN)
+    .map(
+      (repo) =>
+        `[${currentRepoId(repo.url)}](${repo.url}) (${stars(repo.stars)})`
+    );
+  const rest = copyRepos.length - named.length;
+  const noun = copyRepos.length === 1 ? "repository" : "repositories";
+  return `- Also in ${copyRepos.length.toLocaleString("en-US")} other ${noun}: ${[
+    ...named,
+    ...(rest > 0 ? [`and ${rest.toLocaleString("en-US")} more`] : []),
+  ].join(", ")}`;
+}
+
 // The skill page for a reader that wants text: the facts an agent needs to
-// cite and install the skill, then SKILL.md itself.
-export function skillMarkdown(skill: MarkdownSkill) {
+// cite and install the skill, then SKILL.md itself. copyRepos are the other
+// repositories that publish the skill, most starred first.
+export function skillMarkdown(
+  skill: MarkdownSkill,
+  copyRepos: CopyRepo[] = []
+) {
   const repoFacts = [
-    `★ ${(skill.repoStars ?? 0).toLocaleString("en-US")}`,
+    stars(skill.repoStars ?? 0),
     ...(isRealLicense(skill.repoLicense) ? [skill.repoLicense] : []),
   ].join(", ");
   const facts = [
@@ -31,6 +57,7 @@ export function skillMarkdown(skill: MarkdownSkill) {
     `- Install: \`${buildInstallCommands(skill.repoId, skill.name).npm}\``,
     `- Page: ${absoluteUrl(skillPath(skill.id))}`,
     ...(skill.tags.length > 0 ? [`- Tags: ${skill.tags.join(", ")}`] : []),
+    ...(copyRepos.length > 0 ? [copyReposFact(copyRepos)] : []),
   ];
   const body = skill.body
     ? stripFrontmatter(skill.body.replaceAll("\r\n", "\n"))

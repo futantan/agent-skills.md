@@ -29,7 +29,12 @@ export async function GET(
     primaryId: skill.primaryId,
   });
 
-  return new Response(skillMarkdown(skill), {
+  const copyRepos = await serverClient.skills.copyRepos({
+    id: skill.id,
+    repoUrl: skill.repoUrl,
+  });
+
+  return new Response(skillMarkdown(skill, copyRepos), {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
       "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",

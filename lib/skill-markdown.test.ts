@@ -46,6 +46,27 @@ describe("skillMarkdown", () => {
     expect(markdown).toContain("(★ 44,608)\n");
   });
 
+  it("names the first eight other repositories and counts the rest", () => {
+    const repo = (n: number) => ({
+      url: `https://github.com/owner/repo-${n}`,
+      stars: 10_000 - n,
+    });
+    const one = skillMarkdown(skill, [repo(1)]);
+    const ten = skillMarkdown(
+      skill,
+      Array.from({ length: 10 }, (_, i) => repo(i + 1))
+    );
+
+    expect(one).toContain(
+      "- Also in 1 other repository: [owner/repo-1](https://github.com/owner/repo-1) (★ 9,999)\n"
+    );
+    expect(ten).toContain("- Also in 10 other repositories: [owner/repo-1]");
+    expect(ten).toContain(
+      "[owner/repo-8](https://github.com/owner/repo-8) (★ 9,992), and 2 more\n"
+    );
+    expect(ten).not.toContain("owner/repo-9");
+  });
+
   it("ends after the facts when no SKILL.md was stored", () => {
     const markdown = skillMarkdown({ ...skill, body: null, bodyPath: null });
     expect(markdown).not.toContain("---");
