@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { currentRepoId } from "./skill-seo";
+
 export const MIN_REPO_STARS = 1000;
 export const MIN_DESCRIPTION_LENGTH = 40;
 export const MAX_PER_REPO = 100;
@@ -9,11 +11,14 @@ export const MAX_INDEXABLE = 5000;
 export type SkillRow = {
   id: string;
   repoId: string;
+  repoUrl: string;
   name: string;
   description: string;
   createdAt: Date;
   stars: number;
   forks: number;
+  // Chosen by the last selection.
+  indexable: boolean;
 };
 
 export type SkillBody = {
@@ -33,13 +38,55 @@ export type Selection = {
   canonical: Map<string, string>;
 };
 
+// A renamed repository is stored under every name it had, all sharing one url.
+// Letter case aside, only the name GitHub uses today is current.
+function isUnderOldName({ repoId, repoUrl }: SkillRow) {
+  return repoId.toLowerCase() !== currentRepoId(repoUrl).toLowerCase();
+}
+
+// Stars and forks are counted when a repository id is synced, so the ids of
+// one repository disagree. Each row gets the highest count its repository has
+// under any id. The copies of a skill across those ids then tie on both, and
+// the ranking picks the one under the current name.
+export function withRepositoryCounts<
+  Row extends Pick<SkillRow, "repoUrl" | "stars" | "forks">,
+>(rows: Row[]): Row[] {
+  const counts = new Map<string, { stars: number; forks: number }>();
+  for (const { repoUrl, stars, forks } of rows) {
+    const known = counts.get(repoUrl);
+    counts.set(repoUrl, {
+      stars: Math.max(known?.stars ?? 0, stars),
+      forks: Math.max(known?.forks ?? 0, forks),
+    });
+  }
+  return rows.map((row) => ({ ...row, ...counts.get(row.repoUrl) }));
+}
+
 function compareRank(left: SkillRow, right: SkillRow) {
   return (
     right.stars - left.stars ||
     right.forks - left.forks ||
+    Number(isUnderOldName(left)) - Number(isUnderOldName(right)) ||
+    // Between equals the page that is indexable keeps its address.
+    Number(right.indexable) - Number(left.indexable) ||
     left.createdAt.getTime() - right.createdAt.getTime() ||
     (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
   );
+}
+
+// Ids recorded before a repository was renamed, as the ids of the same skills
+// under its current name. An id whose skill has not moved there stays.
+export function currentNameIds(ids: string[], rows: SkillRow[]) {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const current = ids.map((id) => {
+    const row = byId.get(id);
+    if (!row || !isUnderOldName(row)) {
+      return id;
+    }
+    const twinId = currentRepoId(row.repoUrl) + id.slice(row.repoId.length);
+    return byId.has(twinId) ? twinId : id;
+  });
+  return [...new Set(current)];
 }
 
 function groupKey(row: SkillRow) {
@@ -51,7 +98,8 @@ function characterCount(value: string) {
 }
 
 // Ranks every skill once: the first row seen in a group is its primary, and the
-// filters and repo cap then apply to primaries only. Proven ids rank first and
+// filters and repo cap then apply to primaries only. Rows of a repository
+// stored under several ids must carry equal counts: see withRepositoryCounts. Proven ids rank first and
 // skip the filters; the ordinary ranking orders them among themselves.
 export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
   const provenIds = new Set(proven);

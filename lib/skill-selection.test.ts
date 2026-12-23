@@ -4,10 +4,12 @@ import provenSkills from "./proven-skills.json";
 import {
   MAX_INDEXABLE,
   countWords,
+  currentNameIds,
   hashBody,
   rankCandidates,
   selectIndexable,
   stripFrontmatter,
+  withRepositoryCounts,
   type SkillBody,
   type SkillRow,
 } from "./skill-selection";
@@ -22,11 +24,13 @@ function skill(overrides: Partial<SkillRow> = {}): SkillRow {
   return {
     id: `owner/repo/skill-${nextId}`,
     repoId: "owner/repo",
+    repoUrl: `https://github.com/${overrides.repoId ?? "owner/repo"}`,
     name: `skill-${nextId}`,
     description: `${DESCRIPTION} ${nextId}`,
     createdAt: new Date("2026-01-01T00:00:00Z"),
     stars: 5000,
     forks: 10,
+    indexable: false,
     ...overrides,
   };
 }
@@ -134,6 +138,107 @@ describe("rankCandidates", () => {
       high.id,
       low.id,
     ]);
+  });
+});
+
+describe("renamed repositories", () => {
+  // openclaw/openclaw was steipete/clawdis; both ids are stored, with one url.
+  const url = "https://github.com/openclaw/openclaw";
+  const shared = { name: "gog", description: DESCRIPTION, repoUrl: url };
+  const oldName = skill({
+    ...shared,
+    id: "steipete/clawdis/gog",
+    repoId: "steipete/clawdis",
+    createdAt: new Date("2025-06-01T00:00:00Z"),
+  });
+  const currentName = skill({
+    ...shared,
+    id: "openclaw/openclaw/gog",
+    repoId: "openclaw/openclaw",
+    createdAt: new Date("2026-12-01T00:00:00Z"),
+  });
+
+  it("makes the copy under the current name the primary, though it is newer", () => {
+    const { candidates, primaryOf } = rankCandidates([oldName, currentName]);
+
+    expect(ids(candidates)).toEqual([currentName.id]);
+    expect(primaryOf.get(oldName.id)).toBe(currentName.id);
+  });
+
+  it("does not take a different letter case for an old name", () => {
+    const otherCase = skill({
+      ...shared,
+      id: "OpenClaw/OpenClaw/gog",
+      repoId: "OpenClaw/OpenClaw",
+      createdAt: new Date("2025-01-01T00:00:00Z"),
+    });
+
+    expect(ids(rankCandidates([currentName, otherCase]).candidates)).toEqual([
+      otherCase.id,
+    ]);
+  });
+
+  it("keeps the indexable one of two equals, but not under an old name", () => {
+    const otherCase = skill({
+      ...shared,
+      id: "OpenClaw/OpenClaw/gog",
+      repoId: "OpenClaw/OpenClaw",
+      createdAt: new Date("2027-01-01T00:00:00Z"),
+      indexable: true,
+    });
+    const indexableOldName = { ...oldName, indexable: true };
+
+    expect(ids(rankCandidates([currentName, otherCase]).candidates)).toEqual([
+      otherCase.id,
+    ]);
+    expect(
+      ids(rankCandidates([indexableOldName, currentName]).candidates)
+    ).toEqual([currentName.id]);
+  });
+
+  it("still ranks a more starred repository first", () => {
+    const elsewhere = skill({
+      name: "gog",
+      description: DESCRIPTION,
+      stars: 9000,
+    });
+    const indexableCurrentName = { ...currentName, indexable: true };
+
+    expect(
+      ids(rankCandidates([oldName, indexableCurrentName, elsewhere]).candidates)
+    ).toEqual([elsewhere.id]);
+  });
+
+  it("gives the ids of one repository its highest counts", () => {
+    const stale = { ...oldName, stars: 6000, forks: 3 };
+    const fresh = { ...currentName, stars: 5900, forks: 40 };
+    const other = skill({ stars: 10, forks: 1 });
+    const counted = withRepositoryCounts([stale, fresh, other]);
+
+    expect(counted.map(({ stars, forks }) => [stars, forks])).toEqual([
+      [6000, 40],
+      [6000, 40],
+      [10, 1],
+    ]);
+    // Without it the stale count would keep the old name first.
+    expect(ids(rankCandidates([stale, fresh]).candidates)).toEqual([stale.id]);
+    expect(ids(rankCandidates(counted.slice(0, 2)).candidates)).toEqual([
+      fresh.id,
+    ]);
+  });
+
+  it("maps recorded ids to the same skill under the current name", () => {
+    const unmoved = skill({
+      ...shared,
+      id: "steipete/clawdis/bird",
+      repoId: "steipete/clawdis",
+      name: "bird",
+    });
+    const rows = [oldName, currentName, unmoved];
+
+    expect(
+      currentNameIds([oldName.id, unmoved.id, currentName.id, "gone/x/y"], rows)
+    ).toEqual([currentName.id, unmoved.id, "gone/x/y"]);
   });
 });
 
