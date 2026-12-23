@@ -62,6 +62,58 @@ export function skillIndexing({
   return { robots: { index: false, follow: true } };
 }
 
+// The owner/name GitHub reports for a repository today. A renamed repository
+// keeps its old id here, with the new name in its url.
+export function currentRepoId(repoUrl: string) {
+  return repoUrl.replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, "");
+}
+
+// A copy whose primary is the same skill in the same GitHub repository under
+// another id: the repository was renamed, so the old address moves for good.
+export function renamedSkillId({
+  id,
+  repoId,
+  repoUrl,
+  primaryId,
+  primaryRepoId,
+  primaryRepoUrl,
+}: {
+  id: string;
+  repoId: string;
+  repoUrl: string | null;
+  primaryId: string | null;
+  primaryRepoId: string | null;
+  primaryRepoUrl: string | null;
+}) {
+  if (!primaryId || !primaryRepoId || !repoUrl || repoUrl !== primaryRepoUrl) {
+    return null;
+  }
+  const sameSkill =
+    repoId !== primaryRepoId &&
+    id.slice(repoId.length) === primaryId.slice(primaryRepoId.length);
+  return sameSkill ? primaryId : null;
+}
+
+// Repositories known under several ids share a url. The list keeps the one
+// holding the most skills; on a tie, the one named as GitHub names it today.
+export function listOncePerRepository<
+  Repo extends { id: string; url: string; skillCount: number },
+>(repos: Repo[]) {
+  const kept = new Map<string, Repo>();
+  for (const repo of repos) {
+    const other = kept.get(repo.url);
+    const wins =
+      !other ||
+      repo.skillCount > other.skillCount ||
+      (repo.skillCount === other.skillCount &&
+        repo.id === currentRepoId(repo.url));
+    if (wins) {
+      kept.set(repo.url, repo);
+    }
+  }
+  return repos.filter((repo) => kept.get(repo.url) === repo);
+}
+
 // Without a skill name the CLI offers every skill in the repo.
 export function buildInstallCommands(repo: string, skillName?: string) {
   const quoted =

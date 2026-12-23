@@ -205,6 +205,7 @@ const listIndexableSkills = os
   });
 
 const primarySkills = alias(skillsTable, "primary_skills");
+const primaryRepos = alias(reposTable, "primary_repos");
 
 const findSkill = os
   .input(z.object({ id: z.string() }))
@@ -235,6 +236,8 @@ const findSkill = os
         bodyPath: skillsTable.bodyPath,
         indexable: skillsTable.indexable,
         primaryId: primarySkills.id,
+        primaryRepoId: primarySkills.repoId,
+        primaryRepoUrl: primaryRepos.url,
       })
       .from(skillsTable)
       .leftJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
@@ -245,6 +248,7 @@ const findSkill = os
           eq(primarySkills.indexable, true)
         )
       )
+      .leftJoin(primaryRepos, eq(primaryRepos.id, primarySkills.repoId))
       .where(eq(skillsTable.id, input.id))
       .limit(1);
     return row;
