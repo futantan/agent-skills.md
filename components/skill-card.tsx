@@ -21,10 +21,13 @@ export function SkillCard({ skill, index }: SkillCardProps) {
     >
       <Card className="relative h-full overflow-hidden border border-border/40 bg-card/50 p-6 backdrop-blur-sm transition-all hover:border-border hover:bg-card hover:shadow-lg hover:shadow-primary/5 animate-fade-in-up">
         <div className="mb-4">
-          <h3 className="mb-2 text-xl font-semibold text-foreground transition-colors group-hover:text-primary">
+          <h3 className="truncate text-xl font-semibold text-foreground transition-colors group-hover:text-primary">
             {skill.name}
           </h3>
-          <p className="text-sm text-muted-foreground line-clamp-4">
+          <p className="mt-1 mb-3 truncate font-mono text-xs text-muted-foreground">
+            {skill.repoId}
+          </p>
+          <p className="text-sm text-muted-foreground line-clamp-3">
             {skill.description}
           </p>
         </div>
@@ -68,12 +71,12 @@ export function SkillCard({ skill, index }: SkillCardProps) {
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <Star className="h-3.5 w-3.5" />
-              {repoStars.toLocaleString()}
+              {repoStars.toLocaleString("en-US")}
             </span>
             {repoForks > 0 ? (
               <span className="inline-flex items-center gap-1">
                 <GitFork className="h-3.5 w-3.5" />
-                {repoForks.toLocaleString()}
+                {repoForks.toLocaleString("en-US")}
               </span>
             ) : null}
           </div>

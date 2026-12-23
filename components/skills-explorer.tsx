@@ -16,25 +16,28 @@ import type { SkillsPage } from "@/lib/types";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Search, X } from "lucide-react";
 import { debounce, parseAsInteger, parseAsString, useQueryState } from "nuqs";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, type ReactNode } from "react";
 
 type SkillsExplorerProps = {
   initialPage: SkillsPage;
   initialQuery: string;
+  // Shown above the first page of the full listing, not above search results.
+  children?: ReactNode;
 };
 
-const SEARCH_PRESETS: Array<{ label: string; query: string; count: number }> = [
-  { label: "UI", query: "ui", count: 4155 },
-  { label: "React", query: "react", count: 561 },
-  { label: "TypeScript", query: "typescript", count: 325 },
-  { label: "Frontend", query: "frontend", count: 286 },
-  { label: "Tailwind", query: "tailwind", count: 118 },
-  { label: "Next.js", query: "nextjs", count: 75 },
+const SEARCH_PRESETS: Array<{ label: string; query: string }> = [
+  { label: "UI", query: "ui" },
+  { label: "React", query: "react" },
+  { label: "TypeScript", query: "typescript" },
+  { label: "Frontend", query: "frontend" },
+  { label: "Tailwind", query: "tailwind" },
+  { label: "Next.js", query: "nextjs" },
 ];
 
 export function SkillsExplorer({
   initialPage,
   initialQuery,
+  children,
 }: SkillsExplorerProps) {
   const [urlQuery, setUrlQuery] = useQueryState("q", {
     ...parseAsString.withDefault(""),
@@ -130,9 +133,6 @@ export function SkillsExplorer({
                   onClick={() => handleSearchChange(preset.query)}
                 >
                   {preset.label}
-                  <span className="text-[11px] tabular-nums text-muted-foreground">
-                    {preset.count}
-                  </span>
                 </Button>
               );
             })}
@@ -150,8 +150,20 @@ export function SkillsExplorer({
         </div>
       </div>
 
-      <main className="mx-auto container px-6 pt-10 pb-16">
-        <div className="grid auto-rows-[280px] gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <main className="mx-auto container px-6 pt-12 pb-16">
+        {!activeQuery && currentPage === 1 ? children : null}
+
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+            {activeQuery
+              ? `Skills matching “${activeQuery}”`
+              : "Popular skills"}
+          </h2>
+          <p className="text-sm tabular-nums text-muted-foreground">
+            {pageData.total.toLocaleString("en-US")} skills
+          </p>
+        </div>
+        <div className="grid auto-rows-[264px] gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {skills.flatMap((skill, index) => {
             const items = [
               <SkillCard key={skill.id} skill={skill} index={index} />,

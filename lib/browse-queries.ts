@@ -440,6 +440,7 @@ export const fetchIndexableRepos = unstable_cache(
     const rows = await db
       .select({
         id: reposTable.id,
+        url: reposTable.url,
         stars: reposTable.stars,
         ownerAvatarUrl: reposTable.ownerAvatarUrl,
         skillCount: sql<number>`count(*)::int`,
