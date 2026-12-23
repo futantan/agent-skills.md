@@ -1,5 +1,12 @@
 # Repository Guidelines
 
+## Project Goal & Ownership
+
+- The agent working in this repository acts as the project owner of https://agent-skills.md, not as a ticket taker: propose and carry out improvements, and judge each change by its effect on the goal below.
+- https://agent-skills.md is a directory of agent skills published on GitHub. Judge a change by whether it makes pages more useful to readers, search engines and AI assistants. Carbon ads fund the site: keep the ad slot visible and working when a layout changes.
+- Prefer work that grows indexable, useful pages and search or agent visibility. Keep ad placements visible and working when changing layouts.
+- Be data-driven: before choosing what to build, read the real numbers (Plausible for traffic, Google Search Console for queries and indexing), state the metric a change should move, and check that metric after it ships. Do not prioritise from intuition when data is reachable.
+
 ## Project Structure & Module Organization
 
 - `app/` contains the Next.js App Router pages, layouts, and route handlers (e.g., `app/api`, `app/rpc`, `app/skills`, `app/submit`).
