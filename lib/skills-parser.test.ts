@@ -1,0 +1,66 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { fetchSkillsFromRepo } from "./skills-parser";
+
+const API = "https://api.github.com/repos/acme/tools";
+
+const json = (body: unknown) => Response.json(body);
+const notFound = () => new Response("{}", { status: 404 });
+const rateLimited = () =>
+  new Response("{}", {
+    status: 403,
+    headers: { "x-ratelimit-remaining": "0" },
+  });
+
+const skillFile = (name: string) =>
+  json({
+    type: "file",
+    content: Buffer.from(
+      `---\nname: ${name}\ndescription: Does ${name}.\n---\n`
+    ).toString("base64"),
+  });
+
+const dirs = (...names: string[]) =>
+  json(names.map((name) => ({ type: "dir", name, path: `skills/${name}` })));
+
+// Answers each GitHub URL from the table and records the order of requests.
+const stubGitHub = (routes: Record<string, () => Response>) => {
+  const requested: string[] = [];
+  vi.stubGlobal("fetch", async (url: string) => {
+    requested.push(url.replace(`${API}/`, ""));
+    return (routes[url.replace(`${API}/`, "")] ?? notFound)();
+  });
+  return requested;
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("fetchSkillsFromRepo", () => {
+  it("skips a directory that has no SKILL.md", async () => {
+    stubGitHub({
+      "contents/skills": () => dirs("jira", "notes", "slack"),
+      "contents/skills/jira/SKILL.md": () => skillFile("jira"),
+      "contents/skills/slack/SKILL.md": () => skillFile("slack"),
+    });
+
+    const { skills } = await fetchSkillsFromRepo("acme/tools/skills");
+
+    expect(skills.map((skill) => skill.name)).toEqual(["jira", "slack"]);
+  });
+
+  it("stops at the first failure that is not a missing file", async () => {
+    const requested = stubGitHub({
+      "contents/skills": () => dirs("jira", "notes", "slack"),
+      "contents/skills/jira/SKILL.md": () => skillFile("jira"),
+      "contents/skills/notes/SKILL.md": rateLimited,
+      "contents/skills/slack/SKILL.md": () => skillFile("slack"),
+    });
+
+    await expect(
+      fetchSkillsFromRepo("acme/tools/skills")
+    ).rejects.toMatchObject({ status: 403 });
+    expect(requested).not.toContain("contents/skills/slack/SKILL.md");
+  });
+});

@@ -1,5 +1,5 @@
-import { resolveSkillsPath } from "@/lib/skill-path";
-import { ParsedSkill } from "@/lib/types";
+import { resolveSkillsPath } from "./skill-path";
+import type { ParsedSkill } from "./types";
 
 type ParsedRepo = {
   owner: string;
@@ -35,6 +35,25 @@ type GitHubTreeResponse = {
 };
 
 const API_BASE = "https://api.github.com";
+
+export class GitHubRequestError extends Error {
+  readonly status: number;
+
+  constructor(url: string, status: number, statusText: string) {
+    super(`Failed to fetch ${url}: ${status} ${statusText}`);
+    this.name = "GitHubRequestError";
+    this.status = status;
+  }
+}
+
+// Only a 404 means "not there". A rate limit or a server error says nothing
+// about the repo, so it ends the sync instead of reading as a missing skill.
+const nullIfMissing = (error: unknown) => {
+  if (error instanceof GitHubRequestError && error.status === 404) {
+    return null;
+  }
+  throw error;
+};
 
 function shouldIncludeInternalSkills() {
   const value = process.env.INSTALL_INTERNAL_SKILLS?.trim().toLowerCase();
@@ -89,14 +108,14 @@ export async function fetchSkillsFromRepo(
       `${API_BASE}/repos/${repo.owner}/${repo.repo}/contents${pathSegment}`,
       headers
     );
-    return allowFailure ? request.catch(() => null) : request;
+    return allowFailure ? request.catch(nullIfMissing) : request;
   };
 
   const fetchDefaultBranch = async () => {
     const data = await getJson(
       `${API_BASE}/repos/${repo.owner}/${repo.repo}`,
       headers
-    ).catch(() => null);
+    ).catch(nullIfMissing);
     const branch = data?.default_branch;
     return typeof branch === "string" && branch.trim() ? branch : "main";
   };
@@ -114,7 +133,7 @@ export async function fetchSkillsFromRepo(
     const skillFile = await getJson(
       `${API_BASE}/repos/${repo.owner}/${repo.repo}/contents/${path}`,
       headers
-    ).catch(() => null);
+    ).catch(nullIfMissing);
     if (!skillFile || skillFile.type !== "file" || !skillFile.content) {
       return null;
     }
@@ -151,7 +170,7 @@ export async function fetchSkillsFromRepo(
     const tree = await getJson(
       `${API_BASE}/repos/${repo.owner}/${repo.repo}/git/trees/${defaultBranch}?recursive=1`,
       headers
-    ).catch(() => null);
+    ).catch(nullIfMissing);
 
     const treeItems = (tree as GitHubTreeResponse | null)?.tree ?? [];
     const prefix = basePath ? `${basePath}/` : "";
@@ -331,16 +350,8 @@ async function getJson(url: string, headers?: Record<string, string>) {
     },
   });
   if (!response.ok) {
-    const errorBody = await response.text();
-    console.error("GitHub API request failed:", {
-      url,
-      status: response.status,
-      statusText: response.statusText,
-      body: errorBody,
-    });
-    throw new Error(
-      `Failed to fetch ${url}: ${response.status} ${response.statusText}`
-    );
+    await response.body?.cancel();
+    throw new GitHubRequestError(url, response.status, response.statusText);
   }
   return response.json();
 }
