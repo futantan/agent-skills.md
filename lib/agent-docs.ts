@@ -17,7 +17,7 @@ export const AGENT_ENDPOINTS = [
     path: `${PUBLIC_API_PATH}/{owner}/{repo}/{skill}`,
     example: `${PUBLIC_API_PATH}/${EXAMPLE_SKILL}`,
     description:
-      "JSON. One skill with its repository, author, install commands and the full SKILL.md in skillMd.",
+      "JSON. One skill with its repository, author, install commands, the other repositories that publish it in alsoIn, and the full SKILL.md in skillMd.",
   },
   {
     title: "Read one skill as Markdown",

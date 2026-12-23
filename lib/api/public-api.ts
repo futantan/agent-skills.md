@@ -1,6 +1,7 @@
 import { absoluteUrl } from "@/lib/site-config";
 import {
   buildInstallCommands,
+  currentRepoId,
   isRealCategory,
   isRealLicense,
   skillApiPath,
@@ -47,7 +48,11 @@ export function toApiSkillSummary(skill: Skill) {
   };
 }
 
-export function toApiSkill(skill: SkillDetail) {
+// copyRepos: the other repositories that publish the skill, most starred first.
+export function toApiSkill(
+  skill: SkillDetail,
+  copyRepos: { url: string; stars: number }[] = []
+) {
   return {
     id: skill.id,
     name: skill.name,
@@ -67,6 +72,11 @@ export function toApiSkill(skill: SkillDetail) {
     ...skillLinks(skill.id),
     githubUrl: skillGithubUrl(skill.repoId, skill.bodyPath),
     install: buildInstallCommands(skill.repoId, skill.name),
+    alsoIn: copyRepos.map(({ url, stars }) => ({
+      repository: currentRepoId(url),
+      url,
+      stars,
+    })),
     // SKILL.md as stored, frontmatter included; null if it was never fetched.
     skillMd: skill.body,
   };

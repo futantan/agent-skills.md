@@ -7,7 +7,12 @@ export async function GET(
 ) {
   const id = decodeURIComponent((await params).id.join("/"));
   const skill = await serverClient.skills.find({ id });
-  return skill
-    ? apiJson(toApiSkill(skill))
-    : apiJson({ error: `No skill with id "${id}".` }, 404);
+  if (!skill) {
+    return apiJson({ error: `No skill with id "${id}".` }, 404);
+  }
+  const copyRepos = await serverClient.skills.copyRepos({
+    id: skill.id,
+    repoUrl: skill.repoUrl,
+  });
+  return apiJson(toApiSkill(skill, copyRepos));
 }
