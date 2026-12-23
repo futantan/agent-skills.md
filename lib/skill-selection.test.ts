@@ -6,6 +6,7 @@ import {
   countWords,
   currentNameIds,
   hashBody,
+  isGeneratedDescription,
   rankCandidates,
   selectIndexable,
   stripFrontmatter,
@@ -85,6 +86,41 @@ describe("rankCandidates", () => {
     expect(ids(candidates)).toEqual([primary.id, other.id]);
     expect(primaryOf.get(copy.id)).toBe(primary.id);
     expect(primaryOf.has(primary.id)).toBe(false);
+  });
+
+  it("takes two names with one description in one repository for one skill", () => {
+    const shared = { description: DESCRIPTION, repoId: "ruvnet/ruflo" };
+    const first = skill({ ...shared, id: "ruvnet/ruflo/AgentDB Advanced" });
+    const twin = skill({ ...shared, id: "ruvnet/ruflo/agentdb-advanced" });
+    // The same description under another name elsewhere is another skill.
+    const elsewhere = skill({ description: DESCRIPTION, repoId: "other/repo" });
+
+    const { candidates, primaryOf } = rankCandidates([twin, elsewhere, first]);
+
+    expect(ids(candidates).sort()).toEqual([elsewhere.id, first.id].sort());
+    expect(primaryOf.get(twin.id)).toBe(first.id);
+  });
+
+  it("leaves out a description written by a generator", () => {
+    const generated = skill({
+      description:
+        "Agent skill for code-analyzer - invoke with $agent-code-analyzer",
+    });
+    const written = skill({
+      description: "Agent skill for reviewing pull requests against the ADRs.",
+    });
+
+    expect(ids(rankCandidates([generated, written]).candidates)).toEqual([
+      written.id,
+    ]);
+    expect(ids(rankCandidates([generated], [generated.id]).candidates)).toEqual(
+      [generated.id]
+    );
+    expect(
+      isGeneratedDescription(
+        "  agent skill for coder - invoke with $agent-coder\n"
+      )
+    ).toBe(true);
   });
 
   it("does not promote a copy when its primary fails a filter", () => {
