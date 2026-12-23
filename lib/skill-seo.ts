@@ -68,6 +68,10 @@ export function skillIndexing({
   return { robots: { index: false, follow: true } };
 }
 
+// Copies of a skill in other repositories named on its page and in its
+// Markdown version; the rest are counted.
+export const COPY_REPOS_SHOWN = 8;
+
 // The owner/name GitHub reports for a repository today. A renamed repository
 // keeps its old id here, with the new name in its url.
 export function currentRepoId(repoUrl: string) {
