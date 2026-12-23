@@ -35,6 +35,26 @@ export function buildLlmsTxt(repos: Repo[]) {
         "GitHub repositories that publish skills, by stars"
       ),
       link("Authors", "/authors", "skill authors"),
+      link(
+        "Collections",
+        "/collections",
+        "skills compared by topic, such as trading, design and security"
+      ),
+      link(
+        "Guides",
+        "/guides",
+        "what Agent Skills are, how to install them, skills and MCP"
+      ),
+      link(
+        "Methodology",
+        "/methodology",
+        "how skills are selected and the documentation checklist on each page"
+      ),
+      link(
+        "State of Agent Skills",
+        "/reports/state-of-agent-skills",
+        "figures from the directory: copies, sizes, licenses, growth"
+      ),
       link("For agents", "/agents", "this information as a web page"),
     ].join("\n"),
     "## Top repositories",
