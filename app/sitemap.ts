@@ -1,4 +1,6 @@
 import { fetchIndexableRepos, fetchSitemapSkills } from "@/lib/browse-queries";
+import { COLLECTION_PATHS } from "@/lib/collections";
+import { GUIDE_PATHS } from "@/lib/guides";
 import { absoluteUrl } from "@/lib/site-config";
 import { repoPath, skillPath } from "@/lib/skill-seo";
 import type { MetadataRoute } from "next";
@@ -13,6 +15,12 @@ const HUB_PATHS = [
   "/tags",
   "/categories",
   "/agents",
+  ...COLLECTION_PATHS,
+  ...GUIDE_PATHS,
+  "/reports/state-of-agent-skills",
+  "/methodology",
+  "/about",
+  "/contact",
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

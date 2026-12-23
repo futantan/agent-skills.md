@@ -7,6 +7,12 @@ import { SiteHeader } from "@/components/site-header";
 import { SkillsExplorer } from "@/components/skills-explorer";
 import { client } from "@/lib/api/orpc";
 import { fetchIndexableRepos } from "@/lib/browse-queries";
+import {
+  collectionPath,
+  COLLECTIONS,
+  COLLECTIONS_PATH,
+} from "@/lib/collections";
+import { guidePath } from "@/lib/guides";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
 import { websiteJsonLd } from "@/lib/structured-data";
@@ -15,10 +21,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 const TOP_REPOS = 6;
+const TEXT_LINK =
+  "font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary";
 
-const TITLE = "Agent Skills Directory: Find and Install Skills";
+const TITLE = "Agent Skills and Claude Skills Directory";
 const DESCRIPTION =
-  "Search agent skills for Claude Code, Codex, Cursor and other AI agents. Read each SKILL.md in full and install it with one command.";
+  "Search agent skills and Claude skills for Claude Code, Codex, Cursor and other AI agents. Read each SKILL.md in full and install it with one command.";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 type HomeProps = {
@@ -128,6 +136,49 @@ export default async function Home({ searchParams }: HomeProps) {
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section className="mb-14">
+            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                Skills by topic
+              </h2>
+              <Link
+                className="text-sm font-semibold text-foreground transition hover:text-primary"
+                href={COLLECTIONS_PATH}
+              >
+                All collections <span className="text-primary">→</span>
+              </Link>
+            </div>
+            <ul className="flex flex-wrap gap-2">
+              {COLLECTIONS.map(({ slug, name }) => (
+                <li key={slug}>
+                  <Link
+                    className="inline-flex items-center rounded-full border border-border/60 bg-background/60 px-4 py-2 text-sm font-medium text-foreground transition hover:border-primary/50 hover:text-primary"
+                    href={collectionPath(slug)}
+                  >
+                    {name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-5 text-sm text-muted-foreground">
+              New to skills? Read{" "}
+              <Link
+                className={TEXT_LINK}
+                href={guidePath("what-are-agent-skills")}
+              >
+                what Agent Skills are
+              </Link>{" "}
+              and{" "}
+              <Link
+                className={TEXT_LINK}
+                href={guidePath("install-agent-skills")}
+              >
+                how to install them
+              </Link>
+              .
+            </p>
           </section>
         </SkillsExplorer>
 
