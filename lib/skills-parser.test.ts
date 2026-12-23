@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchSkillsFromRepo, MAX_SKILL_FILES_PER_REPO } from "./skills-parser";
+import {
+  fetchSkillsFromRepo,
+  MAX_SKILL_FILES_PER_REPO,
+  parseFrontmatter,
+} from "./skills-parser";
 
 const API = "https://api.github.com/repos/acme/tools";
 
@@ -83,5 +87,49 @@ describe("fetchSkillsFromRepo", () => {
       /more than one sync can fetch/
     );
     expect(requested).not.toContain("contents/skills/group/skill-0/SKILL.md");
+  });
+});
+
+describe("parseFrontmatter", () => {
+  it("reads a block scalar description as one paragraph", () => {
+    const frontmatter = parseFrontmatter(
+      [
+        "---",
+        "name: text-to-sql",
+        "description: |",
+        "  Query databases in plain language.",
+        "  Use when: the user has a .sqlite file",
+        "",
+        "  # not a comment",
+        "license: MIT",
+        "metadata:",
+        "  author: acme",
+        "---",
+        "# Body",
+      ].join("\n")
+    );
+
+    expect(frontmatter).toEqual({
+      name: "text-to-sql",
+      description:
+        "Query databases in plain language. Use when: the user has a .sqlite file # not a comment",
+      metadata: { author: "acme" },
+    });
+  });
+
+  it("reads a folded description that ends the frontmatter", () => {
+    const frontmatter = parseFrontmatter(
+      "---\nname: pdf\ndescription: >-\n  Fills in\n  PDF forms.\n---\n"
+    );
+
+    expect(frontmatter.description).toBe("Fills in PDF forms.");
+  });
+
+  it("keeps a one-line description that starts with a block marker", () => {
+    const frontmatter = parseFrontmatter(
+      "---\nname: pipes\ndescription: | splits columns\n---\n"
+    );
+
+    expect(frontmatter.description).toBe("| splits columns");
   });
 });
