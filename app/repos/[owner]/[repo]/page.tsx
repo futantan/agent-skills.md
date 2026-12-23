@@ -3,11 +3,10 @@ import { CodeBlockCommand } from "@/components/code-block-command";
 import { JsonLd } from "@/components/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { fetchIndexableRepos, fetchRepoPage } from "@/lib/browse-queries";
+import { fetchRepoPage, repoPageId } from "@/lib/browse-queries";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import {
   buildInstallCommands,
-  currentRepoId,
   isRealLicense,
   REPO_MIN_INDEXABLE_SKILLS,
   repoPath,
@@ -74,14 +73,10 @@ export default async function RepoPage(props: RepoPageProps) {
 
   const { repo, listed, totalSkills } = page;
 
-  // A renamed repository is listed under its current GitHub name once its
-  // skills have moved there; the old name then leads to that page.
-  const currentId = currentRepoId(repo.url);
-  if (currentId !== repo.id) {
-    const repos = await fetchIndexableRepos();
-    if (repos.some(({ id }) => id === currentId)) {
-      permanentRedirect(repoPath(currentId));
-    }
+  // The old name of a renamed repository leads to the page under its new one.
+  const pageId = await repoPageId(repo);
+  if (pageId !== repo.id) {
+    permanentRedirect(repoPath(pageId));
   }
 
   const installCommands = buildInstallCommands(repo.id);
