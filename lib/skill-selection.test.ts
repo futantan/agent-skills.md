@@ -201,16 +201,24 @@ describe("renamed repositories", () => {
     expect(primaryOf.get(oldName.id)).toBe(currentName.id);
   });
 
-  it("does not take a different letter case for an old name", () => {
+  it("takes another letter case for the current name, after GitHub's spelling", () => {
     const otherCase = skill({
       ...shared,
       id: "OpenClaw/OpenClaw/gog",
       repoId: "OpenClaw/OpenClaw",
       createdAt: new Date("2025-01-01T00:00:00Z"),
     });
+    const olderOldName = {
+      ...oldName,
+      createdAt: new Date("2024-01-01T00:00:00Z"),
+    };
 
-    expect(ids(rankCandidates([currentName, otherCase]).candidates)).toEqual([
+    expect(ids(rankCandidates([olderOldName, otherCase]).candidates)).toEqual([
       otherCase.id,
+    ]);
+    // Older, but GitHub writes the name as currentName has it.
+    expect(ids(rankCandidates([otherCase, currentName]).candidates)).toEqual([
+      currentName.id,
     ]);
   });
 
