@@ -1,5 +1,5 @@
 import { absoluteUrl, siteConfig } from "./site-config";
-import { skillPath } from "./skill-seo";
+import { isRealLicense, skillPath } from "./skill-seo";
 
 const CONTEXT = "https://schema.org";
 
@@ -54,13 +54,6 @@ export function breadcrumbJsonLd(items: Link[]) {
   };
 }
 
-// GitHub reports SPDX ids, and NOASSERTION for a license it cannot name.
-function licenseUrl(license: string | null) {
-  return license && license !== "NOASSERTION"
-    ? `https://spdx.org/licenses/${license}.html`
-    : undefined;
-}
-
 export function skillJsonLd(skill: {
   id: string;
   name: string;
@@ -78,6 +71,8 @@ export function skillJsonLd(skill: {
     codeRepository: skill.githubUrl,
     programmingLanguage: "Markdown",
     keywords: skill.tags.length > 0 ? skill.tags.join(", ") : undefined,
-    license: licenseUrl(skill.license),
+    license: isRealLicense(skill.license)
+      ? `https://spdx.org/licenses/${skill.license}.html`
+      : undefined,
   };
 }

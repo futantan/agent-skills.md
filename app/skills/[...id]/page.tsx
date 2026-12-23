@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CarbonAdInCard } from "@/components/carbon-ad";
 import { CodeBlockCommand } from "@/components/code-block-command";
 import { JsonLd } from "@/components/json-ld";
@@ -10,7 +11,9 @@ import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import {
   buildInstallCommands,
   isRealCategory,
+  isRealLicense,
   metaDescription,
+  repoPath,
   skillGithubUrl,
   skillIndexing,
   skillPath,
@@ -171,6 +174,13 @@ export default async function SkillDetailPage({
             license: skill.repoLicense,
           })}
         />
+        <Breadcrumbs
+          items={[
+            { name: "skills", path: "/skills" },
+            { name: skill.repoId, path: repoPath(skill.repoId) },
+            { name: skill.name, path: skillPath(skill.id) },
+          ]}
+        />
         <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/60 p-5 sm:p-10 shadow-xl shadow-primary/5">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(100%_100%_at_0%_0%,rgba(56,189,248,0.12),transparent_55%)]" />
           <div className="relative grid gap-6 sm:gap-8 lg:grid-cols-[1.3fr_0.7fr]">
@@ -304,11 +314,17 @@ export default async function SkillDetailPage({
                           {skill.repoOwnerName}
                         </span>
                       ) : null}
-                      {skill.repoLicense ? (
+                      {isRealLicense(skill.repoLicense) ? (
                         <span className="rounded-full border border-border/50 bg-background/60 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em]">
                           License: {skill.repoLicense}
                         </span>
                       ) : null}
+                      <Link
+                        className="inline-flex items-center rounded-full border border-border/50 bg-background/60 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground/80 transition-colors hover:text-primary"
+                        href={repoPath(skill.repoId)}
+                      >
+                        View all skills
+                      </Link>
                     </div>
                   </div>
                   {showRepoStats ? (

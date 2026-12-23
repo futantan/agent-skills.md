@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   buildInstallCommands,
   isRealCategory,
+  isRealLicense,
   metaDescription,
   parseHubPage,
+  repoPath,
   skillGithubUrl,
   skillHubPath,
   skillIndexing,
@@ -20,6 +22,14 @@ describe("skillPath", () => {
     );
     expect(skillPath("owner/repo/股票")).toBe(
       "/skills/owner/repo/%E8%82%A1%E7%A5%A8"
+    );
+  });
+});
+
+describe("repoPath", () => {
+  it("keeps the slash between owner and repo", () => {
+    expect(repoPath("k-dense-ai/claude-scientific-skills")).toBe(
+      "/repos/k-dense-ai/claude-scientific-skills"
     );
   });
 });
@@ -62,6 +72,12 @@ describe("buildInstallCommands", () => {
     });
   });
 
+  it("installs from the whole repo when no skill is named", () => {
+    expect(buildInstallCommands("owner/repo").pnpm).toBe(
+      "pnpm dlx skills add owner/repo"
+    );
+  });
+
   it("quotes a skill name with spaces", () => {
     expect(buildInstallCommands("owner/repo", "Agent Browser").npm).toBe(
       'npx skills add owner/repo --skill "Agent Browser"'
@@ -75,6 +91,14 @@ describe("isRealCategory", () => {
     expect(isRealCategory("Uncategorized")).toBe(false);
     expect(isRealCategory(" uncategorized ")).toBe(false);
     expect(isRealCategory(null)).toBe(false);
+  });
+});
+
+describe("isRealLicense", () => {
+  it("rejects a missing license and GitHub's NOASSERTION", () => {
+    expect(isRealLicense("MIT")).toBe(true);
+    expect(isRealLicense("NOASSERTION")).toBe(false);
+    expect(isRealLicense(null)).toBe(false);
   });
 });
 

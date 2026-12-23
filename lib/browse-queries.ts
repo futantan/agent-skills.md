@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { reposTable, skillsTable } from "@/db/schema";
 import { getAuthorDisplayName } from "@/lib/author-utils";
+import { REPO_MIN_INDEXABLE_SKILLS } from "@/lib/skill-seo";
 import { desc, eq, isNotNull, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
@@ -19,7 +20,9 @@ const fetchAuthorsPageUncached = async (page: number) => {
   const rows = await db
     .select({
       slug: sql<string>`${skillsTable.authorSlug}`,
-      name: sql<string | null>`mode() within group (order by ${skillsTable.authorName})`,
+      name: sql<
+        string | null
+      >`mode() within group (order by ${skillsTable.authorName})`,
       avatarUrl: sql<string | null>`max(${skillsTable.authorAvatarUrl})`,
       skillCount: sql<number>`count(*)::int`,
       total: sql<number>`(count(*) over ())::int`,
@@ -81,9 +84,13 @@ const fetchTagsIndexUncached = async () => {
   });
 };
 
-const fetchTagsIndexCached = unstable_cache(fetchTagsIndexUncached, ["browse:tags-index"], {
-  revalidate: BROWSE_REVALIDATE_SECONDS,
-});
+const fetchTagsIndexCached = unstable_cache(
+  fetchTagsIndexUncached,
+  ["browse:tags-index"],
+  {
+    revalidate: BROWSE_REVALIDATE_SECONDS,
+  }
+);
 
 export async function fetchTagsIndex() {
   return fetchTagsIndexCached();
@@ -234,9 +241,13 @@ const fetchTagSummaryUncached = async (tag: string) => {
   };
 };
 
-const fetchTagSummaryCached = unstable_cache(fetchTagSummaryUncached, ["browse:tag-summary"], {
-  revalidate: BROWSE_REVALIDATE_SECONDS,
-});
+const fetchTagSummaryCached = unstable_cache(
+  fetchTagSummaryUncached,
+  ["browse:tag-summary"],
+  {
+    revalidate: BROWSE_REVALIDATE_SECONDS,
+  }
+);
 
 export async function fetchTagSummary(tag: string) {
   return fetchTagSummaryCached(tag);
@@ -372,6 +383,82 @@ export async function fetchCategorySkillsPage(input: {
 }) {
   return fetchCategorySkillsPageCached(input);
 }
+
+export const REPO_PAGE_SKILL_LIMIT = 100;
+
+// Indexable skills first, so a repo that has any fills the page with them.
+export const fetchRepoPage = unstable_cache(
+  async (repoId: string) => {
+    const [repo] = await db
+      .select({
+        id: reposTable.id,
+        url: reposTable.url,
+        license: reposTable.license,
+        stars: reposTable.stars,
+        forks: reposTable.forks,
+        ownerName: reposTable.ownerName,
+        ownerAvatarUrl: reposTable.ownerAvatarUrl,
+      })
+      .from(reposTable)
+      .where(eq(reposTable.id, repoId))
+      .limit(1);
+    if (!repo) {
+      return null;
+    }
+
+    const rows = await db
+      .select({
+        id: skillsTable.id,
+        name: skillsTable.name,
+        description: skillsTable.description,
+        indexable: skillsTable.indexable,
+        total: sql<number>`(count(*) over ())::int`,
+      })
+      .from(skillsTable)
+      .where(eq(skillsTable.repoId, repoId))
+      .orderBy(desc(skillsTable.indexable), skillsTable.name, skillsTable.id)
+      .limit(REPO_PAGE_SKILL_LIMIT);
+
+    return {
+      repo,
+      skills: rows.map(({ id, name, description, indexable }) => ({
+        id,
+        name,
+        description,
+        indexable,
+      })),
+      totalSkills: rows[0]?.total ?? 0,
+    };
+  },
+  ["browse:repo-page"],
+  { revalidate: BROWSE_REVALIDATE_SECONDS }
+);
+
+// Repos whose pages are indexable, most starred first.
+export const fetchIndexableRepos = unstable_cache(
+  async () => {
+    const rows = await db
+      .select({
+        id: reposTable.id,
+        stars: reposTable.stars,
+        ownerAvatarUrl: reposTable.ownerAvatarUrl,
+        skillCount: sql<number>`count(*)::int`,
+        lastModified: sql<string | null>`max(${skillsTable.bodyFetchedAt})`,
+      })
+      .from(skillsTable)
+      .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
+      .where(eq(skillsTable.indexable, true))
+      .groupBy(reposTable.id)
+      .having(sql`count(*) >= ${REPO_MIN_INDEXABLE_SKILLS}`)
+      .orderBy(desc(reposTable.stars), reposTable.id);
+    return rows.map(({ lastModified, ...repo }) => ({
+      ...repo,
+      lastModified: new Date(lastModified ?? 0).toISOString(),
+    }));
+  },
+  ["browse:indexable-repos"],
+  { revalidate: SITEMAP_REVALIDATE_SECONDS }
+);
 
 // bodyFetchedAt moves when the stored body does; updatedAt moves on every repo
 // sync. Strings, because unstable_cache serializes to JSON.

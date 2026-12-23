@@ -8,6 +8,13 @@ export function skillPath(id: string) {
   return `/skills/${encodePath(id)}`;
 }
 
+// A repo page with a single skill says nothing its skill page does not.
+export const REPO_MIN_INDEXABLE_SKILLS = 2;
+
+export function repoPath(repoId: string) {
+  return `/repos/${encodePath(repoId)}`;
+}
+
 // The folder holding the stored SKILL.md, or the repo when its path is unknown.
 export function skillGithubUrl(repoId: string, bodyPath: string | null) {
   const repoUrl = `https://github.com/${encodePath(repoId)}`;
@@ -44,9 +51,13 @@ export function skillIndexing({
   return { robots: { index: false, follow: true } };
 }
 
-export function buildInstallCommands(repo: string, skillName: string) {
-  const name = /\s/.test(skillName) ? `"${skillName}"` : skillName;
-  const args = `skills add ${repo} --skill ${name}`;
+// Without a skill name the CLI offers every skill in the repo.
+export function buildInstallCommands(repo: string, skillName?: string) {
+  const quoted =
+    skillName && /\s/.test(skillName) ? `"${skillName}"` : skillName;
+  const args = quoted
+    ? `skills add ${repo} --skill ${quoted}`
+    : `skills add ${repo}`;
   return {
     npm: `npx ${args}`,
     pnpm: `pnpm dlx ${args}`,
@@ -70,6 +81,13 @@ const META_DESCRIPTION_LENGTH = 160;
 // One line that fits a search result snippet.
 export function metaDescription(text: string) {
   return summarize(text.replace(/\s+/g, " "), META_DESCRIPTION_LENGTH);
+}
+
+// GitHub reports SPDX ids, and NOASSERTION for a license it cannot name.
+export function isRealLicense(
+  license: string | null | undefined
+): license is string {
+  return Boolean(license) && license !== "NOASSERTION";
 }
 
 export function isRealCategory(category: string | null | undefined) {

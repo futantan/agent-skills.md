@@ -13,6 +13,13 @@ export function SiteFooter() {
             <div className="mt-3 flex flex-col items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] sm:items-start">
               <Link
                 className="inline-flex items-center gap-2 text-foreground transition hover:text-primary"
+                href="/repos"
+              >
+                Browse Repositories
+                <span className="text-primary">→</span>
+              </Link>
+              <Link
+                className="inline-flex items-center gap-2 text-foreground transition hover:text-primary"
                 href="/authors"
               >
                 Browse Agent Skills Authors
