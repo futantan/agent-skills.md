@@ -5,6 +5,7 @@ import {
   MAX_INDEXABLE,
   countWords,
   currentNameIds,
+  descriptionTemplate,
   hashBody,
   isGeneratedDescription,
   rankCandidates,
@@ -27,7 +28,9 @@ function skill(overrides: Partial<SkillRow> = {}): SkillRow {
     repoId: "owner/repo",
     repoUrl: `https://github.com/${overrides.repoId ?? "owner/repo"}`,
     name: `skill-${nextId}`,
-    description: `${DESCRIPTION} ${nextId}`,
+    // Not a word of the name: a description that differs from its
+    // neighbours only by the name is a template.
+    description: `${DESCRIPTION} n${nextId}`,
     createdAt: new Date("2026-01-01T00:00:00Z"),
     stars: 5000,
     forks: 10,
@@ -121,6 +124,45 @@ describe("rankCandidates", () => {
         "  agent skill for coder - invoke with $agent-coder\n"
       )
     ).toBe(true);
+  });
+
+  it("leaves out a description ten skills of a repository share but for their name", () => {
+    const templated = (apps: string[], repoId = "owner/repo") =>
+      apps.map((app) =>
+        skill({
+          repoId,
+          id: `${repoId}/${app}-automation`,
+          name: `${app}-automation`,
+          description: `Automate ${app.replace("-", " ")} tasks via Rube MCP (Composio). Always search tools first.`,
+        })
+      );
+    const apps =
+      "ably abstract airtable asana bitly box calendly canva active-campaign";
+    const nine = templated(apps.split(" "));
+    const tenth = skill({
+      id: "owner/repo/google-sheets-automation",
+      name: "google-sheets-automation",
+      description:
+        "Automate GoogleSheets tasks via Rube MCP (Composio). Always search tools first.",
+    });
+    const written = skill({
+      id: "owner/repo/ahrefs-automation",
+      name: "ahrefs-automation",
+      description:
+        "Automate SEO research with Ahrefs: backlink profiles, keywords and rankings.",
+    });
+    const elsewhere = templated(["zoom"], "other/repo");
+
+    expect(ids(rankCandidates([...nine, written]).candidates)).toHaveLength(10);
+    expect(
+      ids(rankCandidates([...nine, tenth, written, ...elsewhere]).candidates)
+    ).toEqual([elsewhere[0].id, written.id]);
+    expect(
+      ids(rankCandidates([...nine, tenth], [tenth.id]).candidates)
+    ).toEqual([tenth.id]);
+    expect(
+      descriptionTemplate("日本語-翻訳", "日本語 翻訳: このファイル")
+    ).toBe("このファイル");
   });
 
   it("does not promote a copy when its primary fails a filter", () => {

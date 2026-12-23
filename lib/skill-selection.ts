@@ -116,6 +116,57 @@ export function isGeneratedDescription(description: string) {
   return GENERATED_DESCRIPTION.test(description.trim());
 }
 
+export const MIN_TEMPLATE_SKILLS = 10;
+
+function words(value: string) {
+  return value
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+// A description without the words of the skill's own name, so that "Automate
+// Ably tasks via Rube MCP" and "Automate Abstract tasks via Rube MCP" read
+// the same. A name of several words also goes when written as one, as
+// "ActiveCampaign" does for active-campaign.
+export function descriptionTemplate(name: string, description: string) {
+  const nameWords = words(name);
+  const own = new Set(nameWords);
+  for (let start = 0; start < nameWords.length; start++) {
+    for (let end = start + 2; end <= nameWords.length; end++) {
+      own.add(nameWords.slice(start, end).join(""));
+    }
+  }
+  return words(description)
+    .filter((word) => !own.has(word))
+    .join(" ");
+}
+
+function templateKey(row: SkillRow) {
+  return `${row.repoUrl}\0${descriptionTemplate(row.name, row.description)}`;
+}
+
+// Skills whose description is a template: in one repository, at least
+// MIN_TEMPLATE_SKILLS names share it once their own name is taken out. A
+// generator wrote one per app or agent, and they differ in nothing a reader
+// could search for.
+export function templatedSkillIds(rows: SkillRow[]) {
+  const namesByTemplate = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const key = templateKey(row);
+    const names = namesByTemplate.get(key) ?? new Set<string>();
+    namesByTemplate.set(key, names.add(row.name.toLowerCase()));
+  }
+  return new Set(
+    rows
+      .filter(
+        (row) =>
+          namesByTemplate.get(templateKey(row))!.size >= MIN_TEMPLATE_SKILLS
+      )
+      .map(({ id }) => id)
+  );
+}
+
 function characterCount(value: string) {
   return Array.from(value).length;
 }
@@ -128,6 +179,7 @@ function characterCount(value: string) {
 // the filters; the ordinary ranking orders them among themselves.
 export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
   const provenIds = new Set(proven);
+  const templatedIds = templatedSkillIds(rows);
   const tier = ({ id }: SkillRow) => (provenIds.has(id) ? 0 : 1);
   const primaryByGroup = new Map<string, SkillRow>();
   const primaryByRepositoryGroup = new Map<string, SkillRow>();
@@ -156,7 +208,8 @@ export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
       !isProven &&
       (row.stars < MIN_REPO_STARS ||
         characterCount(row.description.trim()) < MIN_DESCRIPTION_LENGTH ||
-        isGeneratedDescription(row.description))
+        isGeneratedDescription(row.description) ||
+        templatedIds.has(row.id))
     ) {
       continue;
     }
