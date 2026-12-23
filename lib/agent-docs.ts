@@ -10,7 +10,7 @@ export const AGENT_ENDPOINTS = [
     path: `${PUBLIC_API_PATH}?q={query}&page={page}&limit={limit}`,
     example: `${PUBLIC_API_PATH}?q=pdf&limit=5`,
     description:
-      "JSON. Matches the query against skill names, descriptions and tags, most starred repository first. limit is 1 to 50 and defaults to 20. Each result has its page URL, Markdown URL and install command.",
+      "JSON. Matches the query against skill names, descriptions and tags. Results take one skill from each repository, most starred repository first, before a second from any. limit is 1 to 50 and defaults to 20. Each result has its page URL, Markdown URL and install command.",
   },
   {
     title: "Get one skill as JSON",
