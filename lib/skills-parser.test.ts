@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchSkillsFromRepo } from "./skills-parser";
+import { fetchSkillsFromRepo, MAX_SKILL_FILES_PER_REPO } from "./skills-parser";
 
 const API = "https://api.github.com/repos/acme/tools";
 
@@ -62,5 +62,22 @@ describe("fetchSkillsFromRepo", () => {
       fetchSkillsFromRepo("acme/tools/skills")
     ).rejects.toMatchObject({ status: 403 });
     expect(requested).not.toContain("contents/skills/slack/SKILL.md");
+  });
+
+  it("refuses a repo with more skills than one sync can fetch", async () => {
+    const paths = Array.from(
+      { length: MAX_SKILL_FILES_PER_REPO + 1 },
+      (_, index) => `skills/group/skill-${index}/SKILL.md`
+    );
+    const requested = stubGitHub({
+      "contents/skills": () => dirs("group"),
+      "git/trees/main?recursive=1": () =>
+        json({ tree: paths.map((path) => ({ path, type: "blob" })) }),
+    });
+
+    await expect(fetchSkillsFromRepo("acme/tools")).rejects.toThrow(
+      /more than one sync can fetch/
+    );
+    expect(requested).not.toContain("contents/skills/group/skill-0/SKILL.md");
   });
 });

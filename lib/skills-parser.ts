@@ -36,6 +36,10 @@ type GitHubTreeResponse = {
 
 const API_BASE = "https://api.github.com";
 
+// A sync spends one request per SKILL.md. Past this count it cannot finish
+// inside GitHub's hourly quota, so the repo is refused before the first one.
+export const MAX_SKILL_FILES_PER_REPO = 3000;
+
 export class GitHubRequestError extends Error {
   readonly status: number;
 
@@ -182,6 +186,12 @@ export async function fetchSkillsFromRepo(
           item.path.startsWith(prefix)
       )
       .map((item) => item.path);
+
+    if (skillPaths.length > MAX_SKILL_FILES_PER_REPO) {
+      throw new Error(
+        `${repo.owner}/${repo.repo} has ${skillPaths.length} skills, more than one sync can fetch.`
+      );
+    }
 
     for (const skillPath of skillPaths) {
       const skill = await fetchSkillFile(skillPath);
