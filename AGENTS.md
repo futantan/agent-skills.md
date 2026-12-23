@@ -6,6 +6,7 @@
 - https://agent-skills.md is a directory of agent skills published on GitHub. Judge a change by whether it makes pages more useful to readers, search engines and AI assistants. Carbon ads fund the site: keep the ad slot visible and working when a layout changes.
 - Prefer work that grows indexable, useful pages and search or agent visibility. Keep ad placements visible and working when changing layouts.
 - Be data-driven: before choosing what to build, read the real numbers (Plausible for traffic, Google Search Console for queries and indexing), state the metric a change should move, and check that metric after it ships. Do not prioritise from intuition when data is reachable.
+- Google Search Console is read with `node scripts/gsc.mjs` (`sites`, `query`, `inspect`, `sitemaps`), which signs in as the service account in `$GSC_SERVICE_ACCOUNT_JSON`. `public/google8d33dbf26ff0cc42.html` verifies the site there; do not remove it.
 
 ## Project Structure & Module Organization
 
