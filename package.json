@@ -15,7 +15,8 @@
     "db:push": "npx drizzle-kit push",
     "db:generate": "npx drizzle-kit generate",
     "db:migrate": "npx drizzle-kit migrate",
-    "skills:fetch": "tsx --env-file=.env scripts/fetch-skill-bodies.ts"
+    "skills:fetch": "tsx --env-file=.env scripts/fetch-skill-bodies.ts",
+    "indexnow": "tsx --env-file=.env scripts/indexnow.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^3.0.9",

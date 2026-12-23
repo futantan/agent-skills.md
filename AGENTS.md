@@ -21,6 +21,7 @@
 - `pnpm db:push` pushes schema changes directly to the database.
 - `pnpm test` runs the Vitest suite.
 - `pnpm skills:fetch` fetches SKILL.md bodies for candidates and writes the indexable selection (rerunnable).
+- `pnpm indexnow` submits the live sitemap's URLs to IndexNow (Bing and others); needs `INDEXNOW_KEY`.
 
 ## Coding Style & Naming Conventions
 
