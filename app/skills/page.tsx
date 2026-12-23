@@ -2,6 +2,7 @@ import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { client } from "@/lib/api/orpc";
+import { hubMetadata } from "@/lib/page-metadata";
 import {
   parseHubPage,
   skillHubPath,
@@ -23,23 +24,12 @@ const DESCRIPTION =
 export async function generateMetadata({
   searchParams,
 }: SkillsHubProps): Promise<Metadata> {
-  const page = parseHubPage((await searchParams).page);
-  if (!page) {
-    return { robots: { index: false, follow: true } };
-  }
-
-  const title =
-    page > 1
-      ? `Browse Agent Skills, Page ${page} | Agent Skills`
-      : "Browse Agent Skills | Agent Skills";
-  const url = skillHubPath(page);
-
-  return {
-    title,
+  return hubMetadata({
+    title: "Browse Agent Skills",
     description: DESCRIPTION,
-    alternates: { canonical: url },
-    openGraph: { title, description: DESCRIPTION, url, type: "website" },
-  };
+    page: parseHubPage((await searchParams).page),
+    buildPath: skillHubPath,
+  });
 }
 
 export default async function SkillsHubPage({ searchParams }: SkillsHubProps) {

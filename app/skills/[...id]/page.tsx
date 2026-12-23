@@ -5,12 +5,15 @@ import { SiteHeader } from "@/components/site-header";
 import { SkillFilesExplorer } from "@/components/skill-files-explorer";
 import { client } from "@/lib/api/orpc";
 import { getAuthorSlug } from "@/lib/author-utils";
+import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import {
   buildInstallCommands,
   isRealCategory,
+  metaDescription,
   skillGithubUrl,
   skillIndexing,
   skillPath,
+  skillTitle,
 } from "@/lib/skill-seo";
 import { GitFork, Github, Star } from "lucide-react";
 import type { Metadata } from "next";
@@ -37,7 +40,6 @@ const fetchSkillMarkdown = cache(async (skillId: string) => {
   return {
     path: skill.bodyPath,
     content,
-    title: extractMarkdownTitle(content),
     frontmatter,
   };
 });
@@ -80,9 +82,14 @@ function parseFrontmatter(value: string): {
   return { frontmatter, content };
 }
 
-function extractMarkdownTitle(value: string) {
-  const match = value.match(/^#\s+(.+)$/m);
-  return match?.[1]?.trim() ?? null;
+function repoLabelOf(skill: {
+  repoId: string;
+  repoOwner: string | null;
+  repoName: string | null;
+}) {
+  return skill.repoOwner && skill.repoName
+    ? `${skill.repoOwner}/${skill.repoName}`
+    : skill.repoId;
 }
 
 export async function generateMetadata({
@@ -92,33 +99,23 @@ export async function generateMetadata({
   const rawId = Array.isArray(id) ? id.join("/") : id;
   const decodedId = decodeURIComponent(rawId);
   const normalizedId = decodedId.replace(/^\/?skills\//, "");
-  const [skill, markdownPreview] = await Promise.all([
-    fetchSkill(normalizedId),
-    fetchSkillMarkdown(normalizedId),
-  ]);
-  const displayTitle =
-    markdownPreview?.title ?? skill?.name ?? normalizedId.replace(/[-_]/g, " ");
-  const title = displayTitle
-    ? `${displayTitle} Skill | Agent Skills`
-    : "Agent Skills";
-  const description =
-    skill?.description ??
-    "Discover production-ready AI skills shared by the community.";
+  const skill = await fetchSkill(normalizedId);
+  if (!skill) {
+    return { title: "Skill not found", robots: NOINDEX };
+  }
 
   return {
-    title,
-    description,
-    ...skillIndexing({
-      id: normalizedId,
-      indexable: skill?.indexable ?? false,
-      primaryId: skill?.primaryId ?? null,
-    }),
-    openGraph: {
-      title,
-      description,
-      url: skillPath(normalizedId),
+    ...pageMetadata({
+      title: skillTitle(skill.name, repoLabelOf(skill)),
+      description: metaDescription(skill.description),
+      path: skillPath(skill.id),
       type: "article",
-    },
+    }),
+    ...skillIndexing({
+      id: skill.id,
+      indexable: skill.indexable,
+      primaryId: skill.primaryId,
+    }),
   };
 }
 
@@ -145,13 +142,7 @@ export default async function SkillDetailPage({
       tags: skill.tags,
     }),
   ]);
-  const displayTitle =
-    markdownPreview?.title ?? skill.name ?? normalizedId.replace(/[-_]/g, " ");
-
-  const repoLabel =
-    skill.repoOwner && skill.repoName
-      ? `${skill.repoOwner}/${skill.repoName}`
-      : skill.repoId;
+  const repoLabel = repoLabelOf(skill);
   const repoStars = skill.repoStars ?? 0;
   const repoForks = skill.repoForks ?? 0;
   const showRepoStats = repoStars > 0;
@@ -172,7 +163,7 @@ export default async function SkillDetailPage({
           <div className="relative grid gap-6 sm:gap-8 lg:grid-cols-[1.3fr_0.7fr]">
             <div>
               <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
-                Agent Skills: {displayTitle}
+                {skill.name}
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:mt-4 sm:text-base sm:leading-7">
                 {skill.description}

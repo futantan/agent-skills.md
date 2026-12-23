@@ -3,6 +3,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Providers } from "@/components/providers";
 import { env } from "@/env";
 import "@/lib/api/orpc.server";
+import { pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
 import type { Metadata } from "next";
 import { Figtree, Geist, Geist_Mono } from "next/font/google";
@@ -22,21 +23,17 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://agent-skills.md/"),
-  title: siteConfig.site.title,
-  description: siteConfig.site.description,
-  openGraph: {
+  ...pageMetadata({
     title: siteConfig.site.title,
     description: siteConfig.site.description,
-    type: "website",
-    images: ["/opengraph-image.png"],
+    path: "/",
+  }),
+  metadataBase: new URL(siteConfig.site.url),
+  title: {
+    default: siteConfig.site.title,
+    template: `%s | ${siteConfig.site.name}`,
   },
-  twitter: {
-    card: "summary_large_image",
-    title: siteConfig.site.title,
-    description: siteConfig.site.description,
-    images: ["/twitter-image.png"],
-  },
+  applicationName: siteConfig.site.name,
 };
 
 export default function RootLayout({

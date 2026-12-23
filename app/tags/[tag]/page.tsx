@@ -2,10 +2,8 @@ import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillCard } from "@/components/skill-card";
-import {
-  fetchTagSkillsPage,
-  fetchTagSummary,
-} from "@/lib/browse-queries";
+import { fetchTagSkillsPage, fetchTagSummary } from "@/lib/browse-queries";
+import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,15 +27,12 @@ export async function generateMetadata({
     : "Discover production-ready AI skills shared by the community.";
 
   return {
-    title: `${decodedTag} | Agent Skills`,
-    description,
-    robots: { index: false, follow: true },
-    openGraph: {
-      title: `${decodedTag} | Agent Skills`,
+    ...pageMetadata({
+      title: decodedTag,
       description,
-      url: `/tags/${decodedTag}`,
-      type: "website",
-    },
+      path: `/tags/${encodeURIComponent(decodedTag)}`,
+    }),
+    robots: NOINDEX,
   };
 }
 

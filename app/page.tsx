@@ -4,27 +4,25 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillsExplorer } from "@/components/skills-explorer";
 import { client } from "@/lib/api/orpc";
+import { pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: siteConfig.site.title,
-  description: siteConfig.site.description,
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    title: siteConfig.site.title,
-    description: siteConfig.site.description,
-    url: "/",
-    type: "website",
-  },
-};
+const TITLE = "Agent Skills Directory: Find and Install Skills";
+const DESCRIPTION =
+  "Search agent skills for Claude Code, Codex, Cursor and other AI agents. Read each SKILL.md in full and install it with one command.";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 type HomeProps = {
   searchParams?: Promise<SearchParams>;
+};
+
+export const metadata: Metadata = {
+  ...pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/" }),
+  // The root layout's template only reaches the segments below this one.
+  title: { absolute: `${TITLE} | ${siteConfig.site.name}` },
+  alternates: { canonical: "/" },
 };
 
 export default async function Home({ searchParams }: HomeProps) {

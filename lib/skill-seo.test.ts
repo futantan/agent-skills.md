@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   buildInstallCommands,
   isRealCategory,
+  metaDescription,
   parseHubPage,
   skillGithubUrl,
   skillHubPath,
   skillIndexing,
   skillPath,
+  skillTitle,
   summarize,
 } from "./skill-seo";
 
@@ -128,5 +130,26 @@ describe("summarize", () => {
 
   it("cuts a single long word at the limit", () => {
     expect(summarize("x".repeat(30), 10)).toBe(`${"x".repeat(10)}…`);
+  });
+});
+
+describe("skillTitle", () => {
+  it("leads with the skill name and names the repo", () => {
+    expect(skillTitle("axiom-swiftui", "charleswiltgen/axiom")).toBe(
+      "axiom-swiftui skill by charleswiltgen/axiom"
+    );
+  });
+});
+
+describe("metaDescription", () => {
+  it("joins lines into one and trims", () => {
+    expect(metaDescription("  Use when\n  drawing\tdiagrams. ")).toBe(
+      "Use when drawing diagrams."
+    );
+  });
+
+  it("cuts long text at a word boundary near 160 characters", () => {
+    const result = metaDescription("word ".repeat(60));
+    expect(result).toBe(`${"word ".repeat(32).trim()}…`);
   });
 });

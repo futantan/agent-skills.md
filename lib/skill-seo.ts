@@ -15,6 +15,16 @@ export function skillGithubUrl(repoId: string, bodyPath: string | null) {
   return folder ? `${repoUrl}/tree/HEAD/${encodePath(folder)}` : repoUrl;
 }
 
+// The name people search for; the first heading in SKILL.md often differs.
+export function skillTitle(name: string, repo: string) {
+  return `${name} skill by ${repo}`;
+}
+
+type SkillIndexing = {
+  alternates?: { canonical: string };
+  robots?: { index: false; follow: true };
+};
+
 // A page gets a canonical or noindex, never both.
 export function skillIndexing({
   id,
@@ -24,7 +34,7 @@ export function skillIndexing({
   id: string;
   indexable: boolean;
   primaryId: string | null;
-}) {
+}): SkillIndexing {
   if (indexable) {
     return { alternates: { canonical: skillPath(id) } };
   }
@@ -53,6 +63,13 @@ export function summarize(text: string, maxLength: number) {
   const cut = trimmed.slice(0, maxLength);
   const wordEnd = cut.lastIndexOf(" ");
   return `${wordEnd > 0 ? cut.slice(0, wordEnd) : cut}…`;
+}
+
+const META_DESCRIPTION_LENGTH = 160;
+
+// One line that fits a search result snippet.
+export function metaDescription(text: string) {
+  return summarize(text.replace(/\s+/g, " "), META_DESCRIPTION_LENGTH);
 }
 
 export function isRealCategory(category: string | null | undefined) {

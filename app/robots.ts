@@ -1,3 +1,4 @@
+import { absoluteUrl } from "@/lib/site-config";
 import type { MetadataRoute } from "next";
 
 export const revalidate = 3600;
@@ -9,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/api/", "/rpc"],
     },
-    sitemap: "https://agent-skills.md/sitemap.xml",
+    sitemap: absoluteUrl("/sitemap.xml"),
   };
 }

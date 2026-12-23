@@ -2,6 +2,8 @@ import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchTagsIndex } from "@/lib/browse-queries";
+import { pageMetadata } from "@/lib/page-metadata";
+import { absoluteUrl } from "@/lib/site-config";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,19 +11,13 @@ import Link from "next/link";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Agent Skills Tags | Agent Skills",
-  description:
-    "Browse all Agent Skills tags to find Agent Skills collections by topic, from automation to research and beyond.",
-  alternates: {
-    canonical: "/tags",
-  },
-  openGraph: {
-    title: "Agent Skills Tags | Agent Skills",
+  ...pageMetadata({
+    title: "Agent Skills Tags",
     description:
       "Browse all Agent Skills tags to find Agent Skills collections by topic, from automation to research and beyond.",
-    url: "/tags",
-    type: "website",
-  },
+    path: "/tags",
+  }),
+  alternates: { canonical: "/tags" },
 };
 
 type TagsPageProps = {
@@ -50,14 +46,14 @@ export default async function TagsPage({ searchParams }: TagsPageProps) {
     name: "Agent Skills Tags",
     description:
       "Browse all Agent Skills tags to find Agent Skills collections by topic.",
-    url: "https://agent-skills.md/tags",
+    url: absoluteUrl("/tags"),
     mainEntity: {
       "@type": "ItemList",
       itemListElement: pagedTags.map((tag, index) => ({
         "@type": "ListItem",
         position: startIndex + index + 1,
         name: tag.name,
-        url: `https://agent-skills.md/tags/${encodeURIComponent(tag.name)}`,
+        url: absoluteUrl(`/tags/${encodeURIComponent(tag.name)}`),
       })),
     },
   };

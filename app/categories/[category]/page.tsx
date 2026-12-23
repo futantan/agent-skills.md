@@ -6,6 +6,7 @@ import {
   fetchCategorySkillsPage,
   fetchCategorySummary,
 } from "@/lib/browse-queries";
+import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,15 +30,12 @@ export async function generateMetadata({
     : "Discover production-ready AI skills shared by the community.";
 
   return {
-    title: `${decodedCategory} | Agent Skills`,
-    description,
-    robots: { index: false, follow: true },
-    openGraph: {
-      title: `${decodedCategory} | Agent Skills`,
+    ...pageMetadata({
+      title: decodedCategory,
       description,
-      url: `/categories/${decodedCategory}`,
-      type: "website",
-    },
+      path: `/categories/${encodeURIComponent(decodedCategory)}`,
+    }),
+    robots: NOINDEX,
   };
 }
 

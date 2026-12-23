@@ -2,6 +2,7 @@ import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { AUTHORS_PAGE_SIZE, fetchAuthorsPage } from "@/lib/browse-queries";
+import { hubMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
 import { parseHubPage } from "@/lib/skill-seo";
 import type { Metadata } from "next";
@@ -20,23 +21,12 @@ type AuthorsPageProps = {
 export async function generateMetadata({
   searchParams,
 }: AuthorsPageProps): Promise<Metadata> {
-  const page = parseHubPage((await searchParams).page);
-  if (!page) {
-    return { robots: { index: false, follow: true } };
-  }
-
-  const title =
-    page > 1
-      ? `Agent Skills Authors, Page ${page} | Agent Skills`
-      : "Agent Skills Authors | Agent Skills";
-  const url = authorsPath(page);
-
-  return {
-    title,
+  return hubMetadata({
+    title: "Agent Skills Authors",
     description: DESCRIPTION,
-    alternates: { canonical: url },
-    openGraph: { title, description: DESCRIPTION, url, type: "website" },
-  };
+    page: parseHubPage((await searchParams).page),
+    buildPath: authorsPath,
+  });
 }
 
 export default async function AuthorsPage({ searchParams }: AuthorsPageProps) {

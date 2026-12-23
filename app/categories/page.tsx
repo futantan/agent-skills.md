@@ -2,6 +2,8 @@ import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchCategoriesIndex } from "@/lib/browse-queries";
+import { pageMetadata } from "@/lib/page-metadata";
+import { absoluteUrl } from "@/lib/site-config";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,19 +11,13 @@ import Link from "next/link";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Agent Skills Categories | Agent Skills",
-  description:
-    "Browse Agent Skills categories to explore curated collections, from automation to research and beyond.",
-  alternates: {
-    canonical: "/categories",
-  },
-  openGraph: {
-    title: "Agent Skills Categories | Agent Skills",
+  ...pageMetadata({
+    title: "Agent Skills Categories",
     description:
       "Browse Agent Skills categories to explore curated collections, from automation to research and beyond.",
-    url: "/categories",
-    type: "website",
-  },
+    path: "/categories",
+  }),
+  alternates: { canonical: "/categories" },
 };
 
 type CategoriesPageProps = {
@@ -58,16 +54,14 @@ export default async function CategoriesPage({
     name: "Agent Skills Categories",
     description:
       "Browse Agent Skills categories to explore curated collections.",
-    url: "https://agent-skills.md/categories",
+    url: absoluteUrl("/categories"),
     mainEntity: {
       "@type": "ItemList",
       itemListElement: pagedCategories.map((category, index) => ({
         "@type": "ListItem",
         position: startIndex + index + 1,
         name: category.name,
-        url: `https://agent-skills.md/categories/${encodeURIComponent(
-          category.name
-        )}`,
+        url: absoluteUrl(`/categories/${encodeURIComponent(category.name)}`),
       })),
     },
   };
