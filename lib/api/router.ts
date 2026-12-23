@@ -250,6 +250,7 @@ const findSkill = os
     return row;
   });
 
+// Per group: skills from the same repository, and skills from other ones.
 const RELATED_SKILLS_LIMIT = 6;
 
 const relatedSkills = os
@@ -281,33 +282,36 @@ const relatedSkills = os
         .orderBy(sql`md5(${skillsTable.id} || ${input.id})`)
         .limit(limit);
 
-    const sameRepo = await query(
-      eq(skillsTable.repoId, input.repoId),
-      RELATED_SKILLS_LIMIT
-    );
     const otherRepos = ne(skillsTable.repoId, input.repoId);
-    const sharedTag =
-      sameRepo.length < RELATED_SKILLS_LIMIT && input.tags.length > 0
-        ? await query(
+    const [sameRepo, sharedTag] = await Promise.all([
+      query(eq(skillsTable.repoId, input.repoId), RELATED_SKILLS_LIMIT),
+      input.tags.length > 0
+        ? query(
             and(
               otherRepos,
               sql`${skillsTable.tags} && ${sql.param(input.tags, skillsTable.tags)}`
             ),
-            RELATED_SKILLS_LIMIT - sameRepo.length
+            RELATED_SKILLS_LIMIT
           )
-        : [];
-    const related = [...sameRepo, ...sharedTag];
+        : [],
+    ]);
 
-    // Few skills have tags, so fill up to keep every page linking onward.
-    const seen = related.map(({ id }) => id);
+    // Few skills have tags, so fill up: every page links to other
+    // repositories, even one whose own repository fills its group.
     const filler =
-      related.length < RELATED_SKILLS_LIMIT
+      sharedTag.length < RELATED_SKILLS_LIMIT
         ? await query(
-            and(otherRepos, notInArray(skillsTable.id, seen)),
-            RELATED_SKILLS_LIMIT - related.length
+            and(
+              otherRepos,
+              notInArray(
+                skillsTable.id,
+                sharedTag.map(({ id }) => id)
+              )
+            ),
+            RELATED_SKILLS_LIMIT - sharedTag.length
           )
         : [];
-    return [...related, ...filler];
+    return { sameRepo, otherRepos: [...sharedTag, ...filler] };
   });
 
 const authorSummary = os.input(authorInput).handler(async ({ input }) => {
