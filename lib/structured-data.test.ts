@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   breadcrumbJsonLd,
+  collectionJsonLd,
   itemListJsonLd,
   serializeJsonLd,
   skillJsonLd,
@@ -52,6 +53,43 @@ describe("itemListJsonLd", () => {
       101
     );
     expect(itemListElement.map(({ position }) => position)).toEqual([101, 102]);
+  });
+});
+
+describe("collectionJsonLd", () => {
+  it("names the list, counts it and numbers its skills from 1", () => {
+    expect(
+      collectionJsonLd({
+        name: "Claude skills for trading",
+        description: "Compare trading skills.",
+        path: "/collections/trading",
+        items: [
+          { name: "backtest-expert", path: "/skills/o/r/backtest-expert" },
+          { name: "Stock Screener", path: "/skills/o/r/Stock%20Screener" },
+        ],
+      })
+    ).toEqual({
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: "Claude skills for trading",
+      description: "Compare trading skills.",
+      url: "https://agent-skills.md/collections/trading",
+      numberOfItems: 2,
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "backtest-expert",
+          item: "https://agent-skills.md/skills/o/r/backtest-expert",
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Stock Screener",
+          item: "https://agent-skills.md/skills/o/r/Stock%20Screener",
+        },
+      ],
+    });
   });
 });
 

@@ -1,0 +1,107 @@
+import { db } from "@/db";
+import { reposTable, skillsTable } from "@/db/schema";
+import {
+  COLLECTIONS,
+  matchesCollection,
+  pickCollectionSkills,
+  repositoriesWithMore,
+} from "@/lib/collections";
+import { eq, inArray, sql } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
+
+const COLLECTIONS_REVALIDATE_SECONDS = 3600;
+const MORE_REPOSITORIES_SHOWN = 6;
+
+// Every skill some collection matches, read once for all collection pages:
+// the rules run here over the indexable skills, then the matched ones get
+// their SKILL.md size and the number of repositories carrying a copy.
+const fetchCollectionCandidates = unstable_cache(
+  async () => {
+    const indexable = await db
+      .select({
+        id: skillsTable.id,
+        repoId: skillsTable.repoId,
+        name: skillsTable.name,
+        description: skillsTable.description,
+        category: skillsTable.category,
+        tags: skillsTable.tags,
+        repoUrl: reposTable.url,
+        stars: reposTable.stars,
+        license: reposTable.license,
+      })
+      .from(skillsTable)
+      .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
+      .where(eq(skillsTable.indexable, true));
+
+    const matched = indexable.filter((skill) =>
+      COLLECTIONS.some(({ rule }) => matchesCollection(skill, rule))
+    );
+    const ids = matched.map(({ id }) => id);
+    if (ids.length === 0) {
+      return [];
+    }
+
+    const [sizes, copies] = await Promise.all([
+      db
+        .select({
+          id: skillsTable.id,
+          words: sql<number>`coalesce(regexp_count(${skillsTable.body}, '\\S+'), 0)`,
+        })
+        .from(skillsTable)
+        .where(inArray(skillsTable.id, ids)),
+      db
+        .select({
+          id: sql<string>`${skillsTable.canonicalSkillId}`,
+          copies: sql<number>`count(*)::int`,
+        })
+        .from(skillsTable)
+        .where(inArray(skillsTable.canonicalSkillId, ids))
+        .groupBy(skillsTable.canonicalSkillId),
+    ]);
+    const wordsById = new Map(sizes.map(({ id, words }) => [id, words]));
+    const copiesById = new Map(copies.map((row) => [row.id, row.copies]));
+
+    return matched.map((skill) => ({
+      ...skill,
+      words: wordsById.get(skill.id) ?? 0,
+      copies: copiesById.get(skill.id) ?? 0,
+    }));
+  },
+  ["collections:candidates"],
+  { revalidate: COLLECTIONS_REVALIDATE_SECONDS }
+);
+
+export type CollectionSkill = Awaited<
+  ReturnType<typeof fetchCollectionCandidates>
+>[number];
+
+// A collection's table, with the repositories that hold more matches than
+// the table shows. Null for a slug that names no collection.
+export async function fetchCollection(slug: string) {
+  const collection = COLLECTIONS.find((item) => item.slug === slug);
+  if (!collection) {
+    return null;
+  }
+  const candidates = await fetchCollectionCandidates();
+  const matched = candidates.filter((skill) =>
+    matchesCollection(skill, collection.rule)
+  );
+  const skills = pickCollectionSkills(matched);
+  return {
+    collection,
+    skills,
+    totalMatches: matched.length,
+    moreRepositories: repositoriesWithMore(
+      matched,
+      skills,
+      MORE_REPOSITORIES_SHOWN
+    ),
+  };
+}
+
+export async function fetchCollections() {
+  const pages = await Promise.all(
+    COLLECTIONS.map(({ slug }) => fetchCollection(slug))
+  );
+  return pages.filter((page) => page !== null);
+}

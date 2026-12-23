@@ -46,6 +46,27 @@ export function itemListJsonLd(items: Link[], firstPosition = 1) {
   };
 }
 
+// A named list, for a page that is itself the list: a collection of skills.
+export function collectionJsonLd({
+  name,
+  description,
+  path,
+  items,
+}: {
+  name: string;
+  description: string;
+  path: string;
+  items: Link[];
+}) {
+  return {
+    ...itemListJsonLd(items),
+    name,
+    description,
+    url: absoluteUrl(path),
+    numberOfItems: items.length,
+  };
+}
+
 export function breadcrumbJsonLd(items: Link[]) {
   return {
     "@context": CONTEXT,
