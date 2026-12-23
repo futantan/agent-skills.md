@@ -7,7 +7,9 @@ import { repoPath } from "@/lib/skill-seo";
 import { itemListJsonLd } from "@/lib/structured-data";
 import type { Metadata } from "next";
 
-export const revalidate = 300;
+// Rendered on request: the build has no route to the database. The query
+// behind it is cached for an hour.
+export const dynamic = "force-dynamic";
 
 const DESCRIPTION =
   "GitHub repositories that publish Agent Skills, ranked by stars. Open one to read its skills and install them with one command.";
