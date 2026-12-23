@@ -3,10 +3,11 @@ import { CodeBlockCommand } from "@/components/code-block-command";
 import { JsonLd } from "@/components/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { fetchRepoPage } from "@/lib/browse-queries";
+import { fetchIndexableRepos, fetchRepoPage } from "@/lib/browse-queries";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import {
   buildInstallCommands,
+  currentRepoId,
   isRealLicense,
   REPO_MIN_INDEXABLE_SKILLS,
   repoPath,
@@ -16,7 +17,7 @@ import {
 import { itemListJsonLd } from "@/lib/structured-data";
 import { GitFork, Github, Star } from "lucide-react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 export const revalidate = 300;
 
@@ -72,6 +73,17 @@ export default async function RepoPage(props: RepoPageProps) {
   }
 
   const { repo, listed, totalSkills } = page;
+
+  // A renamed repository is listed under its current GitHub name once its
+  // skills have moved there; the old name then leads to that page.
+  const currentId = currentRepoId(repo.url);
+  if (currentId !== repo.id) {
+    const repos = await fetchIndexableRepos();
+    if (repos.some(({ id }) => id === currentId)) {
+      permanentRedirect(repoPath(currentId));
+    }
+  }
+
   const installCommands = buildInstallCommands(repo.id);
   const unlisted = totalSkills - listed.length;
 

@@ -61,12 +61,7 @@ export default async function Home({ searchParams }: HomeProps) {
     }),
     fetchIndexableRepos(),
   ]);
-  // A renamed repo is listed under its old id too; show the project once.
-  const topRepos = repos
-    .filter(
-      (repo, index) => repos.findIndex(({ url }) => url === repo.url) === index
-    )
-    .slice(0, TOP_REPOS);
+  const topRepos = repos.slice(0, TOP_REPOS);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

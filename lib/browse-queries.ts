@@ -1,7 +1,10 @@
 import { db } from "@/db";
 import { reposTable, skillsTable } from "@/db/schema";
 import { getAuthorDisplayName } from "@/lib/author-utils";
-import { REPO_MIN_INDEXABLE_SKILLS } from "@/lib/skill-seo";
+import {
+  listOncePerRepository,
+  REPO_MIN_INDEXABLE_SKILLS,
+} from "@/lib/skill-seo";
 import { desc, eq, isNotNull, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
@@ -452,12 +455,12 @@ export const fetchIndexableRepos = unstable_cache(
       .groupBy(reposTable.id)
       .having(sql`count(*) >= ${REPO_MIN_INDEXABLE_SKILLS}`)
       .orderBy(desc(reposTable.stars), reposTable.id);
-    return rows.map(({ lastModified, ...repo }) => ({
+    return listOncePerRepository(rows).map(({ lastModified, ...repo }) => ({
       ...repo,
       lastModified: new Date(lastModified ?? 0).toISOString(),
     }));
   },
-  ["browse:indexable-repos"],
+  ["browse:indexable-repos:once-per-repository"],
   { revalidate: SITEMAP_REVALIDATE_SECONDS }
 );
 
