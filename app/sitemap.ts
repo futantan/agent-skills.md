@@ -1,24 +1,43 @@
-import { fetchSitemapSkills } from "@/lib/browse-queries";
+import { fetchIndexableRepos, fetchSitemapSkills } from "@/lib/browse-queries";
 import { absoluteUrl } from "@/lib/site-config";
-import { skillPath } from "@/lib/skill-seo";
+import { repoPath, skillPath } from "@/lib/skill-seo";
 import type { MetadataRoute } from "next";
 
 export const dynamic = "force-dynamic";
 
+const HUB_PATHS = [
+  "/",
+  "/skills",
+  "/repos",
+  "/authors",
+  "/tags",
+  "/categories",
+];
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const skills = (await fetchSitemapSkills()).map(({ id, lastModified }) => ({
+  const [skillRows, repoRows] = await Promise.all([
+    fetchSitemapSkills(),
+    fetchIndexableRepos(),
+  ]);
+  const skills = skillRows.map(({ id, lastModified }) => ({
     url: absoluteUrl(skillPath(id)),
     lastModified: new Date(lastModified),
   }));
-  const lastModified = new Date(
-    Math.max(...skills.map((skill) => skill.lastModified.getTime()))
-  );
+  const repos = repoRows.map(({ id, lastModified }) => ({
+    url: absoluteUrl(repoPath(id)),
+    lastModified: new Date(lastModified),
+  }));
+  // Math.max of nothing is -Infinity, which is not a date.
+  const lastModified =
+    skills.length > 0
+      ? new Date(
+          Math.max(...skills.map((skill) => skill.lastModified.getTime()))
+        )
+      : undefined;
 
   return [
-    { url: absoluteUrl("/"), lastModified },
-    { url: absoluteUrl("/skills"), lastModified },
-    { url: absoluteUrl("/authors"), lastModified },
-    { url: absoluteUrl("/tags"), lastModified },
+    ...HUB_PATHS.map((path) => ({ url: absoluteUrl(path), lastModified })),
+    ...repos,
     ...skills,
   ];
 }
