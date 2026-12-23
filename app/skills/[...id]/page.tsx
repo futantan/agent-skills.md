@@ -6,11 +6,16 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillFilesExplorer } from "@/components/skill-files-explorer";
 import { client } from "@/lib/api/orpc";
-import { fetchRepoPage, repoPageId } from "@/lib/browse-queries";
+import {
+  fetchIndexableRepos,
+  fetchRepoPage,
+  repoPageId,
+} from "@/lib/browse-queries";
 import { getAuthorSlug } from "@/lib/author-utils";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import {
   buildInstallCommands,
+  currentRepoId,
   isRealCategory,
   isRealLicense,
   metaDescription,
@@ -25,7 +30,7 @@ import {
 } from "@/lib/skill-seo";
 import { stripFrontmatter } from "@/lib/skill-selection";
 import { skillJsonLd } from "@/lib/structured-data";
-import { GitFork, Github, Star } from "lucide-react";
+import { Copy, GitFork, Github, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -38,6 +43,8 @@ const FACT_PILL =
 const SIDE_CARD = "rounded-2xl border border-border/40 bg-muted/20 p-4 sm:p-5";
 const SIDE_LABEL =
   "text-[11px] font-semibold uppercase tracking-[0.22em] wrap-break-word text-muted-foreground";
+// Repositories named in the "Also in" card; the rest are counted.
+const COPY_REPOS_SHOWN = 8;
 const SIDE_LINK =
   "text-foreground/80 underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary/50";
 
@@ -127,14 +134,24 @@ export default async function SkillDetailPage({
     permanentRedirect(skillPath(renamedId));
   }
 
-  const [markdownPreview, relatedSkills] = await Promise.all([
+  const [markdownPreview, relatedSkills, copyRepos] = await Promise.all([
     fetchSkillMarkdown(normalizedId),
     client.skills.related({
       id: skill.id,
       repoId: skill.repoId,
       tags: skill.tags,
     }),
+    client.skills.copyRepos({ id: skill.id, repoUrl: skill.repoUrl }),
   ]);
+  // A copy's repository links to its page here when it has one, otherwise to
+  // GitHub.
+  const repoPageIds =
+    copyRepos.length > 0
+      ? new Set((await fetchIndexableRepos()).map(({ id }) => id))
+      : new Set<string>();
+  const copyReposLabel = `Also in ${copyRepos.length.toLocaleString("en-US")} ${
+    copyRepos.length === 1 ? "repository" : "repositories"
+  }`;
   const repoLabel = repoLabelOf(skill);
   const repoStars = skill.repoStars ?? 0;
   const repoForks = skill.repoForks ?? 0;
@@ -202,6 +219,15 @@ export default async function SkillDetailPage({
                   <GitFork className="h-3.5 w-3.5" />
                   {repoForks.toLocaleString("en-US")}
                 </span>
+              ) : null}
+              {copyRepos.length > 0 ? (
+                <a
+                  className={`${FACT_PILL} transition-colors hover:text-primary`}
+                  href="#also-in"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  {copyReposLabel}
+                </a>
               ) : null}
               {isRealLicense(skill.repoLicense) ? (
                 <span className={FACT_PILL}>{skill.repoLicense}</span>
@@ -317,6 +343,59 @@ export default async function SkillDetailPage({
             <div className={`${SIDE_CARD} max-lg:order-2`}>
               <CarbonAdInCard />
             </div>
+
+            {copyRepos.length > 0 ? (
+              <section
+                className={`${SIDE_CARD} scroll-mt-24 max-lg:order-3`}
+                id="also-in"
+              >
+                <h2 className={SIDE_LABEL}>{copyReposLabel}</h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Where else on GitHub a skill with this name and description is
+                  published.
+                </p>
+                <ul className="mt-3 divide-y divide-border/40 text-sm">
+                  {copyRepos.slice(0, COPY_REPOS_SHOWN).map((repo) => {
+                    const repoId = currentRepoId(repo.url);
+                    return (
+                      <li
+                        key={repo.url}
+                        className="flex items-baseline justify-between gap-3 py-2"
+                      >
+                        {repoPageIds.has(repoId) ? (
+                          <Link
+                            className={`${SIDE_LINK} min-w-0 wrap-break-word`}
+                            href={repoPath(repoId)}
+                          >
+                            {repoId}
+                          </Link>
+                        ) : (
+                          <a
+                            className={`${SIDE_LINK} min-w-0 wrap-break-word`}
+                            href={repo.url}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                          >
+                            {repoId}
+                          </a>
+                        )}
+                        {repo.stars > 0 ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-muted-foreground">
+                            <Star className="h-3 w-3" />
+                            {repo.stars.toLocaleString("en-US")}
+                          </span>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {copyRepos.length > COPY_REPOS_SHOWN ? (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {`and ${(copyRepos.length - COPY_REPOS_SHOWN).toLocaleString("en-US")} more`}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
 
             {sameRepoSkills.length > 0 ? (
               <section className={`${SIDE_CARD} max-lg:order-3`}>
