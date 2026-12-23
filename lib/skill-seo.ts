@@ -13,6 +13,12 @@ export function skillMarkdownPath(id: string) {
   return `${skillPath(id)}.md`;
 }
 
+export const PUBLIC_API_PATH = "/api/v1/skills";
+
+export function skillApiPath(id: string) {
+  return `${PUBLIC_API_PATH}/${encodePath(id)}`;
+}
+
 // A repo page with a single skill says nothing its skill page does not.
 export const REPO_MIN_INDEXABLE_SKILLS = 2;
 
