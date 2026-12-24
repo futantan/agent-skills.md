@@ -9,7 +9,7 @@
 - Google Search Console is read with `node scripts/gsc.mjs` (`sites`, `query`, `inspect`, `sitemaps`), which signs in as the service account in `$GSC_SERVICE_ACCOUNT_JSON`. `public/google8d33dbf26ff0cc42.html` verifies the site there; do not remove it.
 - A skill page that readers still reach stays indexable, whatever its repository's stars: its id belongs in `lib/proven-skills.json`, which the selection puts first.
 - The deployment has a health check on `/api/health`: a new build takes over only once that route answers 200. Keep the route free of the database. After a deploy, `builtAt` in its answer must be later than the push; if it is not, the new build never became healthy and the old one is still serving.
-- A deploy empties the page cache, so the first request for each page afterwards is slow. Data changes need no deploy; batch code changes.
+- A deploy empties the page cache, so the first request for each page afterwards is slow. Data changes need no deploy; batch code changes. After each deploy, once `builtAt` shows the new build, run `pnpm warm`.
 
 ## Project Structure & Module Organization
 
@@ -33,6 +33,7 @@
 - `pnpm test` runs the Vitest suite.
 - `pnpm skills:fetch` fetches SKILL.md bodies for candidates and writes the indexable selection (rerunnable).
 - `pnpm indexnow` submits the live sitemap's URLs to IndexNow (Bing and others); needs `INDEXNOW_KEY`.
+- `pnpm warm` requests the live site's hub pages and one page of each kind, to fill the cache after a deploy.
 
 ## Coding Style & Naming Conventions
 

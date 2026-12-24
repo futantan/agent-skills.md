@@ -16,7 +16,8 @@
     "db:generate": "npx drizzle-kit generate",
     "db:migrate": "npx drizzle-kit migrate",
     "skills:fetch": "tsx --env-file=.env scripts/fetch-skill-bodies.ts",
-    "indexnow": "tsx --env-file=.env scripts/indexnow.ts"
+    "indexnow": "tsx --env-file=.env scripts/indexnow.ts",
+    "warm": "tsx --env-file=.env scripts/warm.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.0.0",
