@@ -309,25 +309,34 @@ function parseYaml(source: string): SkillFrontmatter {
   const result: SkillFrontmatter = {};
   const metadata: Record<string, string> = {};
   let inMetadata = false;
-  // Lines of the description's block scalar while it is being read. They are
-  // joined into one paragraph whether the block is literal or folded, because
-  // a description is shown as one.
-  let descriptionBlock: string[] | null = null;
+  // The description while its later lines are being read: the lines of a
+  // block scalar, or a plain or quoted value that goes on over indented
+  // lines. Both are joined into one paragraph, because a description is
+  // shown as one.
+  let description: { block: boolean; lines: string[] } | null = null;
+
+  const closeDescription = () => {
+    if (description) {
+      const text = description.lines.filter(Boolean).join(" ");
+      result.description = description.block ? text : readFlowScalar(text);
+      description = null;
+    }
+  };
 
   for (const rawLine of source.split("\n")) {
     const indentMatch = rawLine.match(/^(\s*)/);
     const indent = indentMatch ? indentMatch[1].length : 0;
     const line = rawLine.trim();
 
-    if (descriptionBlock) {
+    if (description) {
       if (!line || indent > 0) {
-        if (line) {
-          descriptionBlock.push(line);
+        description.lines.push(line);
+        if (!description.block && isClosedQuote(description.lines)) {
+          closeDescription();
         }
         continue;
       }
-      result.description = descriptionBlock.join(" ");
-      descriptionBlock = null;
+      closeDescription();
     }
 
     if (!line || line.startsWith("#")) {
@@ -349,9 +358,12 @@ function parseYaml(source: string): SkillFrontmatter {
         result.name = stripQuotes(value);
       } else if (key === "description") {
         if (BLOCK_SCALAR_HEADER.test(value)) {
-          descriptionBlock = [];
+          description = { block: true, lines: [] };
         } else {
-          result.description = stripQuotes(value);
+          description = { block: false, lines: [value] };
+          if (isClosedQuote(description.lines)) {
+            closeDescription();
+          }
         }
       }
     } else if (inMetadata) {
@@ -359,15 +371,54 @@ function parseYaml(source: string): SkillFrontmatter {
     }
   }
 
-  if (descriptionBlock) {
-    result.description = descriptionBlock.join(" ");
-  }
+  closeDescription();
 
   if (Object.keys(metadata).length) {
     result.metadata = metadata;
   }
 
   return result;
+}
+
+// A whole quoted scalar, with an optional comment after it.
+const DOUBLE_QUOTED = /^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$/;
+const SINGLE_QUOTED = /^'((?:[^']|'')*)'\s*(?:#.*)?$/;
+
+// What a backslash escape stands for in a double-quoted scalar. A backslash
+// before the joining space is a line that ended in one: no break at all.
+const DOUBLE_QUOTED_ESCAPES: Record<string, string> = {
+  '"': '"',
+  "\\": "\\",
+  "/": "/",
+  n: " ",
+  t: " ",
+  r: "",
+  " ": "",
+};
+
+// Whether the lines read so far are a quoted value whose closing quote has
+// come, so nothing after them belongs to it.
+function isClosedQuote(lines: string[]) {
+  const text = lines.filter(Boolean).join(" ");
+  return DOUBLE_QUOTED.test(text) || SINGLE_QUOTED.test(text);
+}
+
+// The text of a plain or quoted value, its lines already joined.
+function readFlowScalar(text: string): string {
+  const double = text.match(DOUBLE_QUOTED);
+  if (double) {
+    return double[1].replace(
+      /\\(.)/g,
+      (escape, character: string) => DOUBLE_QUOTED_ESCAPES[character] ?? escape
+    );
+  }
+  const single = text.match(SINGLE_QUOTED);
+  if (single) {
+    return single[1].replaceAll("''", "'");
+  }
+  // A lone opening quote never closes: show the text without it.
+  const opensOnly = /^["']/.test(text) && !text.includes(text[0], 1);
+  return opensOnly ? text.slice(1) : stripQuotes(text);
 }
 
 function stripQuotes(value: string): string {

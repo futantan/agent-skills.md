@@ -223,4 +223,91 @@ describe("parseFrontmatter", () => {
 
     expect(frontmatter.description).toBe("| splits columns");
   });
+
+  it("reads a plain description that goes on over indented lines", () => {
+    const frontmatter = parseFrontmatter(
+      [
+        "---",
+        "name: django-pro",
+        "description: Master Django with async views, and",
+        "  Channels. Use for: ORM work,",
+        "",
+        "  or code review.",
+        "metadata:",
+        "  author: acme",
+        "---",
+      ].join("\n")
+    );
+
+    expect(frontmatter).toEqual({
+      name: "django-pro",
+      description:
+        "Master Django with async views, and Channels. Use for: ORM work, or code review.",
+      metadata: { author: "acme" },
+    });
+  });
+
+  it("reads a quoted description to its closing quote on a later line", () => {
+    const frontmatter = parseFrontmatter(
+      [
+        "---",
+        'description: "Designs rooms. Use for',
+        '  layout or \\"mood boards\\". Not for',
+        '  permits."',
+        "  stray: line",
+        "name: interior",
+        "---",
+      ].join("\n")
+    );
+
+    expect(frontmatter).toEqual({
+      name: "interior",
+      description:
+        'Designs rooms. Use for layout or "mood boards". Not for permits.',
+    });
+  });
+
+  it("reads the escapes of each kind of quote", () => {
+    expect(
+      parseFrontmatter(
+        '---\ndescription: "Say \\"hi\\" in C:\\\\tmp, one\\nline, a \\d digit"\n---\n'
+      ).description
+    ).toBe('Say "hi" in C:\\tmp, one line, a \\d digit');
+    expect(
+      parseFrontmatter(
+        "---\ndescription: 'The manager''s \\\"own\\\" commands'\n---\n"
+      ).description
+    ).toBe('The manager\'s \\"own\\" commands');
+  });
+
+  it("joins a double-quoted line that ends in a backslash without a space", () => {
+    const frontmatter = parseFrontmatter(
+      '---\ndescription: "Reads work\\\n  books and sheets."\n---\n'
+    );
+
+    expect(frontmatter.description).toBe("Reads workbooks and sheets.");
+  });
+
+  it("drops a quote that never closes and keeps the keys after it", () => {
+    const frontmatter = parseFrontmatter(
+      '---\ndescription: "Fills in forms\nname: forms\n---\n'
+    );
+
+    expect(frontmatter).toEqual({
+      name: "forms",
+      description: "Fills in forms",
+    });
+  });
+
+  it("keeps quotes that are part of a plain description", () => {
+    expect(
+      parseFrontmatter(
+        '---\ndescription: Use when asked to "ship it" or "release"\n---\n'
+      ).description
+    ).toBe('Use when asked to "ship it" or "release"');
+    expect(
+      parseFrontmatter('---\ndescription: "Ship" and "release" skills\n---\n')
+        .description
+    ).toBe('"Ship" and "release" skills');
+  });
 });
