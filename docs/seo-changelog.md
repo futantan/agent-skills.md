@@ -14,6 +14,7 @@ This repository is public: figures, the baseline included, stay in the maintaine
 
 ## 2026-12-24, second batch
 
+- The address of a removed skill leads to `/skill/{name}` when several repositories still publish a skill under that name, and to its repository's page only otherwise → visits that enter on a `/skill/{name}` page, their length → 2027-01-20
 - The stylesheet travels inside every page's HTML instead of as a second request, so a phone shows text sooner; each page's HTML grows by about 50 KB compressed, since Next.js also puts a copy in its page data → first contentful paint in Lighthouse's phone run, visit length on phones → 2027-01-07
 - Repository pages that list up to 12 skills show up to 400 characters of each description instead of 140, and every repository page says how many other repositories carry each skill; titles, h1 and addresses unchanged → repository pages crawled and indexed → 2027-01-20
 - Lists of up to 10 pages link to every page from each page, longer ones to five around the current page, the first and the last; every `/skill/{name}` page is now at most three clicks from the home page instead of up to seven, and every author page in the sitemap at most four instead of up to eight → share of sampled name and author pages that Google has crawled → 2027-01-07, 2027-01-20

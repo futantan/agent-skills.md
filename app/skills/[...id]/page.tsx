@@ -134,10 +134,17 @@ export default async function SkillDetailPage({
         currentRepoId === repoId
           ? null
           : await fetchSkill(currentRepoId + normalizedId.slice(repoId.length));
+      if (sameSkill) {
+        permanentRedirect(skillPath(sameSkill.id));
+      }
       // A skill deleted upstream, or moved inside its repository: the old
-      // address leads to the repository's page, which lists what is there now.
+      // address leads to the page of the skill's name, which lists the
+      // repositories that publish it, or else to its repository's page.
+      const nameSlug = await findSkillNameSlug(
+        normalizedId.slice(repoId.length + 1)
+      );
       permanentRedirect(
-        sameSkill ? skillPath(sameSkill.id) : repoPath(currentRepoId)
+        nameSlug ? skillNamePath(nameSlug) : repoPath(currentRepoId)
       );
     }
     notFound();
