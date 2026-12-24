@@ -1,6 +1,5 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useEffect, useRef } from "react";
 
@@ -39,13 +38,5 @@ export function CarbonAdSlot({ className }: { className?: string }) {
     >
       <CarbonAd />
     </div>
-  );
-}
-
-export function CarbonAdInCard() {
-  return (
-    <Card className="relative flex h-full min-h-60 items-center justify-center overflow-hidden border border-border/40 bg-card/50 backdrop-blur-sm transition-all hover:border-border hover:bg-card hover:shadow-lg hover:shadow-primary/5">
-      <CarbonAd />
-    </Card>
   );
 }

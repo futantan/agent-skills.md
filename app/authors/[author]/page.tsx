@@ -1,7 +1,7 @@
 import { IntentLink } from "@/components/intent-link";
 import { AuthorCardSnippet, AuthorShare } from "@/components/author-share";
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { CarbonAdInCard } from "@/components/carbon-ad";
+import { CarbonAdSlot } from "@/components/carbon-ad";
 import { JsonLd } from "@/components/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -54,10 +54,10 @@ const DESCRIPTION_PREVIEW_LENGTH = 180;
 
 const EYEBROW = "text-sm font-semibold text-muted-foreground";
 const SECTION_HEADING =
-  "text-2xl font-semibold tracking-tight text-foreground sm:text-3xl";
+  "font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl";
 const SECTION_INTRO = "mt-2 max-w-3xl text-sm leading-6 text-muted-foreground";
 const TEXT_LINK =
-  "font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary";
+  "font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition hover:text-brand";
 const FACT = "inline-flex items-center gap-1";
 
 // A long handle steps down in size instead of breaking in the middle.
@@ -141,7 +141,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto container flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs
           items={[
             { name: "authors", path: "/authors" },
@@ -263,15 +263,15 @@ export default async function AuthorPage(props: AuthorPageProps) {
           </div>
         </section>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_23.5rem]">
           <section
             aria-labelledby="share"
-            className="order-2 flex flex-col rounded-2xl border border-border/50 bg-card/70 p-5 sm:p-7 lg:order-1"
+            className="order-2 flex flex-col rounded-xl border border-line bg-card p-5 sm:p-7 lg:order-1"
           >
             <h2 className={EYEBROW} id="share">
               Share this page
             </h2>
-            <p className="mt-3 text-xl leading-snug font-semibold tracking-tight text-balance text-foreground sm:text-2xl">
+            <p className="mt-3 font-display text-xl leading-snug font-semibold tracking-tight text-balance text-foreground sm:text-2xl">
               {shareText}
             </p>
             <p className="mt-2 mb-5 font-mono text-xs break-all text-muted-foreground">
@@ -280,7 +280,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
             </p>
             <AuthorShare links={authorShareLinks(slug, shareText)} />
 
-            <div className="mt-7 grid items-center gap-x-8 gap-y-5 border-t border-border/50 pt-7 xl:mt-auto xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+            <div className="mt-7 grid items-center gap-x-8 gap-y-5 border-t border-line pt-7 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
               <img
                 alt={`README card: ${shareText}`}
                 className="h-auto w-full max-w-[495px] rounded-[14px] shadow-lg shadow-primary/15"
@@ -289,7 +289,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
                 width={495}
               />
               <div className="min-w-0">
-                <h3 className="text-lg font-semibold text-foreground">
+                <h3 className="font-display text-lg font-semibold tracking-tight text-foreground">
                   Add this card to your README
                 </h3>
                 <p className="mt-1.5 mb-4 text-sm leading-6 text-muted-foreground">
@@ -301,9 +301,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
               </div>
             </div>
           </section>
-          <div className="order-1 min-h-32 lg:order-2">
-            <CarbonAdInCard />
-          </div>
+          <CarbonAdSlot className="order-1 max-sm:-mx-4 max-sm:w-auto lg:order-2" />
         </div>
 
         <section aria-labelledby="top-skills" className="pt-12 sm:pt-16">
@@ -316,28 +314,22 @@ export default async function AuthorPage(props: AuthorPageProps) {
             repository.
           </p>
           <ol className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {topSkills.map((skill, index) => (
+            {topSkills.map((skill) => (
               <li key={skill.id}>
                 <IntentLink
-                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card p-6 transition duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10"
+                  className="group flex h-full flex-col rounded-xl border border-line bg-card p-6 transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   href={skillPath(skill.id)}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-5 right-3 font-mono text-8xl font-medium tracking-tighter text-foreground/4 transition group-hover:text-primary/15"
-                  >
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="font-mono text-xs break-all text-primary">
+                  <span className="text-[13px] break-all text-muted-foreground">
                     {skill.repoId}
                   </span>
-                  <h3 className="mt-2 text-xl font-semibold tracking-tight wrap-anywhere text-foreground transition-colors group-hover:text-primary">
+                  <h3 className="mt-1 font-display text-xl leading-6 font-semibold tracking-tight wrap-anywhere text-foreground transition-colors group-hover:text-brand">
                     {skill.name}
                   </h3>
                   <p className="mt-3 mb-5 text-sm leading-6 text-muted-foreground">
                     {summarize(skill.description, DESCRIPTION_PREVIEW_LENGTH)}
                   </p>
-                  <ul className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/50 pt-4 text-xs text-muted-foreground">
+                  <ul className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-4 text-xs text-muted-foreground">
                     <li className={FACT}>
                       <Star aria-hidden="true" className="size-3.5" />
                       {number(skill.stars)}
@@ -379,18 +371,18 @@ export default async function AuthorPage(props: AuthorPageProps) {
               return (
                 <li
                   key={repo.id}
-                  className="flex min-w-0 flex-col rounded-2xl border border-border/60 bg-card/70 p-5 sm:p-6"
+                  className="flex min-w-0 flex-col rounded-xl border border-line bg-card p-5 sm:p-6"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h3 className="min-w-0 font-mono text-base font-semibold break-all text-foreground">
+                    <h3 className="min-w-0 font-display text-lg font-semibold tracking-tight break-all text-foreground">
                       <IntentLink
-                        className="transition-colors hover:text-primary"
+                        className="transition-colors hover:text-brand"
                         href={repoPath(repo.id)}
                       >
                         {repo.id}
                       </IntentLink>
                     </h3>
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    <span className="shrink-0 text-[13px] text-muted-foreground">
                       {number(repo.skillCount)}{" "}
                       {repo.skillCount === 1 ? "skill" : "skills"}
                     </span>
@@ -421,7 +413,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
                     {repo.skills.map((skill) => (
                       <li key={skill.id} className="max-w-full">
                         <IntentLink
-                          className="inline-block max-w-full truncate rounded-full border border-border/70 bg-background px-3 py-1 align-top text-sm font-medium text-foreground transition hover:border-primary/60 hover:text-primary"
+                          className="inline-block max-w-full truncate rounded-full border border-line bg-background px-3 py-1 align-top text-sm font-medium text-foreground transition hover:border-brand hover:text-brand"
                           href={skillPath(skill.id)}
                         >
                           {skill.name}
@@ -437,7 +429,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
                       >
                         {number(more)} more in this repository
                       </IntentLink>{" "}
-                      <span className="text-primary">→</span>
+                      <span className="text-brand">→</span>
                     </p>
                   ) : null}
                 </li>
@@ -449,7 +441,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
               {moreRepositories.map((repo) => (
                 <li key={repo.id} className="max-w-full">
                   <IntentLink
-                    className="inline-flex max-w-full items-center gap-2 rounded-full border border-border/60 bg-card/60 px-3 py-1.5 font-mono text-xs break-all text-foreground transition hover:border-primary/50 hover:text-primary"
+                    className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 font-mono text-xs break-all text-foreground transition hover:border-brand hover:text-brand"
                     href={repoPath(repo.id)}
                   >
                     {repo.id}
@@ -465,14 +457,14 @@ export default async function AuthorPage(props: AuthorPageProps) {
 
         {copies.repositoryCount > 0 ? (
           <section aria-labelledby="copied" className="pt-12 sm:pt-16">
-            <div className="grid gap-8 rounded-3xl border border-primary/25 bg-primary/6 p-6 sm:p-10 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-12">
+            <div className="grid gap-8 rounded-xl border border-line bg-card p-6 sm:p-10 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-12">
               <div>
                 <p className={EYEBROW}>Copied by</p>
                 <h2
                   className="mt-3 flex flex-wrap items-baseline gap-x-3 text-foreground"
                   id="copied"
                 >
-                  <span className="text-7xl leading-none font-bold tracking-tighter tabular-nums text-primary sm:text-8xl">
+                  <span className="text-7xl leading-none font-bold tracking-tighter tabular-nums text-brand sm:text-8xl">
                     {number(copies.repositoryCount)}
                   </span>
                   <span className="text-lg font-semibold">
@@ -498,12 +490,12 @@ export default async function AuthorPage(props: AuthorPageProps) {
                         className="flex items-baseline justify-between gap-4 py-2.5"
                       >
                         <IntentLink
-                          className="min-w-0 truncate font-semibold text-foreground transition-colors hover:text-primary"
+                          className="min-w-0 truncate font-semibold text-foreground transition-colors hover:text-brand"
                           href={skillPath(skill.id)}
                         >
                           {skill.name}
                         </IntentLink>
-                        <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+                        <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
                           {number(skill.count)}{" "}
                           {skill.count === 1 ? "copy" : "copies"}
                         </span>
@@ -520,12 +512,12 @@ export default async function AuthorPage(props: AuthorPageProps) {
                         className="flex items-baseline justify-between gap-4 py-2.5"
                       >
                         <IntentLink
-                          className="min-w-0 truncate font-mono text-sm text-foreground transition-colors hover:text-primary"
+                          className="min-w-0 truncate font-mono text-sm text-foreground transition-colors hover:text-brand"
                           href={repoPath(repo.id)}
                         >
                           {repo.id}
                         </IntentLink>
-                        <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+                        <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
                           ★ {number(repo.stars)}
                         </span>
                       </li>

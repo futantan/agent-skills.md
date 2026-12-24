@@ -29,8 +29,8 @@ const MOBILE_LABEL = "text-muted-foreground md:hidden";
 
 export function AuthorLeaderboardTable({ rows }: { rows: LeaderboardRow[] }) {
   return (
-    <table className="mt-6 block w-full text-sm md:table md:overflow-hidden md:rounded-2xl md:border md:border-border/40 md:bg-card/50">
-      <thead className="hidden border-b border-border/40 bg-muted/30 md:table-header-group">
+    <table className="mt-6 block w-full text-sm md:table md:overflow-hidden md:rounded-xl md:border md:border-line md:bg-card">
+      <thead className="hidden border-b border-line md:table-header-group">
         <tr>
           <th className={`${HEAD_CELL} w-20`} scope="col">
             Rank
@@ -49,18 +49,18 @@ export function AuthorLeaderboardTable({ rows }: { rows: LeaderboardRow[] }) {
           </th>
         </tr>
       </thead>
-      <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-border/40">
+      <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-line">
         {rows.map((author) => (
           <tr
             key={author.slug}
-            className="relative block rounded-2xl border border-border/40 bg-card/50 py-3.5 pr-4 pl-[4.25rem] transition-colors md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0 md:hover:bg-muted/40"
+            className="relative block rounded-xl border border-line bg-card py-3.5 pr-4 pl-[4.25rem] transition-colors md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0 md:hover:bg-foreground/3"
           >
             <td
               className={`${CELL} font-mono text-sm text-muted-foreground max-md:float-right max-md:text-xs md:text-base md:font-medium md:text-foreground`}
             >
               {author.starRank ? (
                 <>
-                  <span className="text-primary">#</span>
+                  <span className="text-brand">#</span>
                   {number(author.starRank)}
                 </>
               ) : (
@@ -69,12 +69,12 @@ export function AuthorLeaderboardTable({ rows }: { rows: LeaderboardRow[] }) {
             </td>
             <th className={`${CELL} text-left font-normal`} scope="row">
               <IntentLink
-                className="group flex min-w-0 items-center gap-3 font-semibold text-foreground transition-colors hover:text-primary"
+                className="group flex min-w-0 items-center gap-3 font-semibold text-foreground transition-colors hover:text-brand"
                 href={author.href}
               >
                 <img
                   alt=""
-                  className="size-10 shrink-0 rounded-xl border border-border/70 bg-muted object-cover max-md:absolute max-md:top-3.5 max-md:left-4 md:size-9"
+                  className="size-10 shrink-0 rounded-xl border border-line bg-muted object-cover max-md:absolute max-md:top-3.5 max-md:left-4 md:size-9"
                   height={40}
                   loading="lazy"
                   src={author.avatarUrl}

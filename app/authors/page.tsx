@@ -1,6 +1,7 @@
 import { IntentLink } from "@/components/intent-link";
 import { cardSerif } from "@/app/authors/serif";
 import { AuthorLeaderboardTable } from "@/components/author-leaderboard-table";
+import { PageIntro } from "@/components/page-intro";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -69,31 +70,24 @@ export default async function AuthorsPage({ searchParams }: AuthorsPageProps) {
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="relative mx-auto container flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14">
-        <div className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute inset-x-0 top-0 h-64 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.15),transparent_65%)]" />
-        </div>
-
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold text-muted-foreground">
-            Agent Skills Authors
-          </p>
-          <h1 className="mt-4 text-4xl font-bold tracking-tighter text-balance text-foreground sm:text-6xl">
-            {number(total)} authors, ranked by GitHub stars
-          </h1>
-          <p className="mt-5 text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
+      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        <PageIntro
+          meta="Agent Skills Authors"
+          title={`${number(total)} authors, ranked by GitHub stars`}
+        >
+          <p>
             Every GitHub account with an agent skill in the directory. The rank
             adds up the stars of the repositories an author owns. Authors with a
             skill that can be read here in full are listed first, so a rank can
             be skipped on this page and appear on a later one. Each name opens a
             page the author can share.
           </p>
-        </div>
+        </PageIntro>
 
         {authors.length === 0 ? (
-          <div className="mt-16 rounded-2xl border border-border/50 bg-muted/30 p-8 text-center text-sm text-muted-foreground">
+          <p className="mt-10 border-t border-line pt-6 text-muted-foreground">
             No GitHub authors have been indexed yet.
-          </div>
+          </p>
         ) : null}
 
         {podium.length > 0 ? (
