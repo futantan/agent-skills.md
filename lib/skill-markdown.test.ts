@@ -10,6 +10,7 @@ const skill = {
   tags: [],
   body: "---\r\nname: Agent Browser\r\ndescription: x\r\n---\r\n\r\n# Browser\r\n\r\nOpen a page.\r\n",
   bodyPath: "skills/agent-browser/SKILL.md",
+  goneAt: null,
   repoStars: 44608,
   repoLicense: "MIT",
 };
@@ -34,6 +35,18 @@ describe("skillMarkdown", () => {
         "",
       ].join("\n")
     );
+  });
+
+  it("gives a removed skill a notice and the repository, not a command", () => {
+    const markdown = skillMarkdown({
+      ...skill,
+      goneAt: new Date("2026-12-24T10:54:49Z"),
+    });
+    expect(markdown).toContain(
+      "- Repository: [o/r](https://github.com/o/r) (★ 44,608, MIT)\n- Removed: no longer in the repository (checked 2026-12-24); what follows is the copy stored before\n"
+    );
+    expect(markdown).not.toContain("npx skills add");
+    expect(markdown).toContain("Open a page.");
   });
 
   it("lists tags and leaves out a license GitHub could not name", () => {

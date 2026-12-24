@@ -17,6 +17,8 @@ export type MarkdownSkill = {
   tags: string[];
   body: string | null;
   bodyPath: string | null;
+  // When the SKILL.md was found missing from the repository.
+  goneAt: Date | null;
   repoStars: number | null;
   repoLicense: string | null;
 };
@@ -43,7 +45,8 @@ function copyReposFact(copyRepos: CopyRepo[]) {
 
 // The skill page for a reader that wants text: the facts an agent needs to
 // cite and install the skill, then SKILL.md itself. copyRepos are the other
-// repositories that publish the skill, most starred first.
+// repositories that publish the skill, most starred first. A skill removed
+// from its repository gets no install command: it would fail.
 export function skillMarkdown(
   skill: MarkdownSkill,
   copyRepos: CopyRepo[] = []
@@ -53,8 +56,10 @@ export function skillMarkdown(
     ...(isRealLicense(skill.repoLicense) ? [skill.repoLicense] : []),
   ].join(", ");
   const facts = [
-    `- Repository: [${skill.repoId}](${skillGithubUrl(skill.repoId, skill.bodyPath)}) (${repoFacts})`,
-    `- Install: \`${buildInstallCommands(skill.repoId, skill.name).npm}\``,
+    `- Repository: [${skill.repoId}](${skillGithubUrl(skill.repoId, skill.goneAt ? null : skill.bodyPath)}) (${repoFacts})`,
+    skill.goneAt
+      ? `- Removed: no longer in the repository (checked ${skill.goneAt.toISOString().slice(0, 10)}); what follows is the copy stored before`
+      : `- Install: \`${buildInstallCommands(skill.repoId, skill.name).npm}\``,
     `- Page: ${absoluteUrl(skillPath(skill.id))}`,
     ...(skill.tags.length > 0 ? [`- Tags: ${skill.tags.join(", ")}`] : []),
     ...(copyRepos.length > 0 ? [copyReposFact(copyRepos)] : []),
