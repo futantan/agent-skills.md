@@ -36,6 +36,38 @@ type SkillFilesExplorerProps = {
   initialSelectedPath?: string | null;
 };
 
+const READER_EVENTS = [
+  "pointermove",
+  "pointerdown",
+  "keydown",
+  "touchstart",
+  "wheel",
+  "scroll",
+] as const;
+
+// True once the page has seen a pointer, a key, a touch or a scroll. Most
+// views of a skill page are scripts that leave within seconds without any.
+function useReaderPresent() {
+  const [present, setPresent] = useState(false);
+
+  useEffect(() => {
+    if (present) {
+      return;
+    }
+    const seen = () => setPresent(true);
+    for (const event of READER_EVENTS) {
+      window.addEventListener(event, seen, { passive: true });
+    }
+    return () => {
+      for (const event of READER_EVENTS) {
+        window.removeEventListener(event, seen);
+      }
+    };
+  }, [present]);
+
+  return present;
+}
+
 export function SkillFilesExplorer({
   skillId,
   skillName,
@@ -54,6 +86,7 @@ export function SkillFilesExplorer({
   );
   const [preview, setPreview] = useState<FilePreview | null>(initialPreview);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const readerPresent = useReaderPresent();
 
   const handleSelectFile = useCallback(
     async (node: FileNode) => {
@@ -79,7 +112,12 @@ export function SkillFilesExplorer({
     [skillId]
   );
 
+  // The tree costs the site a GitHub request for each repository, so it
+  // waits for a reader. The SKILL.md shown at first comes with the page.
   useEffect(() => {
+    if (!readerPresent) {
+      return;
+    }
     let mounted = true;
     const loadTree = async () => {
       setTreeLoading(true);
@@ -101,7 +139,7 @@ export function SkillFilesExplorer({
     return () => {
       mounted = false;
     };
-  }, [skillId]);
+  }, [readerPresent, skillId]);
 
   useEffect(() => {
     if (!root || selectedPath) {
