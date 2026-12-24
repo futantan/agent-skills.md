@@ -10,6 +10,7 @@ import {
 import { relatedSkillIndex } from "@/lib/related-skills";
 import { submitRepo } from "@/lib/repos";
 import {
+  asksForAnySkill,
   closestMatch,
   githubPath,
   nameDistance,
@@ -299,7 +300,7 @@ const searchSkills = os
   )
   .handler(async ({ input }): Promise<SearchPage> => {
     const query = input.query ?? "";
-    if (!query) {
+    if (!query || asksForAnySkill(query)) {
       return fetchDefaultSkillsPage(input.page, input.pageSize);
     }
 

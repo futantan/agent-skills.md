@@ -2,6 +2,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
 import {
+  asksForAnySkill,
   closestMatch,
   githubPath,
   likePattern,
@@ -97,6 +98,37 @@ describe("searchWords", () => {
     expect(searchWords("find skills")).toEqual(["find skills"]);
     expect(searchWords("agent skills")).toEqual(["agent skills"]);
     expect(searchWords("best claude skills")).toEqual(["claude skills"]);
+  });
+});
+
+describe("a search in Chinese", () => {
+  it("is cut into words, spaces or not", () => {
+    expect(searchWords("前端设计")).toEqual(["前端", "设计"]);
+    expect(searchWords("PPT制作")).toEqual(["PPT", "制作"]);
+    expect(searchWords("next.js 部署")).toEqual(["next.js", "部署"]);
+  });
+
+  it("keeps words together that the segmenter does not know", () => {
+    expect(searchWords("小红书文案")).toEqual(["小红书", "文案"]);
+    expect(searchWords("论文润色")).toEqual(["论文", "润色"]);
+    expect(searchWords("公众号排版")).toEqual(["公众号", "排版"]);
+    expect(searchWords("短视频脚本")).toEqual(["短视频", "脚本"]);
+  });
+
+  it("drops what stands around the subject", () => {
+    expect(searchWords("做PPT的技能")).toEqual(["PPT"]);
+    expect(searchWords("帮我写论文")).toEqual(["论文"]);
+    expect(searchWords("claude skill 论文 写作")).toEqual(["论文", "写作"]);
+    expect(searchWords("codex 写 小说 skill")).toEqual(["小说"]);
+    // Without "skill" the program may be what is asked about.
+    expect(searchWords("claude 教程")).toEqual(["claude", "教程"]);
+  });
+
+  it("asks for any skill when it names no subject", () => {
+    expect(asksForAnySkill("claude skill 推荐")).toBe(true);
+    expect(asksForAnySkill("好用的skills")).toBe(true);
+    expect(asksForAnySkill("ppt skill 推荐")).toBe(false);
+    expect(asksForAnySkill("best claude skills")).toBe(false);
   });
 });
 

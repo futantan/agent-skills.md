@@ -31,12 +31,76 @@ const FILLER_WORDS = new Set(
 const isFiller = (word: string | undefined) =>
   word === undefined || FILLER_WORDS.has(word.toLowerCase());
 
+// Chinese writes no spaces, so 前端设计 has to be cut into 前端 and 设计 to find
+// a skill that says 前端界面设计.
+const HAN = /\p{Script=Han}/u;
+const HAN_RUNS = /\p{Script=Han}+|\P{Script=Han}+/gu;
+const hanSegmenter = new Intl.Segmenter("zh", { granularity: "word" });
+
+// What a request says around its subject: "write", "make", "recommend",
+// "useful", "how to", "skill". A character alone is matched by itself.
+const HAN_FILLER_WORDS = new Set(
+  "技能 推荐 好用 使用 怎么 怎样 如何 什么 可以 哪些 一个".split(" ")
+);
+const HAN_FILLER = /^[的做写画读用去给帮我你是有和与请找]+$/u;
+const isHanFiller = (word: string) =>
+  HAN_FILLER_WORDS.has(word) || HAN_FILLER.test(word);
+
+// The words of one run of Chinese characters. The segmenter returns a word it
+// does not know as single characters (小, 红, 书): neighbours are one word, and
+// one left over belongs to the word before it (知识库), or else to the next
+// (短视频).
+function hanWords(run: string) {
+  const parts = Array.from(
+    hanSegmenter.segment(run),
+    ({ segment }) => segment
+  ).reduce<{ text: string; known: boolean }[]>((words, text) => {
+    const last = words.at(-1);
+    return text.length === 1 && last && !last.known
+      ? [...words.slice(0, -1), { text: last.text + text, known: false }]
+      : [...words, { text, known: text.length > 1 }];
+  }, []);
+  return parts
+    .map(({ text }) => text)
+    .filter((text) => !isHanFiller(text))
+    .reduce<string[]>((words, text) => {
+      const last = words.at(-1);
+      return last && (text.length === 1 || last.length === 1)
+        ? [...words.slice(0, -1), last + text]
+        : [...words, text];
+    }, []);
+}
+
+// The words of a query in Chinese, or partly so. In one, "skill" and the
+// programs that run it are never the subject, wherever they stand.
+function chineseSearchWords(query: string) {
+  const task = /\bskills?\b|技能/i.test(query)
+    ? query.replace(/\b(claude( code)?|codex|agent|skills?)\b/gi, " ")
+    : query;
+  const words = task
+    .split(/\s+/)
+    .flatMap((token) => token.match(HAN_RUNS) ?? [])
+    .flatMap((run) => (HAN.test(run) ? hanWords(run) : [run]))
+    .filter((word) => !isFiller(word));
+  return [...new Set(words)];
+}
+
+// A request for skills in Chinese that names no subject, such as "claude skill
+// 推荐" (recommend). The list of popular skills answers it.
+export function asksForAnySkill(query: string) {
+  return HAN.test(query) && chineseSearchWords(query).length === 0;
+}
+
 // The words of a query that a skill has to hold. "skill" is one of them in
 // "skill creator", not in "trading skill" or "skill for pull requests". Next
 // to "skill", Claude and Codex are the programs that run it: "claude trading
 // skill" asks for trading, and so do "best trading skills" and "agent skills
 // for trading".
 export function searchWords(query: string) {
+  if (HAN.test(query)) {
+    const words = chineseSearchWords(query);
+    return words.length > 0 ? words : [query];
+  }
   const isForSkills = /\bskills?\b/i.test(query);
   const asked = isForSkills
     ? query.replace(/^best\s+(?!practices?\b)/i, "")
