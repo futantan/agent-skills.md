@@ -1,4 +1,25 @@
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { env } from '@/env';
+import { drizzle } from "drizzle-orm/node-postgres";
+import { env } from "@/env";
 
-export const db = drizzle(env.DATABASE_URL);
+// Limits for the web server only. Next sets NEXT_RUNTIME in the code it
+// compiles for the server, so scripts run with tsx keep an unlimited
+// connection: they read every stored SKILL.md in one statement.
+const webServerLimits =
+  process.env.NEXT_RUNTIME === "nodejs"
+    ? {
+        max: 10,
+        // The slowest statement a page runs takes under two seconds on a
+        // quiet database. The limit is far above that: right after a deploy
+        // every page is rendered again at once, and a slow page is better
+        // than an error for a crawler. A statement that runs away is still
+        // stopped, so it cannot hold a connection for good.
+        statement_timeout: 15000,
+        idle_in_transaction_session_timeout: 15000,
+        // A request that gets no connection fails instead of waiting forever.
+        connectionTimeoutMillis: 15000,
+      }
+    : {};
+
+export const db = drizzle({
+  connection: { connectionString: env.DATABASE_URL, ...webServerLimits },
+});
