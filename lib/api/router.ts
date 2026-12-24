@@ -95,10 +95,15 @@ async function fetchSkillsPage({
   spreadRepos = false,
   totalInList = false,
   closest,
+  copiesLast = false,
 }: {
   where?: SQL;
   // With spreadRepos: the matches to list before all the others.
   closest?: SQL;
+  // With spreadRepos: a skill that several repositories publish, under one
+  // name and description, keeps its first place in the list. The others follow
+  // after every other skill.
+  copiesLast?: boolean;
   page: number;
   pageSize: number;
   // Indexable skills first. Among them, and then among the rest, every repo's
@@ -137,13 +142,18 @@ async function fetchSkillsPage({
     ...rankedColumns
   } = ranked._.selectedFields;
 
-  const rankedOrder = [
+  const listOrder = [
     desc(isClosestMatch),
     desc(indexable),
     rank,
     desc(sql`coalesce(${ranked.repoStars}, 0)`),
     ranked.id,
   ];
+  const isRepeat = sql`row_number() over (
+    partition by lower(${ranked.name}), md5(trim(${ranked.description}))
+    order by ${sql.join(listOrder, sql`, `)}
+  ) > 1`;
+  const rankedOrder = copiesLast ? [isRepeat, ...listOrder] : listOrder;
   const countMatches = async () => {
     const [row] = await db
       .select({ count: sql<number>`count(*)` })
@@ -237,6 +247,7 @@ const searchSkills = os
       totalInList: true,
       where: searchFilter(query),
       closest: closestMatch(query),
+      copiesLast: true,
     });
   });
 
