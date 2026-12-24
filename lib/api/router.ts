@@ -8,6 +8,7 @@ import {
   fetchRepoTree,
 } from "@/lib/github-files";
 import { submitRepo } from "@/lib/repos";
+import { searchFilter } from "@/lib/search-filter";
 import {
   joinSkillsPath,
   parseSkillId,
@@ -19,12 +20,11 @@ import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import { os } from "@orpc/server";
 import {
   and,
+  arrayContains,
   desc,
   eq,
-  ilike,
   ne,
   notInArray,
-  or,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -60,8 +60,9 @@ const buildAuthorMatch = (normalizedAuthor: string) => {
   return eq(skillsTable.authorSlug, normalizedAuthor);
 };
 
+// Written with @> so that the index on tags answers it.
 const buildTagMatch = (normalizedTag: string) =>
-  sql`array_position(${skillsTable.tags}, ${normalizedTag}) is not null`;
+  arrayContains(skillsTable.tags, [normalizedTag]);
 
 const buildCategoryMatch = (normalizedCategory: string) =>
   eq(skillsTable.category, normalizedCategory);
@@ -92,6 +93,7 @@ async function fetchSkillsPage({
   page,
   pageSize,
   spreadRepos = false,
+  totalInList = false,
 }: {
   where?: SQL;
   page: number;
@@ -100,6 +102,11 @@ async function fetchSkillsPage({
   // first skill comes before any repo's second, so one large repo cannot fill
   // a page.
   spreadRepos?: boolean;
+  // Counts the matches in the statement that lists them, so a filter that is
+  // costly to apply runs once. Without a filter the separate count is the
+  // cheaper one: it reads an index, and counting in the list makes every
+  // ranked row wider.
+  totalInList?: boolean;
 }) {
   const offset = (page - 1) * pageSize;
   const skills = db
@@ -124,44 +131,66 @@ async function fetchSkillsPage({
     ...rankedColumns
   } = ranked._.selectedFields;
 
-  const listQuery = spreadRepos
-    ? db
-        .select(rankedColumns)
-        .from(ranked)
-        .orderBy(
-          desc(indexable),
-          rank,
-          desc(sql`coalesce(${ranked.repoStars}, 0)`),
-          ranked.id
-        )
-        .limit(pageSize)
-        .offset(offset)
-    : skills
-        .where(where)
-        .orderBy(
-          desc(sql`coalesce(${reposTable.stars}, 0)`),
-          desc(skillsTable.updatedAt),
-          skillsTable.id
-        )
-        .limit(pageSize)
-        .offset(offset);
-
-  const countQuery = db
-    .select({ count: sql<number>`count(*)` })
-    .from(skillsTable)
-    .where(where);
-
-  const [items, countRows] = await Promise.all([listQuery, countQuery]);
-  const total = Number(countRows[0]?.count ?? 0);
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
-  return {
+  const rankedOrder = [
+    desc(indexable),
+    rank,
+    desc(sql`coalesce(${ranked.repoStars}, 0)`),
+    ranked.id,
+  ];
+  const countMatches = async () => {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(skillsTable)
+      .where(where);
+    return Number(row?.count ?? 0);
+  };
+  const pageOf = <Item>(items: Item[], total: number) => ({
     items,
     total,
     page,
     pageSize,
-    totalPages,
-  };
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+  });
+
+  if (!spreadRepos) {
+    const listByStars = skills
+      .where(where)
+      .orderBy(
+        desc(sql`coalesce(${reposTable.stars}, 0)`),
+        desc(skillsTable.updatedAt),
+        skillsTable.id
+      )
+      .limit(pageSize)
+      .offset(offset);
+    return pageOf(...(await Promise.all([listByStars, countMatches()])));
+  }
+
+  if (!totalInList) {
+    const listRanked = db
+      .select(rankedColumns)
+      .from(ranked)
+      .orderBy(...rankedOrder)
+      .limit(pageSize)
+      .offset(offset);
+    return pageOf(...(await Promise.all([listRanked, countMatches()])));
+  }
+
+  const rows = await db
+    .select({
+      ...rankedColumns,
+      total: sql<number>`(count(*) over ())::int`,
+    })
+    .from(ranked)
+    .orderBy(...rankedOrder)
+    .limit(pageSize)
+    .offset(offset);
+  const counted = rows.map(({ total, ...item }) => ({ item, total }));
+  return pageOf(
+    counted.map(({ item }) => item),
+    // Every row carries the total. A page past the last match has no row to
+    // read it from, and a first page without rows means nothing matches.
+    counted[0]?.total ?? (page > 1 ? await countMatches() : 0)
+  );
 }
 
 // The listing without a query is the home page. Ranking every skill takes a
@@ -183,28 +212,23 @@ const listSkills = os.input(paginationInput).handler(async ({ input }) => {
 const searchSkills = os
   .input(
     z.object({
-      query: z.string().optional(),
+      query: z.string().trim().max(200).optional(),
       page: z.number().int().min(1).default(1),
       pageSize: z.number().int().min(1).max(60).default(DEFAULT_PAGE_SIZE),
     })
   )
   .handler(async ({ input }) => {
-    const query = input.query?.trim() ?? "";
+    const query = input.query ?? "";
     if (!query) {
       return fetchDefaultSkillsPage(input.page, input.pageSize);
     }
 
-    const escaped = query.replace(/[%_]/g, "\\$&");
-    const pattern = `%${escaped}%`;
     return fetchSkillsPage({
       page: input.page,
       pageSize: input.pageSize,
       spreadRepos: true,
-      where: or(
-        ilike(skillsTable.name, pattern),
-        ilike(skillsTable.description, pattern),
-        ilike(sql<string>`array_to_string(${skillsTable.tags}, ',')`, pattern)
-      ),
+      totalInList: true,
+      where: searchFilter(query),
     });
   });
 
@@ -410,6 +434,7 @@ const authorSkills = os
       })
       .from(skillsTable)
       .where(authorMatch)
+      .orderBy(desc(skillsTable.indexable), skillsTable.name, skillsTable.id)
       .limit(input.pageSize)
       .offset(offset);
 
