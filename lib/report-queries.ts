@@ -204,7 +204,7 @@ async function linked({ id, url, skillCount, stars }: RepositoryRow) {
   };
 }
 
-export const fetchStateOfAgentSkills = unstable_cache(
+const fetchReport = unstable_cache(
   async () => {
     const [repositoryRows, totals, mostCopied, words, tags, months] =
       await Promise.all([
@@ -215,24 +215,31 @@ export const fetchStateOfAgentSkills = unstable_cache(
         fetchTags(),
         fetchMonths(),
       ]);
-    const { largest, mostStarred, ...repositories } =
-      summarizeRepositories(repositoryRows);
-
     return {
       computedAt: new Date().toISOString(),
       ...totals,
-      ...repositories,
-      largest: await Promise.all(largest.map(linked)),
-      mostStarred: await Promise.all(mostStarred.map(linked)),
+      ...summarizeRepositories(repositoryRows),
       mostCopied,
       words,
       tags,
       months,
     };
   },
-  ["reports:state-of-agent-skills"],
+  ["reports:state-of-agent-skills:repository-rows"],
   { revalidate: REPORT_REVALIDATE_SECONDS }
 );
+
+// The repositories get their page links here, outside the cached report: a
+// cached read made inside another one, as repoPageId makes, never comes from
+// the cache.
+export async function fetchStateOfAgentSkills() {
+  const { largest, mostStarred, ...report } = await fetchReport();
+  return {
+    ...report,
+    largest: await Promise.all(largest.map(linked)),
+    mostStarred: await Promise.all(mostStarred.map(linked)),
+  };
+}
 
 export type StateOfAgentSkills = Awaited<
   ReturnType<typeof fetchStateOfAgentSkills>

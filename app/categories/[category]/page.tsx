@@ -66,6 +66,7 @@ export default async function CategoryPage({
   const currentPage = Math.min(page, totalPages);
   const skillsPage = await fetchCategorySkillsPage({
     category: decodedCategory,
+    indexableCount: summary.indexableCount,
     page: currentPage,
     pageSize: DEFAULT_PAGE_SIZE,
   });

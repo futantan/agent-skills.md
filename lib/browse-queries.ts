@@ -21,6 +21,7 @@ import {
 } from "@/lib/skill-seo";
 import {
   and,
+  arrayContains,
   desc,
   eq,
   inArray,
@@ -35,8 +36,9 @@ import { unstable_cache } from "next/cache";
 export const BROWSE_REVALIDATE_SECONDS = 300;
 const SITEMAP_REVALIDATE_SECONDS = 3600;
 
+// Written with @> so that the index on tags answers it.
 const buildTagMatch = (normalizedTag: string) =>
-  sql`array_position(${skillsTable.tags}, ${normalizedTag}) is not null`;
+  arrayContains(skillsTable.tags, [normalizedTag]);
 
 const buildCategoryMatch = (normalizedCategory: string) =>
   eq(skillsTable.category, normalizedCategory);
@@ -255,7 +257,9 @@ export const fetchAuthorShowcase = unstable_cache(
 // side by side, so this one is not cached itself.
 export async function fetchAuthorPage(author: string) {
   const [showcase, board] = await Promise.all([
-    fetchAuthorShowcase(author),
+    // As the slug is stored, so every spelling of an address shares one
+    // cached answer.
+    fetchAuthorShowcase(author.trim().toLowerCase()),
     fetchAuthorLeaderboard(),
   ]);
   return showcase
@@ -397,7 +401,7 @@ const fetchTagSummaryCached = unstable_cache(
 );
 
 export async function fetchTagSummary(tag: string) {
-  return fetchTagSummaryCached(tag);
+  return fetchTagSummaryCached(tag.trim());
 }
 
 const fetchTagSkillsPageUncached = async ({
@@ -454,7 +458,7 @@ export async function fetchTagSkillsPage(input: {
   page: number;
   pageSize: number;
 }) {
-  return fetchTagSkillsPageCached(input);
+  return fetchTagSkillsPageCached({ ...input, tag: input.tag.trim() });
 }
 
 const fetchCategorySummaryUncached = async (category: string) => {
@@ -486,24 +490,27 @@ const fetchCategorySummaryCached = unstable_cache(
 );
 
 export async function fetchCategorySummary(category: string) {
-  return fetchCategorySummaryCached(category);
+  return fetchCategorySummaryCached(category.trim());
 }
 
 // Indexable skills first, newest first within each part. One category holds
 // nearly every skill, and sorting all of it by indexable takes a full sort;
-// read as two parts, each one follows an index.
+// read as two parts, each one follows an index. Where the parts meet is the
+// category's indexableCount, which the caller passes from the summary: read
+// here, inside a cached function, the summary would never come from cache.
 const fetchCategorySkillsPageUncached = async ({
   category,
+  indexableCount,
   page,
   pageSize,
 }: {
   category: string;
+  indexableCount: number;
   page: number;
   pageSize: number;
 }) => {
   const normalizedCategory = category.trim();
   const categoryMatch = buildCategoryMatch(normalizedCategory);
-  const { indexableCount } = await fetchCategorySummaryCached(category);
   const { indexable, rest } = indexableFirstWindow({
     page,
     pageSize,
@@ -552,10 +559,14 @@ const fetchCategorySkillsPageCached = unstable_cache(
 
 export async function fetchCategorySkillsPage(input: {
   category: string;
+  indexableCount: number;
   page: number;
   pageSize: number;
 }) {
-  return fetchCategorySkillsPageCached(input);
+  return fetchCategorySkillsPageCached({
+    ...input,
+    category: input.category.trim(),
+  });
 }
 
 export const REPO_PAGE_SKILL_LIMIT = 100;
