@@ -16,6 +16,8 @@ import { getAuthorSlug } from "@/lib/author-utils";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { skillChecklist, skillFacts } from "@/lib/skill-facts";
 import { fetchBodyFetchedAt } from "@/lib/skill-facts-queries";
+import { findSkillNameSlug } from "@/lib/skill-name-queries";
+import { skillNamePath } from "@/lib/skill-names";
 import {
   buildInstallCommands,
   COPY_REPOS_SHOWN,
@@ -162,6 +164,8 @@ export default async function SkillDetailPage({
     copyRepos.length > 0
       ? new Set((await fetchIndexableRepos()).map(({ id }) => id))
       : new Set<string>();
+  // The page that compares every repository and version of this name.
+  const nameSlug = await findSkillNameSlug(skill.name);
   const copyReposLabel = `Also in ${copyRepos.length.toLocaleString("en-US")} ${
     copyRepos.length === 1 ? "repository" : "repositories"
   }`;
@@ -422,6 +426,22 @@ export default async function SkillDetailPage({
                     {`and ${(copyRepos.length - COPY_REPOS_SHOWN).toLocaleString("en-US")} more`}
                   </p>
                 ) : null}
+                {nameSlug ? (
+                  <p className="mt-3 text-sm">
+                    <Link className={SIDE_LINK} href={skillNamePath(nameSlug)}>
+                      Every repository and version of {nameSlug}
+                    </Link>
+                  </p>
+                ) : null}
+              </section>
+            ) : nameSlug ? (
+              <section className={`${SIDE_CARD} max-lg:order-3`}>
+                <h2 className={SIDE_LABEL}>Other versions</h2>
+                <p className="mt-3 text-sm">
+                  <Link className={SIDE_LINK} href={skillNamePath(nameSlug)}>
+                    Every repository and version of {nameSlug}
+                  </Link>
+                </p>
               </section>
             ) : null}
 

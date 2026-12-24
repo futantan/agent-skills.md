@@ -6,6 +6,7 @@ const LINK_GROUPS = [
     title: "Browse",
     links: [
       { label: "Skills", href: "/skills" },
+      { label: "Skill Names", href: "/skill" },
       { label: "Repositories", href: "/repos" },
       { label: "Authors", href: "/authors" },
       { label: "Tags", href: "/tags" },

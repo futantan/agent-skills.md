@@ -15,12 +15,15 @@ import {
 import { guidePath } from "@/lib/guides";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
+import { fetchSkillNameIndex } from "@/lib/skill-name-queries";
+import { SKILL_NAMES_PATH, skillNamePath } from "@/lib/skill-names";
 import { websiteJsonLd } from "@/lib/structured-data";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 const TOP_REPOS = 6;
+const TOP_SKILL_NAMES = 12;
 const TEXT_LINK =
   "font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary";
 
@@ -61,15 +64,17 @@ export default async function Home({ searchParams }: HomeProps) {
   const parsedPage = Number.parseInt(pageParam, 10);
   const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
-  const [skillsPage, repos] = await Promise.all([
+  const [skillsPage, repos, skillNames] = await Promise.all([
     client.skills.search({
       query: query.trim() || undefined,
       page,
       pageSize: DEFAULT_PAGE_SIZE,
     }),
     fetchIndexableRepos(),
+    fetchSkillNameIndex(),
   ]);
   const topRepos = repos.slice(0, TOP_REPOS);
+  const topSkillNames = skillNames.slice(0, TOP_SKILL_NAMES);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -180,6 +185,42 @@ export default async function Home({ searchParams }: HomeProps) {
               .
             </p>
           </section>
+
+          {topSkillNames.length > 0 ? (
+            <section className="mb-14">
+              <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                  Popular skill names
+                </h2>
+                <Link
+                  className="text-sm font-semibold text-foreground transition hover:text-primary"
+                  href={SKILL_NAMES_PATH}
+                >
+                  All {skillNames.length} skill names{" "}
+                  <span className="text-primary">→</span>
+                </Link>
+              </div>
+              <ul className="flex flex-wrap gap-2">
+                {topSkillNames.map(({ slug, repositories }) => (
+                  <li key={slug}>
+                    <Link
+                      className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/60 px-4 py-2 text-sm font-medium text-foreground transition hover:border-primary/50 hover:text-primary"
+                      href={skillNamePath(slug)}
+                    >
+                      {slug}
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {repositories.toLocaleString("en-US")}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 text-sm text-muted-foreground">
+                The number is how many repositories publish a skill under that
+                name.
+              </p>
+            </section>
+          ) : null}
         </SkillsExplorer>
 
         <LogoCarouselSection />
