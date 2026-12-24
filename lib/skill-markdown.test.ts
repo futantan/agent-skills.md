@@ -51,6 +51,18 @@ describe("skillMarkdown", () => {
     expect(markdown).toContain("Open a page.");
   });
 
+  it("promises no stored copy of a removed skill whose file was never stored", () => {
+    const markdown = skillMarkdown({
+      ...skill,
+      body: null,
+      goneAt: new Date("2026-12-24T10:54:49Z"),
+    });
+    expect(markdown).toContain(
+      "- Removed: no longer in the repository (checked 2026-12-24)\n"
+    );
+    expect(markdown).not.toContain("copy stored before");
+  });
+
   it("lists tags and leaves out a license GitHub could not name", () => {
     const markdown = skillMarkdown({
       ...skill,

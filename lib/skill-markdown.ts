@@ -59,7 +59,10 @@ export function skillMarkdown(
   const facts = [
     `- Repository: [${skill.repoId}](${skillGithubUrl(skill.repoId, skill.goneAt ? null : skill.bodyPath)}) (${repoFacts})`,
     skill.goneAt
-      ? `- Removed: no longer in the repository (checked ${skill.goneAt.toISOString().slice(0, 10)}); what follows is the copy stored before`
+      ? `- Removed: no longer in the repository (checked ${skill.goneAt.toISOString().slice(0, 10)})${
+          // Only a page that stored the file has a copy to show.
+          skill.body ? "; what follows is the copy stored before" : ""
+        }`
       : `- Install: \`${buildInstallCommands(skill.repoId, skill.name).npm}\``,
     // SKILL.md often names files of its folder, which this site does not serve.
     ...(skill.body && skill.bodyPath && !skill.goneAt
