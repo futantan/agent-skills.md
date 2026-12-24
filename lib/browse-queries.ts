@@ -10,6 +10,7 @@ import {
   leaderboardPage,
   listAuthorRepositories,
   pickTopSkills,
+  skillsOfListedRepositories,
   summarizeCopies,
 } from "@/lib/author-showcase";
 import { byIndexableSkills, indexableFirstWindow } from "@/lib/indexable-first";
@@ -181,8 +182,11 @@ export const fetchAuthorShowcase = unstable_cache(
 
     const repositories = listAuthorRepositories(slug, repoRows);
     const copies = summarizeCopies(slug, copyRows);
-    const listedIds = new Set(repositories.map(({ id }) => id));
-    const listedSkills = skills.filter(({ repoId }) => listedIds.has(repoId));
+    const listedIdOfUrl = new Map(repositories.map(({ id, url }) => [url, id]));
+    const listedSkills = skillsOfListedRepositories(
+      skills,
+      new Map(repoRows.map(({ id, url }) => [id, listedIdOfUrl.get(url)!]))
+    );
     const top = pickTopSkills(
       listedSkills,
       repositories,

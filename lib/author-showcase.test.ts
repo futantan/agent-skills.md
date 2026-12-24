@@ -24,6 +24,7 @@ import {
   listAuthorRepositories,
   ownsRepository,
   pickTopSkills,
+  skillsOfListedRepositories,
   rankText,
   summarizeCopies,
 } from "./author-showcase";
@@ -120,6 +121,35 @@ describe("listAuthorRepositories", () => {
       ["a/new-name", true],
       ["a/small", true],
       ["b/borrowed", false],
+    ]);
+  });
+
+  it("lists a repository under the id that holds its full pages", () => {
+    const url = "https://github.com/a/new-name";
+    const [moved, split] = [
+      // Renamed: the old id keeps every row, the new one the full pages.
+      [
+        repo("a/old-name", 50, 105, { url }),
+        repo("a/new-name", 60, 6, { url, indexableCount: 6 }),
+      ],
+      // Full pages under both ids.
+      [
+        repo("a/old-name", 50, 40, { url, indexableCount: 5 }),
+        repo("a/new-name", 60, 30, { url, indexableCount: 2 }),
+      ],
+    ].map((rows) => listAuthorRepositories("a", rows));
+
+    expect(moved).toEqual([
+      {
+        ...repo("a/new-name", 60, 105, { url, indexableCount: 6 }),
+        owned: true,
+      },
+    ]);
+    expect(split).toEqual([
+      {
+        ...repo("a/old-name", 50, 40, { url, indexableCount: 7 }),
+        owned: true,
+      },
     ]);
   });
 });
@@ -344,6 +374,55 @@ describe("summarizeCopies", () => {
       bySkill: {},
       repositories: [],
     });
+  });
+});
+
+describe("skillsOfListedRepositories", () => {
+  const skill = (id: string, indexable: boolean) => {
+    const [owner, name, skillName] = id.split("/");
+    return { id, repoId: `${owner}/${name}`, name: skillName, indexable };
+  };
+  const listedIdOf = new Map([
+    ["a/new", "a/new"],
+    ["a/old", "a/new"],
+    ["a/other", "a/other"],
+  ]);
+
+  it("gathers a repository's skills under its listed id, each name once", () => {
+    const listed = skillsOfListedRepositories(
+      [
+        skill("a/old/moved", true),
+        skill("a/new/kept", true),
+        // The full page of this name is under the old id.
+        skill("a/new/moved", false),
+        skill("a/new/plain", false),
+        // Repeats a skill of the listed id.
+        skill("a/old/plain", false),
+        // Only the old id has it.
+        skill("a/old/left-behind", false),
+        skill("a/other/plain", false),
+        // Its repository is not the author's.
+        skill("b/gone/ghost", true),
+      ],
+      listedIdOf
+    );
+
+    expect(listed.map(({ id, repoId }) => [id, repoId])).toEqual([
+      ["a/old/moved", "a/new"],
+      ["a/new/kept", "a/new"],
+      ["a/new/plain", "a/new"],
+      ["a/old/left-behind", "a/new"],
+      ["a/other/plain", "a/other"],
+    ]);
+  });
+
+  it("keeps every full page, also two of one name", () => {
+    const listed = skillsOfListedRepositories(
+      [skill("a/new/twin", true), skill("a/old/twin", true)],
+      listedIdOf
+    );
+
+    expect(listed.map(({ id }) => id)).toEqual(["a/new/twin", "a/old/twin"]);
   });
 });
 

@@ -102,6 +102,29 @@ export function ownsRepository(slug: string, repoUrl: string) {
   return currentRepoId(repoUrl).split("/")[0].toLowerCase() === slug;
 }
 
+// A repository stored under several ids (an old name, another letter case) is
+// one repository. It is listed under the id holding the most skills with a
+// full page, where its repository page lives. The ids repeat each other's
+// skills, so it has as many as its fullest id, while a skill has a full page
+// under one id only, so those add up.
+function mergeRepositoryIds<Row extends RepoRow>(rows: Row[]) {
+  const idsOf = new Map<string, Row[]>();
+  for (const row of rows) {
+    idsOf.set(row.url, [...(idsOf.get(row.url) ?? []), row]);
+  }
+  return [...idsOf.values()].map((ids) => {
+    const mostFullPages = Math.max(...ids.map((row) => row.indexableCount));
+    const [listed] = listOncePerRepository(
+      ids.filter((row) => row.indexableCount === mostFullPages)
+    );
+    return {
+      ...listed,
+      skillCount: Math.max(...ids.map((row) => row.skillCount)),
+      indexableCount: ids.reduce((sum, row) => sum + row.indexableCount, 0),
+    };
+  });
+}
+
 // The repositories holding an author's skills, each GitHub repository once,
 // the author's own first and the most starred first among them. A skill names
 // its author in its frontmatter, so some sit in repositories of other people.
@@ -109,7 +132,7 @@ export function listAuthorRepositories<Row extends RepoRow>(
   slug: string,
   rows: Row[]
 ) {
-  return listOncePerRepository(rows)
+  return mergeRepositoryIds(rows)
     .map((repo) => ({ ...repo, owned: ownsRepository(slug, repo.url) }))
     .sort(
       (left, right) =>
@@ -147,8 +170,8 @@ export type AuthorEntry = {
   name: string;
   avatarUrl: string;
   skillCount: number;
-  // Over every stored id, as the authors index always counted it: a page of
-  // the index is indexable while one of its authors has such a skill.
+  // What the author's page counts, so the sitemap lists the page exactly
+  // when the page says it is indexable.
   indexableCount: number;
   repositoryCount: number;
   stars: number;
@@ -179,10 +202,7 @@ export function buildAuthorLeaderboard(
         name: authorDisplayName(name, slug),
         avatarUrl: authorAvatarUrl(slug, own),
         skillCount: totals.skills,
-        indexableCount: own.reduce(
-          (total, row) => total + row.indexableCount,
-          0
-        ),
+        indexableCount: totals.indexableSkills,
         repositoryCount: totals.repositories,
         stars: totals.stars,
       };
@@ -318,6 +338,45 @@ type SkillRow = {
   name: string;
   indexable: boolean;
 };
+
+// An author's skills under the ids their repositories are listed by. Of a
+// repository's other ids a skill stays when it has a full page, or when the
+// listed id has no skill of its name; a skill of the listed id gives way to
+// the full page a namesake has under another id.
+export function skillsOfListedRepositories<Skill extends SkillRow>(
+  skills: Skill[],
+  listedIdOf: ReadonlyMap<string, string>
+) {
+  const located = skills.flatMap((skill) => {
+    const repoId = listedIdOf.get(skill.repoId);
+    return repoId
+      ? [{ skill, repoId, key: `${repoId}\0${skill.name.toLowerCase()}` }]
+      : [];
+  });
+  const isListed = ({ skill, repoId }: (typeof located)[number]) =>
+    skill.repoId === repoId;
+  const fullPageElsewhere = new Set(
+    located
+      .filter((entry) => !isListed(entry) && entry.skill.indexable)
+      .map(({ key }) => key)
+  );
+  const first = located.filter(
+    (entry) =>
+      entry.skill.indexable ||
+      (isListed(entry) && !fullPageElsewhere.has(entry.key))
+  );
+  const taken = new Set(first.map(({ key }) => key));
+  const kept = new Set(first.map(({ skill }) => skill.id));
+  for (const { skill, key } of located) {
+    if (!kept.has(skill.id) && !taken.has(key)) {
+      taken.add(key);
+      kept.add(skill.id);
+    }
+  }
+  return located
+    .filter(({ skill }) => kept.has(skill.id))
+    .map(({ skill, repoId }) => ({ ...skill, repoId }));
+}
 
 // The skills an author's page leads with: those with a full page first, then
 // the ones most repositories copied, then by the stars of their repository.
