@@ -1,5 +1,6 @@
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
+import { NavigationProgress } from "@/components/navigation-progress";
 import { Providers } from "@/components/providers";
 import { env } from "@/env";
 import "@/lib/api/orpc.server";
@@ -8,6 +9,7 @@ import { siteConfig } from "@/lib/site-config";
 import type { Metadata } from "next";
 import { Figtree, Funnel_Display, Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
+import { Suspense } from "react";
 import "./globals.css";
 
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-sans" });
@@ -58,6 +60,10 @@ export default function RootLayout({
           data-domain={env.NEXT_PUBLIC_PLAUSIBLE_DATA_DOMAIN}
           src={env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN}
         />
+        {/* It reads the query string, which a prerendered page does not have. */}
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <NuqsAdapter>
           <Providers>{children}</Providers>
         </NuqsAdapter>

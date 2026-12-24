@@ -334,3 +334,18 @@
     animation: none !important;
   }
 }
+
+/* The bar a click on a link shows until the next page arrives. It moves fast
+   at first and ever slower, so it does not reach the end before the page. */
+@keyframes navigation-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+
+.animate-navigation-progress {
+  animation: navigation-progress 8s cubic-bezier(0.05, 0.9, 0.1, 1) forwards;
+}
