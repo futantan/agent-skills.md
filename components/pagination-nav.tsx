@@ -36,7 +36,7 @@ export function PaginationNav({
         {totalItems.toLocaleString("en-US")} results
       </p>
       <Pagination>
-        <PaginationContent>
+        <PaginationContent className="flex-wrap justify-center">
           <PaginationItem>
             {currentPage > 1 ? (
               <IntentLink

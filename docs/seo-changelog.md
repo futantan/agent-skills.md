@@ -14,6 +14,7 @@ This repository is public: figures, the baseline included, stay in the maintaine
 
 ## 2026-12-24, second batch
 
+- Lists of up to 10 pages link to every page from each page, longer ones to five around the current page, the first and the last; every `/skill/{name}` page is now at most three clicks from the home page instead of up to seven, and every author page in the sitemap at most four instead of up to eight → share of sampled name and author pages that Google has crawled → 2027-01-07, 2027-01-20
 - The six skills at the foot of a skill page are the ones from other repositories that share the most telling words of its name and description, no longer a random draw for all but the few with tags; each card names its repository → pages per visit of visitors with a source who enter on a skill page, "Discovered" skill pages crawled → 2027-01-07, 2027-01-20
 - `/api/v1/skills/{id}` gives a removed skill `removedUpstream` with the date of the check and `install: null` → assistants stop handing out a command that fails → 2027-01-20
 - A skill removed from its repository says so on its page and in its Markdown version, with the stored copy and without the install command → fewer readers and assistants handed a command that fails; visits and copy events on those pages → 2027-01-20
