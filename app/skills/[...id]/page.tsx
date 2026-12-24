@@ -28,6 +28,7 @@ import {
   metaDescription,
   repoIdOfSkill,
   repoPath,
+  respelledSkillId,
   skillGithubUrl,
   skillIndexing,
   skillMarkdownPath,
@@ -136,6 +137,15 @@ export default async function SkillDetailPage({
           : await fetchSkill(currentRepoId + normalizedId.slice(repoId.length));
       if (sameSkill) {
         permanentRedirect(skillPath(sameSkill.id));
+      }
+      // The address spells the name of one of the repository's skills another
+      // way, as its folder does: the same skill.
+      const respelledId = respelledSkillId(
+        normalizedId.slice(repoId.length + 1),
+        repoPage.skills
+      );
+      if (respelledId) {
+        permanentRedirect(skillPath(respelledId));
       }
       // A skill deleted upstream, or moved inside its repository: the old
       // address leads to the page of the skill's name, which lists the

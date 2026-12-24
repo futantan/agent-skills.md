@@ -1,3 +1,5 @@
+import { slugifySkillName } from "@/lib/skill-path";
+
 export const SKILL_HUB_PAGE_SIZE = 100;
 
 function encodePath(path: string) {
@@ -30,6 +32,23 @@ export function repoPath(repoId: string) {
 export function repoIdOfSkill(skillId: string) {
   const [owner, repo, ...rest] = skillId.split("/");
   return owner && repo && rest.some(Boolean) ? `${owner}/${repo}` : null;
+}
+
+// An address may spell a skill's name another way than its id does:
+// "telegram-bot-builder" for the skill named "Telegram Bot Builder". Among a
+// repository's skills, the one whose name gives the same slug as the address,
+// an indexable one first; null when none or several fit.
+export function respelledSkillId(
+  addressName: string,
+  skills: { id: string; name: string; indexable: boolean }[]
+) {
+  const slug = slugifySkillName(addressName);
+  const sameSlug = skills.filter(
+    ({ name }) => slug !== "" && slugifySkillName(name) === slug
+  );
+  const indexable = sameSlug.filter((skill) => skill.indexable);
+  const fitting = indexable.length > 0 ? indexable : sameSlug;
+  return fitting.length === 1 ? fitting[0].id : null;
 }
 
 // The folder holding the stored SKILL.md, or the repo when its path is unknown.

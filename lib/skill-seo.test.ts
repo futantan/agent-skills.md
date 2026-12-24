@@ -11,6 +11,7 @@ import {
   renamedSkillId,
   repoFileLink,
   repoIdOfSkill,
+  respelledSkillId,
   repoPath,
   skillGithubUrl,
   skillRawFolderUrl,
@@ -247,6 +248,40 @@ describe("repoIdOfSkill", () => {
     expect(repoIdOfSkill("owner/repo")).toBeNull();
     expect(repoIdOfSkill("owner/repo/")).toBeNull();
     expect(repoIdOfSkill("owner")).toBeNull();
+  });
+});
+
+describe("respelledSkillId", () => {
+  const skills = [
+    {
+      id: "o/r/Telegram Bot Builder",
+      name: "Telegram Bot Builder",
+      indexable: true,
+    },
+    { id: "o/r/pdf", name: "pdf", indexable: true },
+    { id: "o/r/make_model", name: "make_model", indexable: false },
+    { id: "o/r/make-model", name: "make-model", indexable: true },
+    { id: "o/r/a b", name: "a b", indexable: false },
+    { id: "o/r/a_b", name: "a_b", indexable: false },
+  ];
+
+  it("finds the skill whose name gives the slug of the address", () => {
+    expect(respelledSkillId("telegram-bot-builder", skills)).toBe(
+      "o/r/Telegram Bot Builder"
+    );
+    expect(respelledSkillId("telegram bot builder", skills)).toBe(
+      "o/r/Telegram Bot Builder"
+    );
+  });
+
+  it("takes the indexable skill when two names give the same slug", () => {
+    expect(respelledSkillId("make model", skills)).toBe("o/r/make-model");
+  });
+
+  it("is null when no skill or more than one fits", () => {
+    expect(respelledSkillId("docx", skills)).toBeNull();
+    expect(respelledSkillId("a-b", skills)).toBeNull();
+    expect(respelledSkillId("---", skills)).toBeNull();
   });
 });
 
