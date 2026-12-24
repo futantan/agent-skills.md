@@ -8,6 +8,15 @@ const webServerLimits =
   process.env.NEXT_RUNTIME === "nodejs"
     ? {
         max: 10,
+        // An idle connection stays open, so a request after a quiet spell
+        // does not wait for a new one to be set up; the pool's default
+        // closes it after ten seconds.
+        idleTimeoutMillis: 0,
+        // The network between the server and the database forgets a
+        // connection that is silent for 15 minutes. Probes after 30 idle
+        // seconds keep it known.
+        keepAlive: true,
+        keepAliveInitialDelayMillis: 30_000,
         // The slowest statement a page runs takes under two seconds on a
         // quiet database. The limit is far above that: right after a deploy
         // every page is rendered again at once, and a slow page is better
