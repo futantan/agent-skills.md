@@ -1,3 +1,4 @@
+import { slugifyAuthorName } from "./author-utils";
 import { escapeXml, estimateTextWidth } from "./badge";
 import { absoluteUrl, siteConfig } from "./site-config";
 import {
@@ -42,10 +43,19 @@ export function repositoriesLabel(count: number) {
   return plural(count, "repository", "repositories");
 }
 
-// Some frontmatter authors are bare URLs.
+// Some frontmatter authors are an address alone, or a name with addresses
+// after it: "Jo <jo@example.com> (https://example.com)", "Jo | https://…", or
+// a Markdown link. The page shows the name.
 export function authorDisplayName(name: string | null, slug: string) {
-  const trimmed = name?.trim();
-  return trimmed && !trimmed.startsWith("http") ? trimmed : slug;
+  const shown = (name ?? "")
+    .trim()
+    .replace(/^\[([^\]]+)\]\(.*\)$/, "$1")
+    .replace(/\s+[<(|].*$/, "")
+    .trim();
+  const isAddress = /^(?:https?:|(?:www\.)?github\.com\/|\S+@\S+\.)/i.test(
+    shown
+  );
+  return shown && !isAddress ? shown : slug;
 }
 
 type RepoRow = {
@@ -418,8 +428,26 @@ export function firstSkillsByRepository<Skill extends SkillRow>(
 
 type Headline = { name: string; totals: AuthorTotals };
 
-export function authorTitle({ name, totals }: Headline) {
-  return `${name}: ${agentSkillsLabel(totals.skills)}`;
+const AUTHOR_TITLE_LENGTH = 60;
+
+// People search for "{name} skills" and "{handle} skills", so the title leads
+// with the name and has the GitHub handle where it is another word. What does
+// not fit is dropped from the end.
+export function authorTitle({
+  slug,
+  name,
+  totals,
+}: Headline & { slug: string }) {
+  const searched = /\bskills$/i.test(name) ? name : `${name} skills`;
+  const withHandle =
+    slugifyAuthorName(name) === slug || name.toLowerCase() === slug
+      ? searched
+      : `${searched} (${slug})`;
+  const full = `${withHandle}: ${agentSkillsLabel(totals.skills)}`;
+  return (
+    [full, withHandle].find((title) => title.length <= AUTHOR_TITLE_LENGTH) ??
+    searched
+  );
 }
 
 export function authorDescription({ name, totals }: Headline) {

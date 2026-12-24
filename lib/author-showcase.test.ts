@@ -60,6 +60,20 @@ describe("authorDisplayName", () => {
     expect(authorDisplayName(null, "obra")).toBe("obra");
     expect(authorDisplayName("  ", "obra")).toBe("obra");
     expect(authorDisplayName("https://github.com/obra", "obra")).toBe("obra");
+    expect(authorDisplayName("github.com/obra", "obra")).toBe("obra");
+    expect(authorDisplayName("oss@arize.com", "arize-ai")).toBe("arize-ai");
+  });
+
+  // Names as production stores them.
+  it.each([
+    ["yamapan (https://github.com/aktsmm)", "yamapan"],
+    ["Jonathan Delgado <hi@jon.soy> (https://jon.soy)", "Jonathan Delgado"],
+    ["Steve | https://whop.com/@stevecooks", "Steve"],
+    ["[Ben Sabic](https://bensabic.ca)", "Ben Sabic"],
+    ["Stanislav [MADTeacher] Chernyshev", "Stanislav [MADTeacher] Chernyshev"],
+    ["老牛", "老牛"],
+  ])("takes the name out of %j", (stored, shown) => {
+    expect(authorDisplayName(stored, "someone")).toBe(shown);
   });
 });
 
@@ -492,10 +506,42 @@ const totals = { skills: 333, indexableSkills: 120, repositories: 9, stars: 0 };
 const starred = { ...totals, stars: 481296 };
 
 describe("author texts", () => {
-  it("builds the title and the share text from the real numbers", () => {
-    expect(authorTitle({ name: "anthropics", totals })).toBe(
-      "anthropics: 333 agent skills"
-    );
+  it.each([
+    // The handle is there only where the name does not say it.
+    ["anthropics", "anthropics", "anthropics skills: 333 agent skills"],
+    ["Uniswap", "uniswap", "Uniswap skills: 333 agent skills"],
+    [
+      "Black Forest Labs",
+      "black-forest-labs",
+      "Black Forest Labs skills: 333 agent skills",
+    ],
+    [
+      "Matt Pocock",
+      "mattpocock",
+      "Matt Pocock skills (mattpocock): 333 agent skills",
+    ],
+    ["老牛", "openclaw", "老牛 skills (openclaw): 333 agent skills"],
+    [
+      "web-quality-skills",
+      "web-quality-skills",
+      "web-quality-skills: 333 agent skills",
+    ],
+    // Too long for a search result: the count goes, then the handle.
+    [
+      "Dzaleka Digital Heritage Team",
+      "dzaleka-connect",
+      "Dzaleka Digital Heritage Team skills (dzaleka-connect)",
+    ],
+    [
+      "Based on Geoffrey Huntley's Ralph technique",
+      "agrimsingh",
+      "Based on Geoffrey Huntley's Ralph technique skills",
+    ],
+  ])("titles the page of %j (%s)", (name, slug, title) => {
+    expect(authorTitle({ name, slug, totals })).toBe(title);
+  });
+
+  it("builds the share text from the real numbers", () => {
     expect(authorShareText({ name: "anthropics", totals })).toBe(
       "333 agent skills by anthropics on Agent-Skills.md"
     );

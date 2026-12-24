@@ -226,7 +226,7 @@ export default async function AuthorImage({
                 fontWeight: 400,
                 fontSize: nameSize(author.name, rank !== null),
                 letterSpacing: -2,
-                lineHeight: 1.02,
+                lineHeight: 1.15,
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",

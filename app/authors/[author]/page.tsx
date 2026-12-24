@@ -29,6 +29,7 @@ import {
 import { cardSerif } from "@/app/authors/serif";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
+import { titleWithSiteName } from "@/lib/skill-names";
 import {
   currentRepoId,
   isRealLicense,
@@ -105,9 +106,10 @@ export async function generateMetadata(
   }
 
   const path = authorPath(author.slug);
+  const title = authorTitle(author);
   return {
     ...pageMetadata({
-      title: authorTitle(author),
+      title,
       description: authorDescription(author),
       path,
       type: "profile",
@@ -116,6 +118,9 @@ export async function generateMetadata(
         alt: `${authorShareText(author)}`,
       },
     }),
+    // The root layout's template would add the site name to a title that has
+    // no room for it.
+    title: { absolute: titleWithSiteName(title, siteConfig.site.name) },
     ...(authorPageIndexable(author.totals.indexableSkills)
       ? { alternates: { canonical: path } }
       : { robots: NOINDEX }),
