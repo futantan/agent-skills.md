@@ -10,6 +10,7 @@ import {
 import { submitRepo } from "@/lib/repos";
 import { searchFilter } from "@/lib/search-filter";
 import {
+  isPathInsideSkillFolder,
   joinSkillsPath,
   parseSkillId,
   resolveSkillPrefixFromTree,
@@ -563,8 +564,12 @@ const skillTree = os
     const { owner, repo, skillDir } = params;
     const repoId = `${owner}/${repo}`;
     const [repoRow] = await db
-      .select({ skillsPath: reposTable.skillsPath })
+      .select({
+        skillsPath: reposTable.skillsPath,
+        bodyPath: skillsTable.bodyPath,
+      })
       .from(reposTable)
+      .leftJoin(skillsTable, eq(skillsTable.id, `${repoId}/${skillDir}`))
       .where(eq(reposTable.id, repoId))
       .limit(1);
     // The site's GitHub token is spent only on repositories it lists.
@@ -579,8 +584,9 @@ const skillTree = os
         entries,
         basePath,
         skillDir,
+        bodyPath: repoRow.bodyPath,
       });
-      const root = buildFileTree(entries, prefix);
+      const root = buildFileTree(entries, prefix, prefix ? undefined : repo);
       if (!root.children?.length) {
         throw new Error("Skill folder not found.");
       }
@@ -609,8 +615,12 @@ const skillFile = os
     const { owner, repo, skillDir } = params;
     const repoId = `${owner}/${repo}`;
     const [repoRow] = await db
-      .select({ skillsPath: reposTable.skillsPath })
+      .select({
+        skillsPath: reposTable.skillsPath,
+        bodyPath: skillsTable.bodyPath,
+      })
       .from(reposTable)
+      .leftJoin(skillsTable, eq(skillsTable.id, `${repoId}/${skillDir}`))
       .where(eq(reposTable.id, repoId))
       .limit(1);
     if (!repoRow) {
@@ -636,13 +646,10 @@ const skillFile = os
         entries,
         basePath,
         skillDir,
+        bodyPath: repoRow.bodyPath,
       });
     }
-    const resolvedPrefixWithSlash = resolvedPrefix ? `${resolvedPrefix}/` : "";
-    if (
-      !resolvedPrefixWithSlash ||
-      !decodedPath.startsWith(resolvedPrefixWithSlash)
-    ) {
+    if (!isPathInsideSkillFolder(decodedPath, resolvedPrefix)) {
       throw new Error("Path must be inside the skill folder.");
     }
 

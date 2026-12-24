@@ -110,23 +110,28 @@ export async function fetchFileContent(
   );
 }
 
-export function buildFileTree(entries: RepoTreeEntry[], prefix: string) {
+export function buildFileTree(
+  entries: RepoTreeEntry[],
+  prefix: string,
+  rootName?: string
+) {
   const normalizedPrefix = prefix.replace(/\/+$/, "");
-  const prefixWithSlash = `${normalizedPrefix}/`;
-  const rootName = normalizedPrefix.split("/").pop() ?? normalizedPrefix;
+  const prefixWithSlash = normalizedPrefix ? `${normalizedPrefix}/` : "";
   const root: FileNode = {
-    name: rootName,
+    name: rootName ?? (normalizedPrefix.split("/").pop() || "root"),
     path: normalizedPrefix,
     type: "dir",
     children: [],
   };
 
   for (const entry of entries) {
-    if (!entry.path.startsWith(prefixWithSlash)) {
+    if (prefixWithSlash && !entry.path.startsWith(prefixWithSlash)) {
       continue;
     }
 
-    const relativePath = entry.path.slice(prefixWithSlash.length);
+    const relativePath = prefixWithSlash
+      ? entry.path.slice(prefixWithSlash.length)
+      : entry.path;
     if (!relativePath) {
       continue;
     }
@@ -137,7 +142,7 @@ export function buildFileTree(entries: RepoTreeEntry[], prefix: string) {
     for (let index = 0; index < parts.length; index += 1) {
       const part = parts[index];
       const isLast = index === parts.length - 1;
-      const nextPath = `${current.path}/${part}`;
+      const nextPath = current.path ? `${current.path}/${part}` : part;
       const children = current.children ?? [];
       current.children = children;
 

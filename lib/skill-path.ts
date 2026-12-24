@@ -41,11 +41,18 @@ export function resolveSkillPrefixFromTree({
   entries,
   basePath,
   skillDir,
+  bodyPath,
 }: {
   entries: RepoTreeEntry[];
   basePath: string;
   skillDir: string;
+  bodyPath?: string | null;
 }) {
+  const storedPrefix = skillFolderFromBodyPath(bodyPath);
+  if (storedPrefix !== null && hasSkillFile(entries, storedPrefix)) {
+    return storedPrefix;
+  }
+
   const preferredPrefix = joinSkillsPath(basePath, skillDir);
   if (hasSkillDirectory(entries, preferredPrefix)) {
     return preferredPrefix;
@@ -117,14 +124,45 @@ export function findSkillFileBySlug(entries: RepoTreeEntry[], name: string) {
   return matches.length === 1 ? matches[0].path : null;
 }
 
+export function isPathInsideSkillFolder(path: string, prefix: string) {
+  const normalizedPath = path.replace(/^\/+/, "");
+  if (!normalizedPath) {
+    return false;
+  }
+  const normalizedPrefix = normalizePath(prefix);
+  return !normalizedPrefix || normalizedPath.startsWith(`${normalizedPrefix}/`);
+}
+
+function skillFolderFromBodyPath(bodyPath?: string | null) {
+  if (!bodyPath) {
+    return null;
+  }
+  const normalized = normalizePath(bodyPath);
+  if (normalized === "SKILL.md") {
+    return "";
+  }
+  return normalized.endsWith("/SKILL.md")
+    ? normalized.slice(0, -"/SKILL.md".length)
+    : null;
+}
+
+function hasSkillFile(entries: RepoTreeEntry[], prefix: string) {
+  const normalizedPrefix = normalizePath(prefix);
+  const skillFilePath = normalizedPrefix
+    ? `${normalizedPrefix}/SKILL.md`
+    : "SKILL.md";
+  return entries.some(
+    (entry) => entry.type === "blob" && entry.path === skillFilePath
+  );
+}
+
 function hasSkillDirectory(entries: RepoTreeEntry[], prefix: string) {
   const normalizedPrefix = normalizePath(prefix);
   if (!normalizedPrefix) {
     return false;
   }
 
-  const skillFilePath = `${normalizedPrefix}/SKILL.md`;
-  if (entries.some((entry) => entry.type === "blob" && entry.path === skillFilePath)) {
+  if (hasSkillFile(entries, normalizedPrefix)) {
     return true;
   }
 
