@@ -8,7 +8,7 @@ import {
   fetchRepoTree,
 } from "@/lib/github-files";
 import { submitRepo } from "@/lib/repos";
-import { searchFilter } from "@/lib/search-filter";
+import { closestMatch, searchFilter } from "@/lib/search-filter";
 import {
   joinSkillsPath,
   parseSkillId,
@@ -83,8 +83,8 @@ const skillListColumns = {
 
 // A repo's position among its own skills. A renamed repo keeps its old id
 // with the new URL, so the URL is what tells two repos apart.
-const rankInRepo = sql<number>`row_number() over (
-  partition by coalesce(${reposTable.url}, ${skillsTable.repoId})
+const rankInRepo = (closest: SQL) => sql<number>`row_number() over (
+  partition by coalesce(${reposTable.url}, ${skillsTable.repoId}), ${closest}
   order by ${skillsTable.indexable} desc, ${skillsTable.name}, ${skillsTable.id}
 )`;
 
@@ -94,8 +94,11 @@ async function fetchSkillsPage({
   pageSize,
   spreadRepos = false,
   totalInList = false,
+  closest,
 }: {
   where?: SQL;
+  // With spreadRepos: the matches to list before all the others.
+  closest?: SQL;
   page: number;
   pageSize: number;
   // Indexable skills first. Among them, and then among the rest, every repo's
@@ -113,25 +116,29 @@ async function fetchSkillsPage({
     .select(skillListColumns)
     .from(skillsTable)
     .leftJoin(reposTable, eq(skillsTable.repoId, reposTable.id));
+  const isClosest = sql<boolean>`coalesce(${closest ?? sql`true`}, false)`;
   const ranked = db
     .select({
       ...skillListColumns,
       indexable: skillsTable.indexable,
-      rankInRepo: rankInRepo.as("rank_in_repo"),
+      closest: isClosest.as("closest"),
+      rankInRepo: rankInRepo(isClosest).as("rank_in_repo"),
     })
     .from(skillsTable)
     .leftJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
     .where(where)
     .as("ranked");
 
-  // The subquery's own columns, without the two it is ordered by.
+  // The subquery's own columns, without the three it is ordered by.
   const {
+    closest: isClosestMatch,
     rankInRepo: rank,
     indexable,
     ...rankedColumns
   } = ranked._.selectedFields;
 
   const rankedOrder = [
+    desc(isClosestMatch),
     desc(indexable),
     rank,
     desc(sql`coalesce(${ranked.repoStars}, 0)`),
@@ -229,6 +236,7 @@ const searchSkills = os
       spreadRepos: true,
       totalInList: true,
       where: searchFilter(query),
+      closest: closestMatch(query),
     });
   });
 

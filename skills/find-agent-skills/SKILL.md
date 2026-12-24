@@ -20,7 +20,7 @@ curl -s "https://agent-skills.md/api/v1/skills?q=release+notes&limit=20"
 | `limit`   | 1 to 50, 20 by default                            |
 | `page`    | Starts at 1                                       |
 
-`q` is matched as one phrase, exactly as written. Use one or two words that a skill's author would write, not the user's sentence. `pull request` finds hundreds of skills, `review pull requests` about a dozen. When little fits, search again with another word for the same thing: `changelog`, `release notes`, `commit`.
+A skill has to hold every word of `q` in its name, description or tags, in any order. Use two or three words that a skill's author would write, not the user's sentence: each further word leaves out more skills. When little fits, drop a word or search again with another one for the same thing: `changelog`, `release notes`, `commit`.
 
 One result, with its description cut short:
 
@@ -39,7 +39,7 @@ One result, with its description cut short:
 }
 ```
 
-Results are ordered by the stars of the repository, not by how well they fit. Stars count for the whole repository and say nothing about one skill. A large project's skill often serves only that project: `microsoft/powertoys/release-note-generation` is near the top for `release notes` and writes them for PowerToys only. Read the descriptions and pick up to three that match the task.
+Skills that hold `q` as you wrote it come first. Apart from that, results are ordered by the stars of the repository, not by how well they fit. Stars count for the whole repository and say nothing about one skill. A large project's skill often serves only that project: `microsoft/powertoys/release-note-generation` is near the top for `release notes` and writes them for PowerToys only. Read the descriptions and pick up to three that match the task.
 
 ## 2. Read each candidate
 

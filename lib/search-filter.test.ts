@@ -1,12 +1,21 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
-import { likePattern, searchFilter, tagSpellings } from "./search-filter";
+import {
+  closestMatch,
+  likePattern,
+  searchFilter,
+  searchWords,
+  tagSpellings,
+} from "./search-filter";
 
 describe("likePattern", () => {
   it("wraps the query so it matches anywhere in the text", () => {
     expect(likePattern("pdf")).toBe("%pdf%");
-    expect(likePattern("frontend design")).toBe("%frontend design%");
+  });
+
+  it("finds the words of a name joined by hyphens", () => {
+    expect(likePattern("frontend design")).toBe("%frontend_design%");
   });
 
   it("escapes the wildcards, so they match themselves", () => {
@@ -48,6 +57,34 @@ describe("tagSpellings", () => {
   });
 });
 
+describe("searchWords", () => {
+  it("drops the words that say nothing about the task", () => {
+    expect(searchWords("skill for reviewing pull requests")).toEqual([
+      "reviewing",
+      "pull",
+      "requests",
+    ]);
+    expect(searchWords("trading  skills")).toEqual(["trading"]);
+  });
+
+  it("drops Claude where it names the program that runs the skill", () => {
+    expect(searchWords("claude trading skill")).toEqual(["trading"]);
+    expect(searchWords("canva skill claude")).toEqual(["canva"]);
+    expect(searchWords("Claude Code skills for SEO")).toEqual(["SEO"]);
+    expect(searchWords("claude api")).toEqual(["claude", "api"]);
+    expect(searchWords("claude skills")).toEqual(["claude skills"]);
+  });
+
+  it("keeps skill where it is part of the name", () => {
+    expect(searchWords("skill creator")).toEqual(["skill", "creator"]);
+  });
+
+  it("keeps a query made of dropped words only", () => {
+    expect(searchWords("skills")).toEqual(["skills"]);
+    expect(searchWords("find skills")).toEqual(["find skills"]);
+  });
+});
+
 describe("searchFilter", () => {
   const queryOf = (query: string) =>
     new PgDialect().sqlToQuery(searchFilter(query)!);
@@ -63,5 +100,29 @@ describe("searchFilter", () => {
   it("sends the query as parameters, escaped for LIKE", () => {
     const { params } = queryOf("50%_\\");
     expect(params.slice(0, 2)).toEqual(["%50\\%\\_\\\\%", "%50\\%\\_\\\\%"]);
+  });
+
+  it("asks for every word of a query, or for the query as a tag", () => {
+    const { sql, params } = queryOf("machine learning");
+    expect(sql).toMatch(
+      /^\(\(\(.*\) and \(.*\)\) or "skills"\."tags" && \$7\)$/
+    );
+    expect(params[0]).toBe("%machine%");
+    expect(params[3]).toBe("%learning%");
+    expect(params[6]).toContain("Machine Learning");
+  });
+});
+
+describe("closestMatch", () => {
+  it("lists nothing first for a single word", () => {
+    expect(closestMatch("pdf")).toBeUndefined();
+  });
+
+  it("takes the query as typed, or a name with all of its words", () => {
+    const { params } = new PgDialect().sqlToQuery(
+      closestMatch("pdf for forms")!
+    );
+    expect(params[0]).toBe("%pdf_for_forms%");
+    expect(params.slice(3)).toEqual(["%pdf%", "%forms%"]);
   });
 });

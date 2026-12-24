@@ -16,11 +16,11 @@ export const AGENT_ENDPOINTS = [
     example: `${PUBLIC_API_PATH}?q=pdf&limit=5`,
     format: "JSON",
     description:
-      "Matches the query against skill names, descriptions and tags. Results take one skill from each repository, most starred repository first, before a second from any. Each result has its page URL, Markdown URL and install command.",
+      "Finds the skills that hold every word of the query in their name, description or tags. Skills that hold it as typed come first. Results take one skill from each repository, most starred repository first, before a second from any. Each result has its page URL, Markdown URL and install command.",
     parameters: [
       {
         name: "q",
-        text: "What to look for, matched as one phrase. Without it, every skill.",
+        text: "A few words for the task, such as fill pdf forms. Without it, every skill.",
       },
       { name: "page", text: "Starts at 1." },
       { name: "limit", text: "1 to 50, 20 by default." },
