@@ -1,7 +1,8 @@
 import { serverClient } from "@/lib/api/orpc.server";
 import { absoluteUrl } from "@/lib/site-config";
+import { findMovedSkillId } from "@/lib/skill-facts-queries";
 import { skillMarkdown } from "@/lib/skill-markdown";
-import { skillIndexing } from "@/lib/skill-seo";
+import { skillIndexing, skillMarkdownPath } from "@/lib/skill-seo";
 
 // Reached through the rewrites in next.config.ts: /skills/{id}.md, and
 // /skills/{id} for a client that asks for text/markdown.
@@ -19,6 +20,13 @@ export async function GET(
       status: 404,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
+  }
+
+  // As on the HTML page: a skill its owner moved to another repository
+  // answers with the address of the new one.
+  const movedId = await findMovedSkillId(skill);
+  if (movedId) {
+    return Response.redirect(absoluteUrl(skillMarkdownPath(movedId)), 308);
   }
 
   // Search engines get the same answer as on the HTML page: a canonical to it

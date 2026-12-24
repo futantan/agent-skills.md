@@ -1,5 +1,6 @@
 import { serverClient } from "@/lib/api/orpc.server";
 import { apiJson, toApiSkill } from "@/lib/api/public-api";
+import { findMovedSkillId } from "@/lib/skill-facts-queries";
 
 export async function GET(
   _request: Request,
@@ -10,9 +11,9 @@ export async function GET(
   if (!skill) {
     return apiJson({ error: `No skill with id "${id}".` }, 404);
   }
-  const copyRepos = await serverClient.skills.copyRepos({
-    id: skill.id,
-    repoUrl: skill.repoUrl,
-  });
-  return apiJson(toApiSkill(skill, copyRepos));
+  const [copyRepos, movedId] = await Promise.all([
+    serverClient.skills.copyRepos({ id: skill.id, repoUrl: skill.repoUrl }),
+    findMovedSkillId(skill),
+  ]);
+  return apiJson(toApiSkill(skill, copyRepos, movedId));
 }

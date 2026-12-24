@@ -39,5 +39,21 @@ describe("toApiSkill", () => {
     expect(json.removedUpstream).toBe("2026-12-24");
     expect(json.install).toBeNull();
     expect(json.skillMd).toContain("Fill the form.");
+    expect(json.movedTo).toBeNull();
+  });
+
+  it("names the skill a removed one moved to, with its addresses", () => {
+    const json = toApiSkill(
+      { ...skill, goneAt: new Date("2026-12-24T10:54:49Z") },
+      [],
+      "o/other/pdf"
+    );
+
+    expect(json.movedTo).toEqual({
+      id: "o/other/pdf",
+      url: "https://agent-skills.md/skills/o/other/pdf",
+      markdownUrl: "https://agent-skills.md/skills/o/other/pdf.md",
+      apiUrl: "https://agent-skills.md/api/v1/skills/o/other/pdf",
+    });
   });
 });

@@ -32,7 +32,7 @@ export const AGENT_ENDPOINTS = [
     example: `${PUBLIC_API_PATH}/${EXAMPLE_SKILL}`,
     format: "JSON",
     description:
-      "One skill with its repository, author, install commands, the other repositories that publish it in alsoIn, and the full SKILL.md in skillMd. A skill that was removed from its repository has the date of the check in removedUpstream and null for install; skillMd is then the copy stored before.",
+      "One skill with its repository, author, install commands, the other repositories that publish it in alsoIn, and the full SKILL.md in skillMd. A skill that was removed from its repository has the date of the check in removedUpstream and null for install; skillMd is then the copy stored before. When its author publishes the skill in another repository now, movedTo names that skill; its page and its Markdown address redirect there.",
     parameters: [SKILL_ID_PARAMETER],
   },
   {
