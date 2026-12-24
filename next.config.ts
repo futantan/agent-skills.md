@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
       beforeFiles: [
         { source: "/skills/:id(.+)\\.md", destination: SKILL_MARKDOWN },
         {
-          source: "/skills/:id(.+)",
+          // /skills/new and /skills/popular are lists, not skills.
+          source: "/skills/:id((?!(?:new|popular)$).+)",
           has: [{ type: "header", key: "accept", value: ".*text/markdown.*" }],
           destination: SKILL_MARKDOWN,
         },

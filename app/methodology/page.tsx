@@ -10,11 +10,13 @@ import {
 } from "@/lib/skill-facts";
 import {
   MAX_INDEXABLE,
+  MAX_PER_NEW_REPO,
   MAX_PER_REPO,
   MIN_BODY_WORDS,
   MIN_DESCRIPTION_LENGTH,
   MIN_REPO_STARS,
   MIN_TEMPLATE_SKILLS,
+  NEW_REPO_DAYS,
 } from "@/lib/skill-selection";
 import { MIN_SUSPECT_REMOVALS } from "@/lib/skill-sync";
 import { MAX_SKILL_FILES_PER_REPO } from "@/lib/skills-parser";
@@ -174,7 +176,8 @@ export default function MethodologyPage() {
             Every listed skill has a page, but most skills on GitHub are copies
             of one another or carry very little text. Search engines are offered
             at most {number(MAX_INDEXABLE)} skill pages, chosen by the rules
-            below. The sitemap lists those pages and no other skill page.
+            below. Of these, the sitemap lists the pages readers have opened
+            before and those from trending or new repositories.
           </p>
           <Numbered>
             {[
@@ -223,6 +226,12 @@ export default function MethodologyPage() {
             engine or from another site stays offered as long as a SKILL.md with
             text is stored for it. It becomes the primary among its copies and
             is not held to rules 2 to 6.
+          </p>
+          <p>
+            A second exception: a repository created on GitHub in the last{" "}
+            {NEW_REPO_DAYS} days that we looked at is not held to rule 2. At
+            most {MAX_PER_NEW_REPO} of its skills are offered, right after the
+            pages readers have reached.
           </p>
           <p>
             A page that is not chosen still works. If it is a copy, its

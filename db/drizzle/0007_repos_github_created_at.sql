@@ -1,0 +1,1 @@
+ALTER TABLE "repos" ADD COLUMN "githubCreatedAt" timestamp with time zone;

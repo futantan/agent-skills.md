@@ -25,6 +25,9 @@ export const reposTable = pgTable(
     ownerAvatarUrl: varchar({ length: 512 }),
     skillsPath: varchar({ length: 255 }).notNull().default("skills"),
     lastParsedAt: timestamp({ withTimezone: true }),
+    // When the repository was created on GitHub. Set only by `pnpm radar`, for
+    // new repositories someone has looked at: it is what lists them as new.
+    githubCreatedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

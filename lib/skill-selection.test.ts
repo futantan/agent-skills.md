@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { hashBody } from "./hash-body";
 import provenSkills from "./proven-skills.json";
 import {
   MAX_INDEXABLE,
   countWords,
   currentNameIds,
   descriptionTemplate,
-  hashBody,
   isGeneratedDescription,
   rankCandidates,
   selectIndexable,
@@ -35,6 +35,7 @@ function skill(overrides: Partial<SkillRow> = {}): SkillRow {
     stars: 5000,
     forks: 10,
     indexable: false,
+    githubCreatedAt: null,
     ...overrides,
   };
 }
@@ -427,6 +428,81 @@ describe("selectIndexable", () => {
 
     const overlap = result.selected.filter((id) => result.canonical.has(id));
     expect(overlap).toEqual([]);
+  });
+});
+
+describe("new repositories", () => {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+
+  it("skips the star floor for 90 days after a repository was created", () => {
+    const inside = skill({ stars: 120, githubCreatedAt: daysAgo(89.9) });
+    const outside = skill({ stars: 120, githubCreatedAt: daysAgo(90.1) });
+    const notReviewed = skill({ stars: 120 });
+
+    expect(
+      ids(rankCandidates([inside, outside, notReviewed]).candidates)
+    ).toEqual([inside.id]);
+  });
+
+  it("still asks for a description worth reading", () => {
+    const short = skill({ description: "short", githubCreatedAt: daysAgo(3) });
+
+    expect(rankCandidates([short]).candidates).toEqual([]);
+  });
+
+  it("ranks after the proven skills and before the most starred ones", () => {
+    const starred = skill({ stars: 90000 });
+    const fresh = skill({ stars: 120, githubCreatedAt: daysAgo(3) });
+    const proven = skill({ stars: 5 });
+
+    expect(
+      ids(rankCandidates([starred, fresh, proven], [proven.id]).candidates)
+    ).toEqual([proven.id, fresh.id, starred.id]);
+  });
+
+  it("does not take the page of a skill it copied", () => {
+    const original = skill({ name: "pdf", description: DESCRIPTION });
+    const copy = skill({
+      name: "pdf",
+      description: DESCRIPTION,
+      stars: 120,
+      githubCreatedAt: daysAgo(3),
+    });
+    // The same file under a description of its own.
+    const reworded = skill({ stars: 120, githubCreatedAt: daysAgo(3) });
+
+    const { candidates, primaryOf } = rankCandidates([
+      copy,
+      reworded,
+      original,
+    ]);
+    expect(primaryOf.get(copy.id)).toBe(original.id);
+
+    const { selected } = selectIndexable(
+      candidates,
+      primaryOf,
+      new Map([original, copy, reworded].map(({ id }) => [id, body(LONG_BODY)]))
+    );
+    expect(selected).toEqual([original.id]);
+  });
+
+  it("gets at most five pages, and keeps the ones it has", () => {
+    const rows = Array.from({ length: 8 }, (_, index) =>
+      skill({
+        stars: 120,
+        githubCreatedAt: daysAgo(3),
+        indexable: index >= 6,
+      })
+    );
+    const bodies = new Map(
+      rows.map(({ id }) => [id, body(`${LONG_BODY} ${id}`)])
+    );
+
+    const { candidates, primaryOf } = rankCandidates(rows);
+    const { selected } = selectIndexable(candidates, primaryOf, bodies);
+
+    expect(selected).toHaveLength(5);
+    expect(selected).toEqual(expect.arrayContaining(ids(rows.slice(6))));
   });
 });
 

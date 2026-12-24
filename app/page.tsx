@@ -2,6 +2,7 @@ import { IntentLink } from "@/components/intent-link";
 import { JsonLd } from "@/components/json-ld";
 import { FaqSection } from "@/components/faq-section";
 import { LogoCarouselSection } from "@/components/logo-carousel-section";
+import { NewSkillsSection } from "@/components/new-skills-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillSheet } from "@/components/skill-sheet";
@@ -154,6 +155,7 @@ export default async function Home({ searchParams }: HomeProps) {
             </section>
           }
         >
+          <NewSkillsSection />
           <div className="mt-16 grid gap-x-10 gap-y-14 lg:grid-cols-2">
             <section>
               <SectionHeading href={COLLECTIONS_PATH} more="All collections">

@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import { currentRepoId } from "./skill-seo";
 
 export const MIN_REPO_STARS = 1000;
@@ -7,6 +5,8 @@ export const MIN_DESCRIPTION_LENGTH = 40;
 export const MAX_PER_REPO = 100;
 export const MIN_BODY_WORDS = 200;
 export const MAX_INDEXABLE = 5000;
+export const NEW_REPO_DAYS = 90;
+export const MAX_PER_NEW_REPO = 5;
 
 export type SkillRow = {
   id: string;
@@ -19,6 +19,8 @@ export type SkillRow = {
   forks: number;
   // Chosen by the last selection.
   indexable: boolean;
+  // Set only by `pnpm radar`, for a new repository someone has looked at.
+  githubCreatedAt: Date | null;
 };
 
 export type SkillBody = {
@@ -167,6 +169,19 @@ export function templatedSkillIds(rows: SkillRow[]) {
   );
 }
 
+// People search for a new repository in its first weeks, before it has the
+// stars of an old one. So for its first 90 days a repository that was looked
+// at skips the star floor and its best skills rank right after the proven ones.
+export function isNewRepository(
+  { githubCreatedAt }: Pick<SkillRow, "githubCreatedAt">,
+  now = new Date()
+) {
+  return (
+    githubCreatedAt !== null &&
+    now.getTime() - githubCreatedAt.getTime() <= NEW_REPO_DAYS * 86_400_000
+  );
+}
+
 function characterCount(value: string) {
   return Array.from(value).length;
 }
@@ -176,7 +191,9 @@ function characterCount(value: string) {
 // a skill: the same name and description anywhere, or the same description
 // inside one repository. Rows of a repository stored under several ids must
 // carry equal counts: see withRepositoryCounts. Proven ids rank first and skip
-// the filters; the ordinary ranking orders them among themselves.
+// the filters; the ordinary ranking orders them among themselves. The skills of
+// new repositories come next, but only among the candidates: a new copy of a
+// skill does not become its primary.
 export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
   const provenIds = new Set(proven);
   const templatedIds = templatedSkillIds(rows);
@@ -206,7 +223,7 @@ export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
     const isProven = provenIds.has(row.id);
     if (
       !isProven &&
-      (row.stars < MIN_REPO_STARS ||
+      ((row.stars < MIN_REPO_STARS && !isNewRepository(row)) ||
         characterCount(row.description.trim()) < MIN_DESCRIPTION_LENGTH ||
         isGeneratedDescription(row.description) ||
         templatedIds.has(row.id))
@@ -223,6 +240,9 @@ export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
     candidates.push(row);
   }
 
+  const place = (row: SkillRow) =>
+    provenIds.has(row.id) ? 0 : isNewRepository(row) ? 1 : 2;
+  candidates.sort((left, right) => place(left) - place(right));
   return { candidates, primaryOf };
 }
 
@@ -242,9 +262,20 @@ export function selectIndexable(
   const selected: string[] = [];
   const seenHashes = new Set<string>();
   const provenIds = new Set(proven);
+  // New repositories come before most of the skills they may have copied, so
+  // their bodies are compared with all of the others up front.
+  const establishedHashes = new Set(
+    candidates
+      .filter((row) => !isNewRepository(row))
+      .map(({ id }) => bodies.get(id)?.hash)
+  );
+  const newRepoCounts = new Map<string, number>();
 
-  for (const { id } of candidates) {
+  for (const row of candidates) {
+    const { id, repoUrl } = row;
     const body = bodies.get(id);
+    const isNew = isNewRepository(row);
+    const newRepoCount = newRepoCounts.get(repoUrl) ?? 0;
     if (!body) {
       dropped.noBody.push(id);
     } else if (provenIds.has(id) && body.words > 0) {
@@ -252,11 +283,20 @@ export function selectIndexable(
       selected.push(id);
     } else if (body.words < MIN_BODY_WORDS) {
       dropped.tooShort.push(id);
-    } else if (seenHashes.has(body.hash)) {
+    } else if (
+      seenHashes.has(body.hash) ||
+      (isNew && establishedHashes.has(body.hash))
+    ) {
       dropped.duplicateBody.push(id);
-    } else if (selected.length >= MAX_INDEXABLE) {
+    } else if (
+      selected.length >= MAX_INDEXABLE ||
+      (isNew && newRepoCount >= MAX_PER_NEW_REPO)
+    ) {
       dropped.overCap.push(id);
     } else {
+      if (isNew) {
+        newRepoCounts.set(repoUrl, newRepoCount + 1);
+      }
       seenHashes.add(body.hash);
       selected.push(id);
     }
@@ -289,8 +329,4 @@ export function stripFrontmatter(contents: string) {
 
 export function countWords(text: string) {
   return text.split(/\s+/).filter(Boolean).length;
-}
-
-export function hashBody(text: string) {
-  return createHash("sha256").update(text).digest("hex");
 }
