@@ -1,5 +1,6 @@
 import { JsonLd } from "@/components/json-ld";
-import { RepoCard } from "@/components/repo-card";
+import { PageIntro } from "@/components/page-intro";
+import { RepoRow } from "@/components/repo-row";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchIndexableRepos } from "@/lib/browse-queries";
@@ -31,26 +32,24 @@ export default async function ReposPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="mx-auto container flex-1 px-6 py-10 sm:py-14">
+      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-10">
         <JsonLd
           data={itemListJsonLd(
             repos.map(({ id }) => ({ name: id, path: repoPath(id) }))
           )}
         />
-        <div className="mb-10 max-w-2xl">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
-            Agent Skills repositories
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground sm:mt-4 sm:text-base sm:leading-7">
-            {DESCRIPTION}
-          </p>
-        </div>
+        <PageIntro
+          meta={`${repos.length.toLocaleString("en-US")} repositories`}
+          title="Agent Skills repositories"
+        >
+          <p>{DESCRIPTION}</p>
+        </PageIntro>
 
         {/* Plain links, like the skills hub: this page lists every repo. */}
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-10 grid grid-cols-1 gap-x-10 border-b border-line sm:grid-cols-2 lg:grid-cols-3">
           {repos.map((repo) => (
-            <li key={repo.id}>
-              <RepoCard repo={repo} />
+            <li key={repo.id} className="min-w-0 border-t border-line">
+              <RepoRow repo={repo} />
             </li>
           ))}
         </ul>

@@ -1,5 +1,6 @@
 import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageTitle, RepoId } from "@/components/page-intro";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -79,7 +80,7 @@ export default async function RepoSkillsPage(props: RepoSkillsPageProps) {
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-14">
+      <main className="mx-auto container flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs
           items={[
             { name: "repos", path: "/repos" },
@@ -88,18 +89,18 @@ export default async function RepoSkillsPage(props: RepoSkillsPageProps) {
           ]}
         />
 
-        <div className="mb-10 max-w-2xl">
-          <h1 className="text-3xl font-semibold tracking-tight wrap-break-word text-foreground sm:text-5xl">
-            All skills in {repo.id}
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground sm:mt-4 sm:text-base sm:leading-7">
+        <div className="mb-10">
+          <PageTitle>
+            All skills in <RepoId id={repo.id} />
+          </PageTitle>
+          <p className="mt-4 text-base leading-7 text-foreground/80">
             {totalSkills.toLocaleString("en-US")} skills found in this
             repository.{" "}
             <IntentLink
-              className="font-semibold text-foreground transition hover:text-primary"
+              className="font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand"
               href={repoPath(repo.id)}
             >
-              <span className="text-primary">←</span> Back to {repo.id}
+              Back to {repo.id}
             </IntentLink>
           </p>
         </div>

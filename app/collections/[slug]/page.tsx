@@ -1,8 +1,9 @@
 import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { CarbonAdInCard } from "@/components/carbon-ad";
+import { CarbonAdSlot } from "@/components/carbon-ad";
 import { CodeBlockCommand } from "@/components/code-block-command";
 import { JsonLd } from "@/components/json-ld";
+import { PageTitle } from "@/components/page-intro";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchCollection, fetchCollections } from "@/lib/collection-queries";
@@ -36,13 +37,16 @@ type CollectionPageProps = {
 const number = (value: number) => value.toLocaleString("en-US");
 
 const TEXT_LINK =
-  "font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary";
+  "font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition hover:text-brand";
+
+const SECTION_HEADING =
+  "font-display text-2xl font-semibold tracking-tight text-foreground";
 
 // Below md each row is a card and the cells carry their own labels.
 const CELL = "block md:table-cell md:px-4 md:py-3.5 md:align-top";
 const STAT_CELL = `${CELL} max-md:mt-2.5 max-md:mr-4 max-md:inline-block max-md:text-xs md:text-right md:whitespace-nowrap md:tabular-nums`;
 const HEAD_CELL =
-  "px-4 py-3 text-left font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground";
+  "px-4 py-3 text-left text-[13px] font-medium text-muted-foreground";
 const MOBILE_LABEL = "text-muted-foreground md:hidden";
 
 export async function generateMetadata({
@@ -83,7 +87,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-14">
+      <main className="mx-auto container flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs
           items={[
             { name: "collections", path: COLLECTIONS_PATH },
@@ -102,31 +106,21 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           })}
         />
 
-        <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/60 p-5 shadow-xl shadow-primary/5 sm:p-10">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(100%_100%_at_0%_0%,rgba(56,189,248,0.12),transparent_55%)]" />
-          <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground sm:text-xs sm:tracking-[0.25em]">
-                Agent skills collection · {skills.length} compared
-              </p>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-[2.75rem] sm:leading-[1.1]">
-                {collection.heading}
-              </h1>
-              <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
-                {collection.intro}
-              </p>
-            </div>
-            <div className="min-h-32">
-              <CarbonAdInCard />
-            </div>
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_23.5rem]">
+          <div className="min-w-0">
+            <PageTitle>{collection.heading}</PageTitle>
+            <p className="mt-4 text-sm text-muted-foreground sm:text-[15px]">
+              Agent skills collection · {skills.length} compared
+            </p>
+            <p className="mt-5 max-w-[68ch] text-base leading-7 text-foreground/80 sm:text-[17px]">
+              {collection.intro}
+            </p>
           </div>
+          <CarbonAdSlot className="max-sm:-mx-4 max-sm:w-auto" />
         </div>
 
-        <section aria-labelledby="comparison" className="pt-10 sm:pt-12">
-          <h2
-            className="text-lg font-semibold text-foreground sm:text-xl"
-            id="comparison"
-          >
+        <section aria-labelledby="comparison" className="pt-12">
+          <h2 className={SECTION_HEADING} id="comparison">
             {skills.length} {collection.name.toLowerCase()} skills compared
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
@@ -136,8 +130,8 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
             gets at most {COLLECTION_REPOSITORY_LIMIT} rows.
           </p>
 
-          <table className="mt-6 block w-full text-sm md:table md:overflow-hidden md:rounded-2xl md:border md:border-border/40 md:bg-card/50">
-            <thead className="hidden border-b border-border/40 bg-muted/30 md:table-header-group">
+          <table className="mt-6 block w-full text-sm md:table md:overflow-hidden md:rounded-xl md:border md:border-line md:bg-card">
+            <thead className="hidden border-b border-line md:table-header-group">
               <tr>
                 <th className={`${HEAD_CELL} w-12`} scope="col">
                   #
@@ -162,23 +156,23 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
                 </th>
               </tr>
             </thead>
-            <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-border/40">
+            <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-line">
               {skills.map((skill, index) => (
                 <tr
                   key={skill.id}
-                  className="relative block rounded-2xl border border-border/40 bg-card/50 py-4 pr-4 pl-12 transition-colors md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0 md:hover:bg-muted/30"
+                  className="relative block rounded-xl border border-line bg-card py-4 pr-4 pl-12 transition-colors md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0 md:hover:bg-foreground/3"
                 >
                   <td
                     className={`${CELL} font-mono text-xs text-muted-foreground max-md:absolute max-md:top-[1.15rem] max-md:left-4 md:pt-4`}
                   >
-                    {String(index + 1).padStart(2, "0")}
+                    {index + 1}
                   </td>
                   <th
                     className={`${CELL} text-left font-normal md:max-w-md`}
                     scope="row"
                   >
                     <IntentLink
-                      className="font-semibold wrap-break-word text-foreground transition-colors hover:text-primary"
+                      className="font-semibold wrap-break-word text-foreground transition-colors hover:text-brand"
                       href={skillPath(skill.id)}
                     >
                       {skill.name}
@@ -191,7 +185,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
                   </th>
                   <td className={`${CELL} max-md:mt-2`}>
                     <IntentLink
-                      className="font-mono text-xs break-all text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+                      className="text-[13px] break-all text-muted-foreground underline-offset-4 transition-colors hover:text-brand hover:underline"
                       href={repoPath(skill.repoId)}
                     >
                       {skill.repoId}
@@ -239,18 +233,15 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
         </section>
 
         {moreRepositories.length > 0 ? (
-          <section aria-labelledby="more-repositories" className="pt-10">
-            <h2
-              className="text-lg font-semibold text-foreground"
-              id="more-repositories"
-            >
+          <section aria-labelledby="more-repositories" className="pt-14">
+            <h2 className={SECTION_HEADING} id="more-repositories">
               More {collection.name.toLowerCase()} skills by repository
             </h2>
             <ul className="mt-4 flex flex-wrap gap-2">
               {moreRepositories.map(({ repoId, count }) => (
                 <li key={repoId}>
                   <IntentLink
-                    className="inline-flex items-center gap-2 rounded-full border border-border/50 bg-card/50 px-3 py-1.5 font-mono text-xs break-all text-foreground transition hover:border-primary/50 hover:text-primary"
+                    className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-1.5 text-sm font-medium break-all text-foreground transition hover:border-brand hover:text-brand"
                     href={repoPath(repoId)}
                   >
                     {repoId}
@@ -264,13 +255,13 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           </section>
         ) : null}
 
-        <section aria-labelledby="install" className="pt-10">
-          <h2 className="text-lg font-semibold text-foreground" id="install">
+        <section aria-labelledby="install" className="pt-14">
+          <h2 className={SECTION_HEADING} id="install">
             Install a skill from this list
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
             Every skill installs with the skills CLI as{" "}
-            <code className="rounded-md bg-muted/60 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
+            <code className="rounded-md bg-foreground/3 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
               npx skills add {"{owner}/{repo}"} --skill {"{name}"}
             </code>
             . A skill is a SKILL.md file, so it works in Claude Code and in
@@ -286,24 +277,21 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           </div>
         </section>
 
-        <section aria-labelledby="other-collections" className="pt-10">
-          <h2
-            className="text-lg font-semibold text-foreground"
-            id="other-collections"
-          >
+        <section aria-labelledby="other-collections" className="pt-14">
+          <h2 className={SECTION_HEADING} id="other-collections">
             Related collections
           </h2>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-5 grid grid-cols-1 gap-x-10 border-b border-line sm:grid-cols-2 lg:grid-cols-3">
             {others.map((other) => (
-              <li key={other.collection.slug}>
+              <li key={other.collection.slug} className="border-t border-line">
                 <IntentLink
-                  className="group flex h-full items-baseline justify-between gap-4 rounded-2xl border border-border/40 bg-card/50 px-4 py-3 transition hover:border-border hover:bg-card"
+                  className="group flex items-baseline justify-between gap-4 py-3.5 focus-visible:outline-2 focus-visible:outline-brand"
                   href={collectionPath(other.collection.slug)}
                 >
-                  <span className="font-semibold text-foreground group-hover:text-primary">
+                  <span className="font-display text-lg font-semibold tracking-tight text-foreground transition-colors group-hover:text-brand">
                     {other.collection.name} skills
                   </span>
-                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                  <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
                     {other.skills.length}
                   </span>
                 </IntentLink>

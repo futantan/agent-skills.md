@@ -17,17 +17,17 @@ type RepoSkillListProps = {
 // Plain links and text, like the skills hub: a page lists up to 100 skills.
 export function RepoSkillList({ skills }: RepoSkillListProps) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {skills.map((skill) => (
         <li key={skill.id}>
           <IntentLink
-            className="group block h-full rounded-2xl border border-border/40 bg-card/50 p-4 transition hover:border-border hover:bg-card"
+            className="group block h-full rounded-xl border border-line bg-card p-5 transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             href={skillPath(skill.id)}
           >
-            <span className="block font-semibold text-foreground group-hover:text-primary">
+            <span className="block font-display text-lg leading-6 font-semibold tracking-tight wrap-anywhere text-foreground group-hover:text-brand">
               {skill.name}
             </span>
-            <span className="mt-1 block text-sm text-muted-foreground">
+            <span className="mt-1.5 block text-sm leading-5.5 wrap-break-word text-foreground/75">
               {summarize(skill.description, DESCRIPTION_PREVIEW_LENGTH)}
             </span>
           </IntentLink>

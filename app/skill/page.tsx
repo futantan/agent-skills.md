@@ -1,6 +1,7 @@
 import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
+import { PageIntro } from "@/components/page-intro";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -78,16 +79,11 @@ export default async function SkillNamesPage({
             )}
           />
 
-          <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
-            <div>
-              <h1 className="font-display text-[2.5rem] leading-none font-semibold tracking-[-0.035em] text-balance text-foreground sm:text-6xl">
-                Skill names shared across repositories
-              </h1>
-              <p className="mt-4 text-sm text-muted-foreground sm:text-[15px]">
-                Skill names · {number(total)} listed
-              </p>
-            </div>
-            <p className="max-w-[68ch] text-base leading-7 text-foreground/80">
+          <PageIntro
+            meta={`Skill names · ${number(total)} listed`}
+            title="Skill names shared across repositories"
+          >
+            <p>
               Popular skills are republished under their own name: the same name
               turns up in many repositories, often with changes. This list has
               every name that at least {NAME_PAGE_MIN_REPOSITORIES} repositories
@@ -95,7 +91,7 @@ export default async function SkillNamesPage({
               starred source, the install command, the versions in circulation
               and the repositories that hold them.
             </p>
-          </div>
+          </PageIntro>
 
           {/* Plain links and text, like the skills hub: a page lists 100. */}
           <ol className="mt-10 border-b border-line" start={firstRank}>

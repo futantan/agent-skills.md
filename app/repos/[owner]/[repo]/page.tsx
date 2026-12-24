@@ -2,14 +2,11 @@ import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CodeBlockCommand } from "@/components/code-block-command";
 import { JsonLd } from "@/components/json-ld";
+import { PageTitle, RepoId } from "@/components/page-intro";
 import { RepoBadgeSnippet } from "@/components/repo-badge-snippet";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import {
-  authorAvatarUrl,
-  authorPath,
-  avatarAtSize,
-} from "@/lib/author-showcase";
+import { authorPath, avatarAtSize } from "@/lib/author-showcase";
 import { fetchRepoPage, repoPageId } from "@/lib/browse-queries";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import {
@@ -20,12 +17,16 @@ import {
   skillPath,
 } from "@/lib/skill-seo";
 import { itemListJsonLd } from "@/lib/structured-data";
-import { GitFork, Github, Star } from "lucide-react";
+import { GitFork, Github, Scale, Star } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { RepoSkillList, repoSkillsPath } from "./repo-skill-list";
 
 export const revalidate = 300;
+
+const FACT = "inline-flex items-center gap-1.5";
+const FACT_LINK =
+  "underline decoration-line underline-offset-4 transition-colors hover:text-brand hover:decoration-brand/50";
 
 type RepoPageProps = {
   params: Promise<{ owner: string; repo: string }>;
@@ -92,7 +93,7 @@ export default async function RepoPage(props: RepoPageProps) {
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-14">
+      <main className="mx-auto container flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs
           items={[
             { name: "repos", path: "/repos" },
@@ -105,76 +106,62 @@ export default async function RepoPage(props: RepoPageProps) {
           )}
         />
 
-        <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/60 p-5 shadow-xl shadow-primary/5 sm:p-10">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(100%_100%_at_0%_0%,rgba(56,189,248,0.12),transparent_55%)]" />
-          <div className="relative flex flex-wrap items-start justify-between gap-6">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground sm:text-xs sm:tracking-[0.25em]">
-                Agent skills repository
-              </p>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight wrap-break-word text-foreground sm:text-5xl">
-                {repo.id}
-              </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:mt-4 sm:text-base sm:leading-7">
-                {listed.length} agent skills
-                {repo.ownerName ? ` from ${repo.ownerName}` : ""}, each with its
-                full SKILL.md and an install command.
-              </p>
-
-              <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                {authorSlug ? (
-                  <IntentLink
-                    className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 py-1 pr-3 pl-1 text-sm font-semibold text-foreground transition hover:border-primary hover:bg-primary/15"
-                    href={authorPath(authorSlug)}
-                  >
-                    <img
-                      alt=""
-                      className="size-6 rounded-full bg-muted object-cover"
-                      height={24}
-                      src={
-                        avatarAtSize(authorAvatarUrl(authorSlug, [repo]), 48) ??
-                        undefined
-                      }
-                      width={24}
-                    />
-                    All skills by {authorSlug}
-                    <span className="text-primary">→</span>
-                  </IntentLink>
-                ) : null}
-                <span className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-background/60 px-2.5 py-1">
-                  <Star className="h-3.5 w-3.5" />
-                  {repo.stars.toLocaleString("en-US")}
-                </span>
-                {repo.forks > 0 ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-background/60 px-2.5 py-1">
-                    <GitFork className="h-3.5 w-3.5" />
-                    {repo.forks.toLocaleString("en-US")}
-                  </span>
-                ) : null}
-                {isRealLicense(repo.license) ? (
-                  <span className="rounded-full border border-border/50 bg-background/60 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em]">
-                    License: {repo.license}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-
+        <header>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            {repo.ownerAvatarUrl ? (
+              <img
+                alt=""
+                className="size-16 shrink-0 rounded-full border border-line bg-card object-cover"
+                height={64}
+                src={avatarAtSize(repo.ownerAvatarUrl, 128) ?? undefined}
+                width={64}
+              />
+            ) : null}
+            <PageTitle>
+              <RepoId id={repo.id} />
+            </PageTitle>
+          </div>
+          <p className="mt-5 max-w-[68ch] text-base leading-7 text-foreground/80 sm:text-[17px]">
+            {listed.length} agent {listed.length === 1 ? "skill" : "skills"}
+            {repo.ownerName ? ` from ${repo.ownerName}` : ""}, each with its
+            full SKILL.md and an install command.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-foreground/80 tabular-nums">
+            <span className={FACT}>
+              <Star aria-hidden="true" className="size-4 text-brand" />
+              {repo.stars.toLocaleString("en-US")} stars
+            </span>
+            {repo.forks > 0 ? (
+              <span className={FACT}>
+                <GitFork aria-hidden="true" className="size-4 text-brand" />
+                {repo.forks.toLocaleString("en-US")} forks
+              </span>
+            ) : null}
+            {isRealLicense(repo.license) ? (
+              <span className={FACT}>
+                <Scale aria-hidden="true" className="size-4 text-brand" />
+                {repo.license}
+              </span>
+            ) : null}
             <a
-              className="inline-flex shrink-0 items-center gap-3 rounded-full border border-border/40 bg-background/60 px-4 py-2 text-sm font-semibold text-foreground shadow-sm shadow-primary/10 transition hover:border-primary/50 hover:bg-background"
+              className={`${FACT} ${FACT_LINK}`}
               href={repo.url}
               rel="noopener noreferrer"
               target="_blank"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#1f2328] bg-[#24292f]">
-                <Github className="h-4 w-4 text-white" />
-              </span>
+              <Github aria-hidden="true" className="size-4 text-brand" />
               View on GitHub
             </a>
+            {authorSlug ? (
+              <IntentLink className={FACT_LINK} href={authorPath(authorSlug)}>
+                All skills by {authorSlug}
+              </IntentLink>
+            ) : null}
           </div>
-        </div>
+        </header>
 
-        <section className="flex flex-col gap-4 py-6">
-          <h2 className="text-lg font-semibold text-foreground">
+        <section className="mt-8 max-w-3xl">
+          <h2 className="mb-3 font-display text-lg font-semibold tracking-tight wrap-anywhere text-foreground">
             Install skills from {repo.id}
           </h2>
           <CodeBlockCommand
@@ -185,11 +172,11 @@ export default async function RepoPage(props: RepoPageProps) {
           />
         </section>
 
-        <section className="py-6">
-          <h2 className="text-lg font-semibold text-foreground">
+        <section className="pt-14">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
             Skills in this repository
           </h2>
-          <div className="mt-4">
+          <div className="mt-5">
             <RepoSkillList skills={listed} />
           </div>
           {unlisted > 0 ? (
@@ -197,11 +184,10 @@ export default async function RepoPage(props: RepoPageProps) {
               {unlisted.toLocaleString("en-US")} more skills from this
               repository are not shown here.{" "}
               <IntentLink
-                className="font-semibold text-foreground transition hover:text-primary"
+                className="font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand"
                 href={repoSkillsPath(repo.id)}
               >
-                Show all {totalSkills.toLocaleString("en-US")} skills{" "}
-                <span className="text-primary">→</span>
+                Show all {totalSkills.toLocaleString("en-US")} skills
               </IntentLink>
             </p>
           ) : null}

@@ -1,3 +1,5 @@
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PageTitle } from "@/components/page-intro";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -79,32 +81,31 @@ export default async function CategoryPage({
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <section className="mx-auto container px-6 pt-12 pb-6">
-        <div className="flex flex-col gap-4 sm:gap-5">
+      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        <Breadcrumbs
+          items={[
+            { name: "categories", path: "/categories" },
+            { name: decodedCategory, path: buildPageHref(1) },
+          ]}
+        />
+        <PageTitle>
+          Agent Skills in category:{" "}
+          <span className="text-brand">{decodedCategory}</span>
+        </PageTitle>
+        <p className="mt-4 text-base leading-7 text-foreground/80">
+          {summary.totalCount.toLocaleString("en-US")}{" "}
+          {summary.totalCount === 1 ? "skill" : "skills"} with this category.
+          For skills compared side by side, see the{" "}
           <Link
-            className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
-            href="/categories"
+            className="font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand"
+            href="/collections"
           >
-            <span aria-hidden="true">←</span>
-            Back to categories
+            collections by topic
           </Link>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-              Category
-            </span>
-            <h1 className="text-3xl font-semibold text-balance text-foreground sm:text-5xl">
-              Agent Skills in category: {decodedCategory}
-            </h1>
-          </div>
-          <p className="text-sm text-muted-foreground text-pretty sm:text-base">
-            {summary.totalCount} skills match this category. Browse curated
-            collections and explore related Agent Skills.
-          </p>
-        </div>
-      </section>
+          .
+        </p>
 
-      <main className="mx-auto container px-6 pb-16 flex-1 w-full">
-        <div className="grid auto-rows-[13rem] gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {skillsPage.items.map((skill) => (
             <SkillCard key={skill.id} skill={skill} />
           ))}
