@@ -25,7 +25,9 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: ["*", ...AI_CRAWLERS],
       // The longer match wins, so the public API stays open under /api/.
       allow: ["/", PUBLIC_API_PATH],
-      disallow: ["/api/", "/rpc"],
+      // The last two are the addresses the site's own links fetch ahead of a
+      // click. A crawler that renders a page would spend its visits on them.
+      disallow: ["/api/", "/rpc", "/*?_rsc=", "/*&_rsc="],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
   };
