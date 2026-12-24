@@ -156,7 +156,8 @@ export default function MethodologyPage() {
               and removes skills that were deleted upstream. If{" "}
               {MIN_SUSPECT_REMOVALS} or more skills and over half of a
               repository seem to vanish at once, they stay listed: the sync has
-              more likely looked in the wrong folder.
+              more likely looked in the wrong folder. Between syncs, stars and
+              forks are read again about once a day.
             </li>
           </ul>
           <p>
