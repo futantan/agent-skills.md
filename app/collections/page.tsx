@@ -19,7 +19,7 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 
 const DESCRIPTION =
-  "Agent skills grouped by topic: trading, design, marketing, academic research, 3D, documents, video, writing, game development and security, each compared in one table.";
+  "Agent skills grouped by topic: trading, design, marketing, research, 3D, documents, video, writing, app and game development, each compared in one table.";
 
 const NAMES_SHOWN = 4;
 

@@ -14,6 +14,7 @@ This repository is public: figures, the baseline included, stay in the maintaine
 
 ## 2026-12-24, second batch
 
+- New collection `/collections/app-development` (iOS, Android, React Native, Flutter), a topic that Google suggests after "claude skills for" and no page covered → impressions of type collection, and visitors who enter on it → 2027-01-20
 - An address that spells a skill's name another way than its id does (`telegram-bot-builder` for "Telegram Bot Builder") leads to that skill, no longer to its repository's page → visits that land on those skill pages → 2027-01-20
 - Skill pages that readers reached before (search clicks, or visitors with a source) and that were not indexable, many of them without a stored SKILL.md, are stored and indexable (9327c2f, 703a477, 4e8c480, f634e31 and this commit's list); pages that only crawlers visited, and pages without any reader in repositories that keep many others, made room → visitors with a source and search clicks on the added pages against the pages that left → 2027-01-20
 - The address of a removed skill leads to `/skill/{name}` when several repositories still publish a skill under that name, and to its repository's page only otherwise → visits that enter on a `/skill/{name}` page, their length → 2027-01-20
