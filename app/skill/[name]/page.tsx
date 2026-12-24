@@ -186,10 +186,27 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
             <p className="mt-3 text-sm text-muted-foreground sm:text-[15px]">
               Agent skill name · in {repositoriesLabel(repositoryCount)}
             </p>
-            <p className="mt-5 max-w-[68ch] text-base leading-7 wrap-break-word text-foreground/80 sm:text-[17px]">
-              {description ||
-                `${repositoriesLabel(repositoryCount)} publish a skill named ${slug}.`}
+            {/* Our own answer first; the description is the publisher's. */}
+            <p className="mt-5 max-w-[68ch] text-base leading-7 wrap-anywhere text-foreground/80 sm:text-[17px]">
+              {slug} is an agent skill that {repositoriesLabel(repositoryCount)}{" "}
+              on GitHub publish
+              {versionCount > 1 ? `, in ${versionsLabel(versionCount)}` : ""}.
+              The most starred one with a full page here is{" "}
+              <IntentLink className={TEXT_LINK} href={repoPath(primary.repoId)}>
+                {primary.repoId}
+              </IntentLink>
+              {primary.stars > 0
+                ? ` (${number(primary.stars)} ${primary.stars === 1 ? "star" : "stars"})`
+                : ""}
+              , and the command below installs its copy. A skill is a SKILL.md
+              file, so it works in Claude Code and in other agents that load
+              skills.
             </p>
+            {description ? (
+              <p className="mt-4 max-w-[68ch] text-base leading-7 wrap-break-word text-foreground/80 sm:text-[17px]">
+                {description}
+              </p>
+            ) : null}
 
             <section aria-labelledby="install" className="mt-8">
               <h2
@@ -223,18 +240,6 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
                   GitHub source
                 </a>
               </div>
-              <p className={`${SECTION_INTRO} mt-5`}>
-                This installs the copy from{" "}
-                <IntentLink
-                  className={TEXT_LINK}
-                  href={repoPath(primary.repoId)}
-                >
-                  {primary.repoId}
-                </IntentLink>
-                , the most starred repository that publishes {slug} with a full
-                page here. A skill is a SKILL.md file, so it works in Claude
-                Code and in other agents that load skills.
-              </p>
             </section>
           </div>
 

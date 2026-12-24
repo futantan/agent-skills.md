@@ -14,7 +14,7 @@ import {
 } from "@/lib/browse-queries";
 import { getAuthorSlug } from "@/lib/author-utils";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
-import { skillChecklist, skillFacts } from "@/lib/skill-facts";
+import { skillAnswer, skillChecklist, skillFacts } from "@/lib/skill-facts";
 import { fetchBodyFetchedAt } from "@/lib/skill-facts-queries";
 import { findSkillNameSlug } from "@/lib/skill-name-queries";
 import { skillNamePath } from "@/lib/skill-names";
@@ -183,6 +183,17 @@ export default async function SkillDetailPage({
   const repoStars = skill.repoStars ?? 0;
   const repoForks = skill.repoForks ?? 0;
   const installCommands = buildInstallCommands(repoLabel, skill.name);
+  const answer = skillAnswer({
+    skill: factsInput,
+    facts,
+    repo: repoLabel,
+    stars: repoStars,
+    copyRepos: copyRepos.length,
+    // Not for a second copy inside the same repository.
+    primaryRepo:
+      skill.primaryRepoUrl !== skill.repoUrl ? skill.primaryRepoId : null,
+    installCommand: installCommands.npm,
+  });
   const githubUrl = skillGithubUrl(skill.repoId, skill.bodyPath);
   const authorSlug = getAuthorSlug({
     name: skill.authorName,
@@ -294,19 +305,34 @@ export default async function SkillDetailPage({
                   aria-label="On this page"
                   className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground/80"
                 >
+                  <a className={FACT_LINK} href="#skill-facts-heading">
+                    {checklist
+                      ? `Skill facts and checklist, ${checklist.passed} of ${checklist.total}`
+                      : "Skill facts"}
+                  </a>
                   <a className={FACT_LINK} href="#skill-files">
                     {facts.body
                       ? `Read the SKILL.md, about ${facts.body.readingMinutes.toLocaleString("en-US")} min`
                       : "Skill files"}
                   </a>
-                  <a className={FACT_LINK} href="#skill-facts-heading">
-                    {checklist
-                      ? `Documentation checklist, ${checklist.passed} of ${checklist.total}`
-                      : "Skill facts"}
-                  </a>
                 </nav>
               </section>
             </div>
+
+            <SkillFactsSection
+              answer={answer}
+              bodyFetchedAt={bodyFetchedAt}
+              checklist={checklist}
+              className="min-w-0 max-lg:order-3 lg:mt-12"
+              copyRepoCount={copyRepos.length}
+              createdAt={skill.createdAt}
+              description={skill.description}
+              facts={facts}
+              installCommand={installCommands.npm}
+              repoLicense={skill.repoLicense}
+              skillName={skill.name}
+              updatedAt={skill.updatedAt}
+            />
 
             <div className="min-w-0 max-lg:order-3 lg:mt-12">
               <SkillFilesExplorer
@@ -326,19 +352,6 @@ export default async function SkillDetailPage({
                 initialSelectedPath={markdownPreview?.path ?? null}
               />
             </div>
-
-            <SkillFactsSection
-              bodyFetchedAt={bodyFetchedAt}
-              checklist={checklist}
-              className="min-w-0 max-lg:order-3 lg:mt-12"
-              copyRepoCount={copyRepos.length}
-              createdAt={skill.createdAt}
-              description={skill.description}
-              facts={facts}
-              repoLicense={skill.repoLicense}
-              skillName={skill.name}
-              updatedAt={skill.updatedAt}
-            />
           </div>
 
           <aside className="contents lg:flex lg:flex-col lg:gap-8">

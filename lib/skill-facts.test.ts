@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   CHECKLIST_CRITERIA,
+  skillAnswer,
   skillChecklist,
   skillFacts,
   skillTrigger,
+  type SkillAnswerInput,
   type SkillFactsInput,
 } from "./skill-facts";
+import { buildInstallCommands } from "./skill-seo";
 
 const FENCE = "```";
 
@@ -494,5 +497,147 @@ describe("skillChecklist", () => {
     expect(failedIds(passing({ body: withoutField("version") }))).toEqual([
       "version",
     ]);
+  });
+});
+
+// The paragraph for a skill, with the install command its page would build.
+function answer(
+  skill: Partial<SkillFactsInput>,
+  published: Partial<SkillAnswerInput> = {}
+) {
+  const row = input(skill);
+  return skillAnswer({
+    skill: row,
+    facts: skillFacts(row),
+    repo: "acme/skills",
+    stars: 0,
+    copyRepos: 0,
+    primaryRepo: null,
+    installCommand: buildInstallCommands("acme/skills", row.name).npm,
+    ...published,
+  });
+}
+
+const markdown = (frontmatter: string[], ...lines: string[]) =>
+  ["---", "name: demo", ...frontmatter, "---", ...lines].join("\n");
+
+const SCRIPTS = "scripts/a.py scripts/b.py scripts/c.py";
+
+describe("skillAnswer", () => {
+  it("says what the skill is, who publishes it, what it needs and how to install it", () => {
+    expect(
+      answer(
+        {
+          name: "pdf",
+          body: markdown(
+            ["allowed-tools: Bash(git add:*), Bash(ls), Read"],
+            SCRIPTS,
+            "[guide](guide.md)",
+            ...[FENCE, "x", FENCE],
+            ...[FENCE, "y", FENCE]
+          ),
+          repoLicense: "MIT",
+        },
+        { stars: 190114, copyRepos: 13 }
+      )
+    ).toBe(
+      "pdf is an agent skill published on GitHub in acme/skills (190,114 stars). Its SKILL.md is 10 words long, has 2 code blocks and refers to 3 scripts and one other file. It asks for the Bash and Read tools. The repository's license is MIT. 13 other repositories carry a copy. Install it with npx skills add acme/skills --skill pdf."
+    );
+  });
+
+  it("leaves out what is unknown: no body, license, star or copy", () => {
+    expect(answer({ repoLicense: "NOASSERTION" })).toBe(
+      "demo is an agent skill published on GitHub in acme/skills. This directory stores no copy of its SKILL.md, so read the file on GitHub before you install. Install it with npx skills add acme/skills --skill demo."
+    );
+  });
+
+  it("writes one as a word, and quotes a name with spaces in the command", () => {
+    const text = answer(
+      { name: "Pair Programming", body: `${FENCE}\nscripts/a.py\n${FENCE}` },
+      { stars: 1, copyRepos: 1 }
+    );
+    expect(text).toContain("Pair Programming is an agent skill");
+    expect(text).toContain("(1 star)");
+    expect(text).toContain("has one code block and refers to one script.");
+    expect(text).toContain("One other repository carries a copy.");
+    expect(text).toContain('--skill "Pair Programming".');
+  });
+
+  it("measures a text without spaces between words in lines", () => {
+    const text = answer({
+      name: "全屋定制不踩雷",
+      body: "# 全屋定制\n\n先看板材，再看五金。\n",
+    });
+    expect(text).toContain("全屋定制不踩雷 is an agent skill");
+    expect(text).toMatch(/is \d+ lines long\./);
+  });
+
+  it("names the repository a copy comes from", () => {
+    expect(
+      answer({ body: "text" }, { primaryRepo: "anthropics/skills" })
+    ).toContain("The same skill is also published in anthropics/skills.");
+  });
+
+  it.each([
+    [[], "Its frontmatter declares no required tools or setup."],
+    [["allowed-tools: Read"], "It asks for the Read tool."],
+    [
+      ["allowed-tools: Read, Grep, Glob, Bash"],
+      "It asks for 4 tools, including Read, Grep and Glob.",
+    ],
+    [
+      ["allowed-tools: mcp__a__b, Read"],
+      "It asks for 2 tools, including Read.",
+    ],
+    [["allowed-tools: mcp__a__b"], "It asks for one MCP tool."],
+    [
+      ["compatibility: Requires git. Works offline."],
+      "Its compatibility note says “Requires git”.",
+    ],
+    [
+      [`compatibility: ${words(40)}`],
+      "It lists its requirements in the frontmatter.",
+    ],
+  ])("says what a skill with %j needs", (frontmatter, sentence) => {
+    expect(answer({ body: markdown(frontmatter, "text") })).toContain(sentence);
+  });
+
+  it("takes the skill's own license before the repository's", () => {
+    const withLicense = (license: string) =>
+      answer({
+        body: markdown([`license: ${license}`], "text"),
+        repoLicense: "MIT",
+      });
+    expect(withLicense("Apache-2.0 license")).toContain(
+      "The skill's license is Apache-2.0."
+    );
+    // Neither names a license nor lets the repository's stand for the skill.
+    expect(withLicense("Complete terms in LICENSE.txt")).not.toContain(
+      "license is"
+    );
+  });
+
+  it("stays within 30 to 60 words and has the command once", () => {
+    const shortest = answer({ body: "text" });
+    const longest = answer(
+      {
+        name: "A Very Long Skill Name With Many Words",
+        body: markdown(
+          ["allowed-tools: Read, Grep, Glob, Bash", "license: MIT"],
+          SCRIPTS,
+          "[guide](guide.md) [more](more.md)",
+          ...[FENCE, "x", FENCE],
+          ...[FENCE, "y", FENCE]
+        ),
+      },
+      { stars: 12345, copyRepos: 13 }
+    );
+    for (const text of [shortest, longest, answer({})]) {
+      const count = text.split(/\s+/).length;
+      expect(count).toBeGreaterThanOrEqual(30);
+      expect(count).toBeLessThanOrEqual(60);
+      expect(text.split("npx skills add")).toHaveLength(2);
+    }
+    expect(longest).toContain("13 other repositories carry a copy.");
   });
 });

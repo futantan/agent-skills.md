@@ -1,6 +1,6 @@
 import type { SkillChecklist, SkillFacts } from "@/lib/skill-facts";
 import { isRealLicense } from "@/lib/skill-seo";
-import { Check, Minus } from "lucide-react";
+import { Check, ChevronDown, Minus } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -15,7 +15,14 @@ const CHIP =
 // How many names a row lists before it counts the rest.
 const CHIPS_SHOWN = 8;
 
+// A longer clause is most of the description again, which the header has in
+// full, so it waits in the folded part.
+const TRIGGER_SHOWN_LENGTH = 300;
+
 type SkillFactsProps = {
+  // The paragraph from skillAnswer, and the command inside it.
+  answer: string;
+  installCommand: string;
   skillName: string;
   description: string;
   facts: SkillFacts;
@@ -91,9 +98,20 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
+function Trigger({ text }: { text: string }) {
+  return (
+    <div>
+      <h3 className={LABEL}>Use it when</h3>
+      <p className="mt-1.5 max-w-[72ch] text-[15px] leading-6 wrap-break-word text-foreground/80">
+        {text}
+      </p>
+    </div>
+  );
+}
+
 function Checklist({ checklist }: { checklist: SkillChecklist }) {
   return (
-    <div className={CARD} id="checklist">
+    <div className="scroll-mt-20" id="checklist">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className={LABEL}>Documentation checklist</h3>
         <p className="shrink-0 text-sm font-semibold text-foreground tabular-nums">
@@ -156,10 +174,14 @@ function Checklist({ checklist }: { checklist: SkillChecklist }) {
   );
 }
 
-// Facts computed from the stored SKILL.md and the row beside it, and the
-// documentation checklist. A skill without a stored file keeps the facts that
-// do not need one.
+// What this site can say about a skill in its own words, set above the copied
+// SKILL.md: a paragraph that answers who, what and how, when to use it, and the
+// size of the file. The other facts and the documentation checklist are folded
+// in place, so the SKILL.md stays close. A skill without a stored file keeps
+// the facts that do not need one.
 export function SkillFactsSection({
+  answer,
+  installCommand,
   skillName,
   description,
   facts,
@@ -174,15 +196,96 @@ export function SkillFactsSection({
   const { body, folder, trigger } = facts;
   const frontmatter = body?.frontmatter;
   // A description that is one "Use when…" sentence is already in the header.
-  const showTrigger =
-    trigger !== null && comparable(trigger) !== comparable(description);
+  const ownTrigger =
+    trigger !== null && comparable(trigger) !== comparable(description)
+      ? trigger
+      : null;
+  const triggerFolded =
+    ownTrigger !== null && ownTrigger.length > TRIGGER_SHOWN_LENGTH;
   const repositoryLicense = isRealLicense(repoLicense) ? repoLicense : null;
   const storedOn = body ? bodyFetchedAt : null;
+  const [beforeCommand, afterCommand] = answer.split(installCommand);
+
+  const rows = (
+    <dl className="divide-y divide-line">
+      {body && body.codeLanguages.length > 0 ? (
+        <Row label="Code languages">
+          <Chips items={body.codeLanguages} />
+        </Row>
+      ) : null}
+      {body && body.referencedFiles.length > 0 ? (
+        <Row label="Files referenced">
+          <Chips items={body.referencedFiles} />
+        </Row>
+      ) : null}
+      {frontmatter && frontmatter.fields.length > 0 ? (
+        <Row label="Frontmatter fields">
+          <Chips items={frontmatter.fields} />
+        </Row>
+      ) : null}
+      {frontmatter && frontmatter.allowedTools.length > 0 ? (
+        <Row label="Allowed tools">
+          <Chips items={frontmatter.allowedTools} />
+        </Row>
+      ) : null}
+      {frontmatter?.compatibility ? (
+        <Row label="Compatibility">{frontmatter.compatibility}</Row>
+      ) : null}
+      {frontmatter?.version ? (
+        <Row label="Version">
+          <span className="font-mono text-xs">{frontmatter.version}</span>
+        </Row>
+      ) : null}
+      {frontmatter?.license || repositoryLicense ? (
+        <Row label="License">
+          {frontmatter?.license ? (
+            <span className="block">
+              {frontmatter.license}{" "}
+              <span className="text-muted-foreground">
+                (in the frontmatter)
+              </span>
+            </span>
+          ) : null}
+          {repositoryLicense ? (
+            <span className="block">
+              {repositoryLicense}{" "}
+              <span className="text-muted-foreground">
+                (repository, per GitHub)
+              </span>
+            </span>
+          ) : null}
+        </Row>
+      ) : null}
+      {folder !== null ? (
+        <Row label="Folder">
+          {folder ? (
+            <span className="font-mono text-xs break-all">{folder}</span>
+          ) : (
+            "Repository root"
+          )}
+        </Row>
+      ) : null}
+      {copyRepoCount > 0 ? (
+        <Row label="Copies">
+          <a className={LINK} href="#also-in">
+            {number(copyRepoCount)} other{" "}
+            {plural(copyRepoCount, "repository", "repositories")}
+          </a>
+        </Row>
+      ) : null}
+      <Row label="Listed since">
+        <Day value={createdAt} />
+      </Row>
+      <Row label="Last synced">
+        <Day value={updatedAt} />
+      </Row>
+    </dl>
+  );
 
   return (
     <section
       aria-labelledby="skill-facts-heading"
-      className={`flex flex-col gap-4 ${className}`}
+      className={`flex flex-col gap-5 ${className}`}
     >
       <div>
         <h2
@@ -191,136 +294,84 @@ export function SkillFactsSection({
         >
           Skill facts
         </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {body ? (
-            <>
-              What the SKILL.md of {skillName} contains, counted from the copy
-              stored here
-              {storedOn ? (
-                <>
-                  {" "}
-                  on <Day value={storedOn} />
-                </>
-              ) : null}
-              .
-            </>
-          ) : (
-            <>What this directory records about {skillName}.</>
-          )}
+        <p className="mt-2 max-w-[72ch] text-[15px] leading-7 wrap-anywhere text-foreground/80">
+          {beforeCommand}
+          <code className="rounded bg-foreground/6 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
+            {installCommand}
+          </code>
+          {afterCommand}
         </p>
       </div>
 
-      <div
-        className={`grid gap-4 ${checklist ? "xl:grid-cols-2" : ""} items-start`}
-      >
+      {ownTrigger && !triggerFolded ? <Trigger text={ownTrigger} /> : null}
+
+      {body && checklist ? (
+        <div className="overflow-hidden rounded-xl border border-line bg-card">
+          <dl className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
+            <Stat
+              label={`${plural(body.words, "word")}, about ${number(body.readingMinutes)} min`}
+              value={number(body.words)}
+            />
+            <Stat
+              label={plural(body.lines, "line")}
+              value={number(body.lines)}
+            />
+            <Stat
+              label={plural(body.sections, "section")}
+              value={number(body.sections)}
+            />
+            <Stat
+              label={plural(body.codeBlocks, "code block")}
+              value={number(body.codeBlocks)}
+            />
+          </dl>
+          <details className="group border-t border-line">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:text-brand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-5 [&::-webkit-details-marker]:hidden">
+              <span>
+                All facts and the documentation checklist, {checklist.passed} of{" "}
+                {checklist.total} met
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 shrink-0 transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <div className="border-t border-line p-4 sm:p-5">
+              {ownTrigger && triggerFolded ? (
+                <div className="mb-5">
+                  <Trigger text={ownTrigger} />
+                </div>
+              ) : null}
+              <div className="grid items-start gap-x-10 gap-y-6 xl:grid-cols-2">
+                <div>
+                  {rows}
+                  <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                    What the SKILL.md of {skillName} contains, counted from the
+                    copy stored here
+                    {storedOn ? (
+                      <>
+                        {" "}
+                        on <Day value={storedOn} />
+                      </>
+                    ) : null}
+                    .
+                  </p>
+                </div>
+                <Checklist checklist={checklist} />
+              </div>
+            </div>
+          </details>
+        </div>
+      ) : (
         <div className={CARD}>
-          {showTrigger ? (
+          {ownTrigger && triggerFolded ? (
             <div className="mb-4">
-              <h3 className={LABEL}>Use it when</h3>
-              <p className="mt-2 text-[15px] leading-6 wrap-break-word text-foreground">
-                {trigger}
-              </p>
+              <Trigger text={ownTrigger} />
             </div>
           ) : null}
-
-          {body ? (
-            <dl className="mb-2 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4 xl:grid-cols-2">
-              <Stat
-                label={`${plural(body.words, "word")}, about ${number(body.readingMinutes)} min`}
-                value={number(body.words)}
-              />
-              <Stat
-                label={plural(body.lines, "line")}
-                value={number(body.lines)}
-              />
-              <Stat
-                label={plural(body.sections, "section")}
-                value={number(body.sections)}
-              />
-              <Stat
-                label={plural(body.codeBlocks, "code block")}
-                value={number(body.codeBlocks)}
-              />
-            </dl>
-          ) : null}
-
-          <dl className="divide-y divide-line">
-            {body && body.codeLanguages.length > 0 ? (
-              <Row label="Code languages">
-                <Chips items={body.codeLanguages} />
-              </Row>
-            ) : null}
-            {body && body.referencedFiles.length > 0 ? (
-              <Row label="Files referenced">
-                <Chips items={body.referencedFiles} />
-              </Row>
-            ) : null}
-            {frontmatter && frontmatter.fields.length > 0 ? (
-              <Row label="Frontmatter fields">
-                <Chips items={frontmatter.fields} />
-              </Row>
-            ) : null}
-            {frontmatter && frontmatter.allowedTools.length > 0 ? (
-              <Row label="Allowed tools">
-                <Chips items={frontmatter.allowedTools} />
-              </Row>
-            ) : null}
-            {frontmatter?.compatibility ? (
-              <Row label="Compatibility">{frontmatter.compatibility}</Row>
-            ) : null}
-            {frontmatter?.version ? (
-              <Row label="Version">
-                <span className="font-mono text-xs">{frontmatter.version}</span>
-              </Row>
-            ) : null}
-            {frontmatter?.license || repositoryLicense ? (
-              <Row label="License">
-                {frontmatter?.license ? (
-                  <span className="block">
-                    {frontmatter.license}{" "}
-                    <span className="text-muted-foreground">
-                      (in the frontmatter)
-                    </span>
-                  </span>
-                ) : null}
-                {repositoryLicense ? (
-                  <span className="block">
-                    {repositoryLicense}{" "}
-                    <span className="text-muted-foreground">
-                      (repository, per GitHub)
-                    </span>
-                  </span>
-                ) : null}
-              </Row>
-            ) : null}
-            {folder !== null ? (
-              <Row label="Folder">
-                {folder ? (
-                  <span className="font-mono text-xs break-all">{folder}</span>
-                ) : (
-                  "Repository root"
-                )}
-              </Row>
-            ) : null}
-            {copyRepoCount > 0 ? (
-              <Row label="Copies">
-                <a className={LINK} href="#also-in">
-                  {number(copyRepoCount)} other{" "}
-                  {plural(copyRepoCount, "repository", "repositories")}
-                </a>
-              </Row>
-            ) : null}
-            <Row label="Listed since">
-              <Day value={createdAt} />
-            </Row>
-            <Row label="Last synced">
-              <Day value={updatedAt} />
-            </Row>
-          </dl>
+          {rows}
         </div>
-
-        {checklist ? <Checklist checklist={checklist} /> : null}
-      </div>
+      )}
     </section>
   );
 }

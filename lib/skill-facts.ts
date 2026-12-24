@@ -644,3 +644,144 @@ export function skillChecklist(
     total: items.length,
   };
 }
+
+const ANSWER_MAX_WORDS = 60;
+const ANSWER_TOOLS_SHOWN = 3;
+const ANSWER_NOTE_WORDS = 12;
+
+const sentenceList = (items: string[]) =>
+  items.length > 1
+    ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`
+    : items.join("");
+
+const countInWords = (value: number, singular: string) =>
+  value === 1 ? `one ${singular}` : count(value, singular);
+
+// Scripts that write no spaces between words: a count of words means nothing.
+const UNSPACED_LETTER =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/gu;
+
+function answerContents({ body }: SkillFactsInput, facts: SkillFacts) {
+  if (!body) {
+    return "This directory stores no copy of its SKILL.md, so read the file on GitHub before you install.";
+  }
+  if (!facts.body) {
+    return "Its SKILL.md has frontmatter and no instructions below it.";
+  }
+  const { words, lines, codeBlocks, referencedFiles } = facts.body;
+  const unspaced = body.match(UNSPACED_LETTER)?.length ?? 0;
+  const size = unspaced > words ? count(lines, "line") : count(words, "word");
+  const scripts = referencedFiles.filter((path) =>
+    /(?:^|\/)scripts\//.test(path)
+  ).length;
+  const others = referencedFiles.length - scripts;
+  const files = [
+    ...(scripts > 0 ? [countInWords(scripts, "script")] : []),
+    ...(others > 0
+      ? [countInWords(others, scripts > 0 ? "other file" : "file")]
+      : []),
+  ];
+  return `Its SKILL.md ${sentenceList([
+    `is ${size} long`,
+    ...(codeBlocks > 0
+      ? [`has ${countInWords(codeBlocks, "code block")}`]
+      : []),
+    ...(files.length > 0 ? [`refers to ${sentenceList(files)}`] : []),
+  ])}.`;
+}
+
+function answerNeeds({ body }: SkillFacts) {
+  if (!body) {
+    return "";
+  }
+  const { allowedTools, compatibility, requirementFields } = body.frontmatter;
+  // `Bash(git add:*)` and `Bash(npm test)` are both the Bash tool.
+  const tools = [
+    ...new Set(allowedTools.map((tool) => tool.replace(/\(.*$/, ""))),
+  ].filter((tool) => /^[A-Za-z][\w:.*-]*$/.test(tool));
+  // The name of an MCP tool is an address; it is counted, not spelled out.
+  const named = tools.filter((tool) => !tool.startsWith("mcp__"));
+  if (tools.length > 0 && named.length === 0) {
+    return `It asks for ${countInWords(tools.length, "MCP tool")}.`;
+  }
+  if (tools.length > Math.min(named.length, ANSWER_TOOLS_SHOWN)) {
+    return `It asks for ${tools.length} tools, including ${sentenceList(named.slice(0, ANSWER_TOOLS_SHOWN))}.`;
+  }
+  if (tools.length > 0) {
+    return `It asks for the ${sentenceList(tools)} ${tools.length === 1 ? "tool" : "tools"}.`;
+  }
+  const note = compatibility ? sentencesOf(compatibility)[0] : undefined;
+  if (note && countWords(note) <= ANSWER_NOTE_WORDS) {
+    return `Its compatibility note says “${note.replace(/[.。]$/, "")}”.`;
+  }
+  return requirementFields.length > 0
+    ? "It lists its requirements in the frontmatter."
+    : "Its frontmatter declares no required tools or setup.";
+}
+
+function answerLicense({ repoLicense }: SkillFactsInput, facts: SkillFacts) {
+  const declared = facts.body?.frontmatter.license;
+  if (declared && !NO_LICENSE.test(declared)) {
+    // A sentence such as "Complete terms in LICENSE.txt" names no license, and
+    // the repository's own may not apply to the skill then.
+    const name = declared.replace(/\s+license$/i, "");
+    return /^[\w.+-]+$/.test(name) ? `The skill's license is ${name}.` : "";
+  }
+  return isRealLicense(repoLicense)
+    ? `The repository's license is ${repoLicense}.`
+    : "";
+}
+
+export type SkillAnswerInput = {
+  skill: SkillFactsInput;
+  facts: SkillFacts;
+  repo: string;
+  stars: number;
+  // Other repositories that carry a copy of this skill.
+  copyRepos: number;
+  // The repository this skill is a copy of, when it is one.
+  primaryRepo: string | null;
+  installCommand: string;
+};
+
+// The first paragraph of a skill's facts: what it is, who publishes it, what
+// it needs and how to install it, in 30 to 60 words. What is not known is left
+// out. The install command appears in it once, as given.
+export function skillAnswer({
+  skill,
+  facts,
+  repo,
+  stars,
+  copyRepos,
+  primaryRepo,
+  installCommand,
+}: SkillAnswerInput) {
+  const starred = stars > 0 ? ` (${count(stars, "star")})` : "";
+  const intro = `${skill.name} is an agent skill published on GitHub in ${repo}${starred}.`;
+  const contents = answerContents(skill, facts);
+  const license = answerLicense(skill, facts);
+  const needs = answerNeeds(facts);
+  let copies = "";
+  if (copyRepos > 0) {
+    copies =
+      copyRepos === 1
+        ? "One other repository carries a copy."
+        : `${count(copyRepos, "other repository", "other repositories")} carry a copy.`;
+  } else if (primaryRepo) {
+    copies = `The same skill is also published in ${primaryRepo}.`;
+  }
+  const install = `Install it with ${installCommand}.`;
+
+  const paragraph = (sentences: string[]) =>
+    sentences.filter(Boolean).join(" ");
+  // Too long: the license goes first, then what the skill needs. Both are
+  // among the facts below the paragraph.
+  const versions = [
+    paragraph([intro, contents, needs, license, copies, install]),
+    paragraph([intro, contents, needs, copies, install]),
+  ];
+  return (
+    versions.find((text) => countWords(text) <= ANSWER_MAX_WORDS) ??
+    paragraph([intro, contents, copies, install])
+  );
+}
