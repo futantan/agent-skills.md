@@ -1,3 +1,4 @@
+import { CopyTextButton } from "@/components/copy-button";
 import type { ReactNode } from "react";
 
 // The contents of a file, on paper; commands go in a CommandBlock. A block that scrolls sideways instead of widening the page.
@@ -5,17 +6,21 @@ export function CodeBlock({
   children,
   label,
   wrap = false,
+  copy = false,
 }: {
   children: string;
   label?: string;
   // For prose inside code, such as a long description: wrap, do not scroll.
   wrap?: boolean;
+  // For a file the reader takes away, such as a template. Needs a label.
+  copy?: boolean;
 }) {
   return (
     <figure className="not-prose my-6">
       {label ? (
-        <figcaption className="mb-2 font-mono text-xs text-muted-foreground">
-          {label}
+        <figcaption className="mb-2 flex items-center justify-between gap-3 font-mono text-xs text-muted-foreground">
+          <span className="min-w-0 wrap-anywhere">{label}</span>
+          {copy ? <CopyTextButton value={children} /> : null}
         </figcaption>
       ) : null}
       <pre

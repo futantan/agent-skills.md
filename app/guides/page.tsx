@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 const DESCRIPTION =
-  "Three plain guides to Agent Skills: what a SKILL.md is, how to install skills in Claude Code, Codex and Cursor, and how skills differ from MCP. Checked against each product's documentation.";
+  "Plain guides to Agent Skills: what they are, the SKILL.md format, how to install them, SKILL.md vs AGENTS.md, and skills vs MCP. Checked against each product's documentation.";
 
 export const metadata: Metadata = {
   ...pageMetadata({

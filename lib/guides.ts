@@ -1,5 +1,7 @@
 import { agentSkillsVsMcp } from "@/lib/guides-agent-skills-vs-mcp";
 import { installAgentSkills } from "@/lib/guides-install-agent-skills";
+import { skillMdFormat } from "@/lib/guides-skill-md-format";
+import { skillMdVsAgentsMd } from "@/lib/guides-skill-md-vs-agents-md";
 import type { Guide } from "@/lib/guides-types";
 import { whatAreAgentSkills } from "@/lib/guides-what-are-agent-skills";
 
@@ -13,7 +15,9 @@ export const GUIDES_PATH = "/guides";
 // In reading order.
 export const GUIDES: Guide[] = [
   whatAreAgentSkills,
+  skillMdFormat,
   installAgentSkills,
+  skillMdVsAgentsMd,
   agentSkillsVsMcp,
 ];
 
