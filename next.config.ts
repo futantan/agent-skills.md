@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
     // Seconds the browser keeps a page it has shown, so going back to it by a
     // link needs no request. The server caches most lists as long.
     staleTimes: { dynamic: 300 },
+    // The stylesheet travels inside the page: most readers open one page from
+    // a link, and on a phone they waited for a second request to see any text.
+    inlineCss: true,
   },
   async rewrites() {
     return {
