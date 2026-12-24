@@ -17,7 +17,12 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Loader2, Search, X } from "lucide-react";
 import { debounce, parseAsInteger, parseAsString, useQueryState } from "nuqs";
-import { useCallback, useEffect, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 type SkillsExplorerProps = {
   initialPage: SkillsPage;
@@ -45,6 +50,28 @@ const SEARCH_PRESETS: Array<{ label: string; query: string }> = [
   { label: "Next.js", query: "nextjs" },
 ];
 
+// For readers whose browser is in Chinese: many skills are described in
+// Chinese, and nothing else on the page says that they can be searched so.
+const CHINESE_SEARCH_PRESETS = [
+  "公众号",
+  "小红书",
+  "写作",
+  "论文",
+  "数据分析",
+  "飞书",
+].map((query) => ({ label: query, query }));
+
+const neverChanges = () => () => {};
+
+// False on the server, so the HTML is the same for every reader and crawler.
+function useReadsChinese() {
+  return useSyncExternalStore(
+    neverChanges,
+    () => /^zh\b/i.test(navigator.language),
+    () => false
+  );
+}
+
 export function SkillsExplorer({
   initialPage,
   initialQuery,
@@ -62,6 +89,9 @@ export function SkillsExplorer({
     ...parseAsInteger.withDefault(1),
     history: "replace",
   });
+
+  const readsChinese = useReadsChinese();
+  const presets = readsChinese ? CHINESE_SEARCH_PRESETS : SEARCH_PRESETS;
 
   const activeQuery = urlQuery.trim();
   const pageSize = DEFAULT_PAGE_SIZE;
@@ -121,7 +151,9 @@ export function SkillsExplorer({
                 aria-label="Search skills"
                 className="h-full text-base md:text-base"
                 onChange={(event) => handleSearchChange(event.target.value)}
-                placeholder="Search skills..."
+                placeholder={
+                  readsChinese ? "搜索技能，中文也可以" : "Search skills..."
+                }
                 value={urlQuery}
               />
               {(searchQuery.isFetching || urlQuery.trim()) && (
@@ -141,12 +173,15 @@ export function SkillsExplorer({
                 </InputGroupAddon>
               )}
             </InputGroup>
-            <div className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
+            <div
+              className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm"
+              lang={readsChinese ? "zh" : undefined}
+            >
               <p className="mr-2 text-ink-muted max-sm:w-full">
-                Popular searches
+                {readsChinese ? "试试搜" : "Popular searches"}
               </p>
               <div className="flex flex-wrap gap-1 max-sm:-ml-2">
-                {SEARCH_PRESETS.map((preset) => (
+                {presets.map((preset) => (
                   <PresetButton
                     key={preset.query}
                     isActive={activeQuery.toLowerCase() === preset.query}
@@ -157,7 +192,7 @@ export function SkillsExplorer({
                 ))}
                 {activeQuery && (
                   <PresetButton onClick={() => handleSearchChange("")}>
-                    Reset
+                    {readsChinese ? "清除" : "Reset"}
                   </PresetButton>
                 )}
               </div>
