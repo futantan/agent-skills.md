@@ -48,8 +48,22 @@ function normalize(text: string) {
     .trim()} `;
 }
 
-function hasAnyTerm(text: string, terms: string[]) {
-  const normalized = normalize(text);
+// Every rule is tried on every skill, so a skill is normalized once for all.
+const normalizedSkills = new WeakMap<
+  Matchable,
+  { name: string; text: string }
+>();
+
+function normalizeSkill(skill: Matchable) {
+  const known = normalizedSkills.get(skill) ?? {
+    name: normalize(skill.name),
+    text: normalize(`${skill.name} ${skill.description}`),
+  };
+  normalizedSkills.set(skill, known);
+  return known;
+}
+
+function hasAnyTerm(normalized: string, terms: string[]) {
   return terms.some((term) => normalized.includes(normalize(term)));
 }
 
@@ -67,12 +81,12 @@ export function matchesCollection(skill: Matchable, rule: CollectionRule) {
   if (rule.drop?.includes(skill.id) || rule.dropRepos?.includes(skill.repoId)) {
     return false;
   }
-  const text = `${skill.name} ${skill.description}`;
+  const { name, text } = normalizeSkill(skill);
   if (hasAnyTerm(text, rule.exclude ?? [])) {
     return false;
   }
   return (
-    hasAnyTerm(skill.name, rule.nameTerms) ||
+    hasAnyTerm(name, rule.nameTerms) ||
     hasAnyTerm(text, rule.terms) ||
     hasAnyLabel(skill.tags, rule.tags) ||
     hasAnyLabel([skill.category], rule.categories)

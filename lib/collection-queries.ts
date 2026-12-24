@@ -14,7 +14,8 @@ const MORE_REPOSITORIES_SHOWN = 6;
 
 // Every skill some collection matches, read once for all collection pages:
 // the rules run here over the indexable skills, then the matched ones get
-// their SKILL.md size and the number of repositories carrying a copy.
+// their SKILL.md size and the number of repositories carrying a copy. Running
+// the rules is slow, so the answer keeps the collections each skill is in.
 const fetchCollectionCandidates = unstable_cache(
   async () => {
     const indexable = await db
@@ -33,9 +34,14 @@ const fetchCollectionCandidates = unstable_cache(
       .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
       .where(eq(skillsTable.indexable, true));
 
-    const matched = indexable.filter((skill) =>
-      COLLECTIONS.some(({ rule }) => matchesCollection(skill, rule))
-    );
+    const matched = indexable
+      .map((skill) => ({
+        ...skill,
+        collections: COLLECTIONS.filter(({ rule }) =>
+          matchesCollection(skill, rule)
+        ).map(({ slug }) => slug),
+      }))
+      .filter(({ collections }) => collections.length > 0);
     const ids = matched.map(({ id }) => id);
     if (ids.length === 0) {
       return [];
@@ -83,8 +89,8 @@ export async function fetchCollection(slug: string) {
     return null;
   }
   const candidates = await fetchCollectionCandidates();
-  const matched = candidates.filter((skill) =>
-    matchesCollection(skill, collection.rule)
+  const matched = candidates.filter(({ collections }) =>
+    collections.includes(slug)
   );
   const skills = pickCollectionSkills(matched);
   return {
