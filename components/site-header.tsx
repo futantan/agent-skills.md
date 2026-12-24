@@ -1,8 +1,8 @@
+import { IntentLink } from "@/components/intent-link";
 import { SiteLogo } from "@/components/site-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Github } from "lucide-react";
-import Link from "next/link";
 
 export function SiteHeader() {
   return (
@@ -11,13 +11,13 @@ export function SiteHeader() {
         <SiteLogo />
 
         <nav className="flex items-center gap-2">
-          <Link
+          <IntentLink
             className={buttonVariants({ variant: "ghost", size: "sm" })}
             href="/skills"
           >
             Browse
-          </Link>
-          <Link
+          </IntentLink>
+          <IntentLink
             className={cn(
               buttonVariants({ variant: "ghost", size: "sm" }),
               "hidden sm:inline-flex"
@@ -25,8 +25,8 @@ export function SiteHeader() {
             href="/repos"
           >
             Repos
-          </Link>
-          <Link
+          </IntentLink>
+          <IntentLink
             className={cn(
               buttonVariants({ variant: "ghost", size: "sm" }),
               "hidden sm:inline-flex"
@@ -34,8 +34,8 @@ export function SiteHeader() {
             href="/agents"
           >
             API
-          </Link>
-          <Link
+          </IntentLink>
+          <IntentLink
             className={cn(
               buttonVariants({ variant: "default", size: "sm" }),
               "bg-brand text-white [a]:hover:bg-brand/90"
@@ -43,7 +43,7 @@ export function SiteHeader() {
             href="/submit"
           >
             Submit
-          </Link>
+          </IntentLink>
           <a
             aria-label="GitHub"
             className={buttonVariants({ variant: "ghost", size: "icon" })}

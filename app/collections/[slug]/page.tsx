@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CarbonAdInCard } from "@/components/carbon-ad";
 import { CodeBlockCommand } from "@/components/code-block-command";
@@ -176,12 +177,12 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
                     className={`${CELL} text-left font-normal md:max-w-md`}
                     scope="row"
                   >
-                    <a
+                    <IntentLink
                       className="font-semibold wrap-break-word text-foreground transition-colors hover:text-primary"
                       href={skillPath(skill.id)}
                     >
                       {skill.name}
-                    </a>
+                    </IntentLink>
                     {oneLine(skill.description) ? (
                       <span className="mt-1 block leading-6 text-muted-foreground">
                         {oneLine(skill.description)}
@@ -189,12 +190,12 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
                     ) : null}
                   </th>
                   <td className={`${CELL} max-md:mt-2`}>
-                    <a
+                    <IntentLink
                       className="font-mono text-xs break-all text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
                       href={repoPath(skill.repoId)}
                     >
                       {skill.repoId}
-                    </a>
+                    </IntentLink>
                   </td>
                   <td className={STAT_CELL}>
                     <span aria-hidden="true" className={MOBILE_LABEL}>
@@ -248,7 +249,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
             <ul className="mt-4 flex flex-wrap gap-2">
               {moreRepositories.map(({ repoId, count }) => (
                 <li key={repoId}>
-                  <a
+                  <IntentLink
                     className="inline-flex items-center gap-2 rounded-full border border-border/50 bg-card/50 px-3 py-1.5 font-mono text-xs break-all text-foreground transition hover:border-primary/50 hover:text-primary"
                     href={repoPath(repoId)}
                   >
@@ -256,7 +257,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
                     <span className="text-muted-foreground">
                       +{number(count)}
                     </span>
-                  </a>
+                  </IntentLink>
                 </li>
               ))}
             </ul>
@@ -295,7 +296,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {others.map((other) => (
               <li key={other.collection.slug}>
-                <a
+                <IntentLink
                   className="group flex h-full items-baseline justify-between gap-4 rounded-2xl border border-border/40 bg-card/50 px-4 py-3 transition hover:border-border hover:bg-card"
                   href={collectionPath(other.collection.slug)}
                 >
@@ -305,15 +306,15 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
                   <span className="shrink-0 font-mono text-xs text-muted-foreground">
                     {other.skills.length}
                   </span>
-                </a>
+                </IntentLink>
               </li>
             ))}
           </ul>
           <p className="mt-6 text-sm leading-6 text-muted-foreground">
             See{" "}
-            <a className={TEXT_LINK} href={COLLECTIONS_PATH}>
+            <IntentLink className={TEXT_LINK} href={COLLECTIONS_PATH}>
               all collections
-            </a>{" "}
+            </IntentLink>{" "}
             or{" "}
             <Link className={TEXT_LINK} href="/skills">
               browse every skill

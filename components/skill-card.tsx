@@ -1,14 +1,14 @@
+import { IntentLink } from "@/components/intent-link";
 import { skillPath } from "@/lib/skill-seo";
 import { Skill } from "@/lib/types";
 import { GitFork, Star } from "lucide-react";
-import Link from "next/link";
 
 export function SkillCard({ skill }: { skill: Skill }) {
   const repoStars = skill.repoStars ?? 0;
   const repoForks = skill.repoForks ?? 0;
 
   return (
-    <Link
+    <IntentLink
       className="group flex h-full flex-col rounded-xl border border-line bg-card p-5 transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       href={skillPath(skill.id)}
     >
@@ -59,6 +59,6 @@ export function SkillCard({ skill }: { skill: Skill }) {
           </span>
         ) : null}
       </span>
-    </Link>
+    </IntentLink>
   );
 }

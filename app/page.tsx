@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { JsonLd } from "@/components/json-ld";
 import { FaqSection } from "@/components/faq-section";
 import { LogoCarouselSection } from "@/components/logo-carousel-section";
@@ -126,7 +127,7 @@ export default async function Home({ searchParams }: HomeProps) {
               <ul>
                 {topRepos.map((repo) => (
                   <li key={repo.id} className="border-t border-line">
-                    <a
+                    <IntentLink
                       className="group flex items-center gap-3 py-2.5 focus-visible:outline-2 focus-visible:outline-brand"
                       href={repoPath(repo.id)}
                     >
@@ -146,7 +147,7 @@ export default async function Home({ searchParams }: HomeProps) {
                       <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
                         {repo.skillCount} skills
                       </span>
-                    </a>
+                    </IntentLink>
                   </li>
                 ))}
               </ul>

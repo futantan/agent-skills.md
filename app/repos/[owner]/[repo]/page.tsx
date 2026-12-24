@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CodeBlockCommand } from "@/components/code-block-command";
 import { JsonLd } from "@/components/json-ld";
@@ -122,7 +123,7 @@ export default async function RepoPage(props: RepoPageProps) {
 
               <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 {authorSlug ? (
-                  <a
+                  <IntentLink
                     className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 py-1 pr-3 pl-1 text-sm font-semibold text-foreground transition hover:border-primary hover:bg-primary/15"
                     href={authorPath(authorSlug)}
                   >
@@ -138,7 +139,7 @@ export default async function RepoPage(props: RepoPageProps) {
                     />
                     All skills by {authorSlug}
                     <span className="text-primary">→</span>
-                  </a>
+                  </IntentLink>
                 ) : null}
                 <span className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-background/60 px-2.5 py-1">
                   <Star className="h-3.5 w-3.5" />
@@ -195,13 +196,13 @@ export default async function RepoPage(props: RepoPageProps) {
             <p className="mt-6 text-sm text-muted-foreground">
               {unlisted.toLocaleString("en-US")} more skills from this
               repository are not shown here.{" "}
-              <a
+              <IntentLink
                 className="font-semibold text-foreground transition hover:text-primary"
                 href={repoSkillsPath(repo.id)}
               >
                 Show all {totalSkills.toLocaleString("en-US")} skills{" "}
                 <span className="text-primary">→</span>
-              </a>
+              </IntentLink>
             </p>
           ) : null}
         </section>

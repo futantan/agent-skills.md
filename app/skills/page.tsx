@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { JsonLd } from "@/components/json-ld";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
@@ -70,7 +71,7 @@ export default async function SkillsHubPage({ searchParams }: SkillsHubProps) {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {skills.items.map((skill) => (
             <li key={skill.id}>
-              <a
+              <IntentLink
                 className="group flex h-full flex-col rounded-xl border border-line bg-card p-5 transition-colors hover:border-brand"
                 href={skillPath(skill.id)}
               >
@@ -83,7 +84,7 @@ export default async function SkillsHubPage({ searchParams }: SkillsHubProps) {
                 <span className="mt-auto block pt-4 text-[13px] text-muted-foreground tabular-nums">
                   ★ {(skill.repoStars ?? 0).toLocaleString()}
                 </span>
-              </a>
+              </IntentLink>
             </li>
           ))}
         </ul>

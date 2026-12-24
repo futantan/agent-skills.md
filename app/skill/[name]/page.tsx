@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CarbonAdSlot } from "@/components/carbon-ad";
 import { CodeBlockCommand } from "@/components/code-block-command";
@@ -206,13 +207,13 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
                 />
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-                <a
+                <IntentLink
                   className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   href={skillPath(primary.id)}
                 >
                   Read the full SKILL.md
                   <span aria-hidden="true">→</span>
-                </a>
+                </IntentLink>
                 <a
                   className={TEXT_LINK}
                   href={summary.githubUrl}
@@ -224,9 +225,12 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
               </div>
               <p className={`${SECTION_INTRO} mt-5`}>
                 This installs the copy from{" "}
-                <a className={TEXT_LINK} href={repoPath(primary.repoId)}>
+                <IntentLink
+                  className={TEXT_LINK}
+                  href={repoPath(primary.repoId)}
+                >
                   {primary.repoId}
-                </a>
+                </IntentLink>
                 , the most starred repository that publishes {slug} with a full
                 page here. A skill is a SKILL.md file, so it works in Claude
                 Code and in other agents that load skills.
@@ -330,12 +334,12 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
                       "Its description could not be read."}
                   </th>
                   <td className={`${CELL} max-md:mt-2`}>
-                    <a
+                    <IntentLink
                       className="text-sm font-semibold break-all text-foreground underline-offset-4 transition-colors hover:text-brand hover:underline"
                       href={skillPath(version.skillId)}
                     >
                       {version.repoId}
-                    </a>
+                    </IntentLink>
                   </td>
                   <td className={STAT_CELL}>
                     <span aria-hidden="true" className={MOBILE_LABEL}>
@@ -409,7 +413,7 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
           <ul className="mt-5 grid border-b border-line sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
             {repositories.map((repository) => (
               <li key={repository.id} className="min-w-0 border-t border-line">
-                <a
+                <IntentLink
                   className="group flex items-baseline justify-between gap-4 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-brand"
                   href={repoPath(repository.id)}
                 >
@@ -419,7 +423,7 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
                   <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
                     {`★ ${number(repository.stars)}`}
                   </span>
-                </a>
+                </IntentLink>
               </li>
             ))}
           </ul>
@@ -433,7 +437,7 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((other) => (
                 <li key={other.slug} className="min-w-0">
-                  <a
+                  <IntentLink
                     className="group flex h-full items-baseline justify-between gap-4 rounded-xl border border-line bg-card px-4 py-3.5 transition-colors hover:border-brand"
                     href={skillNamePath(other.slug)}
                   >
@@ -443,7 +447,7 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
                     <span className="shrink-0 text-[13px] text-muted-foreground">
                       {repositoriesLabel(other.repositories)}
                     </span>
-                  </a>
+                  </IntentLink>
                 </li>
               ))}
             </ul>
@@ -484,9 +488,9 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
           </dl>
           <p className="mt-6 text-sm leading-6 text-muted-foreground">
             See{" "}
-            <a className={TEXT_LINK} href={SKILL_NAMES_PATH}>
+            <IntentLink className={TEXT_LINK} href={SKILL_NAMES_PATH}>
               every skill name
-            </a>{" "}
+            </IntentLink>{" "}
             that several repositories publish, or{" "}
             <Link className={TEXT_LINK} href="/skills">
               browse every skill

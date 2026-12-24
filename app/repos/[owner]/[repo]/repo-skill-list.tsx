@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { repoPath, skillPath, summarize } from "@/lib/skill-seo";
 
 const DESCRIPTION_PREVIEW_LENGTH = 140;
@@ -19,7 +20,7 @@ export function RepoSkillList({ skills }: RepoSkillListProps) {
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {skills.map((skill) => (
         <li key={skill.id}>
-          <a
+          <IntentLink
             className="group block h-full rounded-2xl border border-border/40 bg-card/50 p-4 transition hover:border-border hover:bg-card"
             href={skillPath(skill.id)}
           >
@@ -29,7 +30,7 @@ export function RepoSkillList({ skills }: RepoSkillListProps) {
             <span className="mt-1 block text-sm text-muted-foreground">
               {summarize(skill.description, DESCRIPTION_PREVIEW_LENGTH)}
             </span>
-          </a>
+          </IntentLink>
         </li>
       ))}
     </ul>

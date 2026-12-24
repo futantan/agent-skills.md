@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
 import { SiteFooter } from "@/components/site-footer";
@@ -76,7 +77,7 @@ export default async function CollectionsPage() {
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {collections.map(({ collection, skills }, index) => (
               <li key={collection.slug} className="min-w-0">
-                <a
+                <IntentLink
                   className="group flex h-full flex-col rounded-2xl border border-border/40 bg-card/50 p-5 transition hover:border-border hover:bg-card hover:shadow-lg hover:shadow-primary/5"
                   href={collectionPath(collection.slug)}
                 >
@@ -98,7 +99,7 @@ export default async function CollectionsPage() {
                         .join(" · ")}
                     </span>
                   </span>
-                </a>
+                </IntentLink>
               </li>
             ))}
           </ul>

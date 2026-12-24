@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
 import { PaginationNav } from "@/components/pagination-nav";
@@ -100,7 +101,7 @@ export default async function SkillNamesPage({
           <ol className="mt-10 border-b border-line" start={firstRank}>
             {names.map((entry, index) => (
               <li key={entry.slug}>
-                <a
+                <IntentLink
                   className="ledger-row md:grid-cols-[2.25rem_minmax(0,17rem)_minmax(0,1fr)_11rem]"
                   href={skillNamePath(entry.slug)}
                 >
@@ -124,7 +125,7 @@ export default async function SkillNamesPage({
                       />
                     </span>
                   </span>
-                </a>
+                </IntentLink>
               </li>
             ))}
           </ol>

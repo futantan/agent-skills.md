@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { repoPath } from "@/lib/skill-seo";
 
 type RepoCardProps = {
@@ -12,7 +13,7 @@ type RepoCardProps = {
 // A plain link, like the skills hub: the pages that use it list many repos.
 export function RepoCard({ repo }: RepoCardProps) {
   return (
-    <a
+    <IntentLink
       className="group flex h-full items-center gap-4 rounded-2xl border border-border/40 bg-card/50 p-4 transition hover:border-border hover:bg-card"
       href={repoPath(repo.id)}
     >
@@ -34,6 +35,6 @@ export function RepoCard({ repo }: RepoCardProps) {
           {repo.skillCount} skills · ★ {repo.stars.toLocaleString("en-US")}
         </span>
       </span>
-    </a>
+    </IntentLink>
   );
 }

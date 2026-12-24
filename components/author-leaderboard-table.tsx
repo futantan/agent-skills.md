@@ -1,4 +1,5 @@
 "use client";
+import { IntentLink } from "@/components/intent-link";
 
 // A client component so that the rows arrive as plain data. Rendered on the
 // server, a hundred rows reach the browser as separately streamed elements,
@@ -67,7 +68,7 @@ export function AuthorLeaderboardTable({ rows }: { rows: LeaderboardRow[] }) {
               )}
             </td>
             <th className={`${CELL} text-left font-normal`} scope="row">
-              <a
+              <IntentLink
                 className="group flex min-w-0 items-center gap-3 font-semibold text-foreground transition-colors hover:text-primary"
                 href={author.href}
               >
@@ -80,7 +81,7 @@ export function AuthorLeaderboardTable({ rows }: { rows: LeaderboardRow[] }) {
                   width={40}
                 />
                 <span className="min-w-0 truncate">{author.name}</span>
-              </a>
+              </IntentLink>
             </th>
             <td className={STAT_CELL}>
               <span aria-hidden="true" className={MOBILE_LABEL}>

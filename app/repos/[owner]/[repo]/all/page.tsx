@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
@@ -94,12 +95,12 @@ export default async function RepoSkillsPage(props: RepoSkillsPageProps) {
           <p className="mt-3 text-sm leading-6 text-muted-foreground sm:mt-4 sm:text-base sm:leading-7">
             {totalSkills.toLocaleString("en-US")} skills found in this
             repository.{" "}
-            <a
+            <IntentLink
               className="font-semibold text-foreground transition hover:text-primary"
               href={repoPath(repo.id)}
             >
               <span className="text-primary">←</span> Back to {repo.id}
-            </a>
+            </IntentLink>
           </p>
         </div>
 

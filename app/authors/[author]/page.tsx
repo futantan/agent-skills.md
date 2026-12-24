@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { AuthorCardSnippet, AuthorShare } from "@/components/author-share";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CarbonAdInCard } from "@/components/carbon-ad";
@@ -317,7 +318,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
           <ol className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {topSkills.map((skill, index) => (
               <li key={skill.id}>
-                <a
+                <IntentLink
                   className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card p-6 transition duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10"
                   href={skillPath(skill.id)}
                 >
@@ -355,7 +356,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
                       </li>
                     ) : null}
                   </ul>
-                </a>
+                </IntentLink>
               </li>
             ))}
           </ol>
@@ -382,12 +383,12 @@ export default async function AuthorPage(props: AuthorPageProps) {
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <h3 className="min-w-0 font-mono text-base font-semibold break-all text-foreground">
-                      <a
+                      <IntentLink
                         className="transition-colors hover:text-primary"
                         href={repoPath(repo.id)}
                       >
                         {repo.id}
-                      </a>
+                      </IntentLink>
                     </h3>
                     <span className="shrink-0 font-mono text-xs text-muted-foreground">
                       {number(repo.skillCount)}{" "}
@@ -419,20 +420,23 @@ export default async function AuthorPage(props: AuthorPageProps) {
                   <ul className="mt-4 flex flex-wrap gap-2">
                     {repo.skills.map((skill) => (
                       <li key={skill.id} className="max-w-full">
-                        <a
+                        <IntentLink
                           className="inline-block max-w-full truncate rounded-full border border-border/70 bg-background px-3 py-1 align-top text-sm font-medium text-foreground transition hover:border-primary/60 hover:text-primary"
                           href={skillPath(skill.id)}
                         >
                           {skill.name}
-                        </a>
+                        </IntentLink>
                       </li>
                     ))}
                   </ul>
                   {more > 0 ? (
                     <p className="mt-auto pt-4 text-sm text-muted-foreground">
-                      <a className={TEXT_LINK} href={repoPath(repo.id)}>
+                      <IntentLink
+                        className={TEXT_LINK}
+                        href={repoPath(repo.id)}
+                      >
                         {number(more)} more in this repository
-                      </a>{" "}
+                      </IntentLink>{" "}
                       <span className="text-primary">→</span>
                     </p>
                   ) : null}
@@ -444,7 +448,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
             <ul className="mt-4 flex flex-wrap gap-2">
               {moreRepositories.map((repo) => (
                 <li key={repo.id} className="max-w-full">
-                  <a
+                  <IntentLink
                     className="inline-flex max-w-full items-center gap-2 rounded-full border border-border/60 bg-card/60 px-3 py-1.5 font-mono text-xs break-all text-foreground transition hover:border-primary/50 hover:text-primary"
                     href={repoPath(repo.id)}
                   >
@@ -452,7 +456,7 @@ export default async function AuthorPage(props: AuthorPageProps) {
                     <span className="text-muted-foreground">
                       {number(repo.skillCount)}
                     </span>
-                  </a>
+                  </IntentLink>
                 </li>
               ))}
             </ul>
@@ -493,12 +497,12 @@ export default async function AuthorPage(props: AuthorPageProps) {
                         key={skill.id}
                         className="flex items-baseline justify-between gap-4 py-2.5"
                       >
-                        <a
+                        <IntentLink
                           className="min-w-0 truncate font-semibold text-foreground transition-colors hover:text-primary"
                           href={skillPath(skill.id)}
                         >
                           {skill.name}
-                        </a>
+                        </IntentLink>
                         <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                           {number(skill.count)}{" "}
                           {skill.count === 1 ? "copy" : "copies"}
@@ -515,12 +519,12 @@ export default async function AuthorPage(props: AuthorPageProps) {
                         key={repo.id}
                         className="flex items-baseline justify-between gap-4 py-2.5"
                       >
-                        <a
+                        <IntentLink
                           className="min-w-0 truncate font-mono text-sm text-foreground transition-colors hover:text-primary"
                           href={repoPath(repo.id)}
                         >
                           {repo.id}
-                        </a>
+                        </IntentLink>
                         <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                           ★ {number(repo.stars)}
                         </span>

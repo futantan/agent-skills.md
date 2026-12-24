@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { cardSerif } from "@/app/authors/serif";
 import { AuthorLeaderboardTable } from "@/components/author-leaderboard-table";
 import { PaginationNav } from "@/components/pagination-nav";
@@ -99,7 +100,7 @@ export default async function AuthorsPage({ searchParams }: AuthorsPageProps) {
           <ol className="mt-10 grid gap-4 md:grid-cols-3">
             {podium.map((author) => (
               <li key={author.slug}>
-                <a
+                <IntentLink
                   className="group flex h-full flex-col border-t-4 border-[#17201e] bg-[#f4eee1] p-6 text-[#17201e] transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#17201e]/10 sm:p-7"
                   href={authorPath(author.slug)}
                 >
@@ -149,7 +150,7 @@ export default async function AuthorsPage({ searchParams }: AuthorsPageProps) {
                       </span>
                     </span>
                   </span>
-                </a>
+                </IntentLink>
               </li>
             ))}
           </ol>

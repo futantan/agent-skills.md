@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { skillNamePath } from "@/lib/skill-names";
 import type { CSSProperties } from "react";
 
@@ -22,7 +23,7 @@ export function SkillSheet({
   delay,
 }: SkillSheetProps) {
   return (
-    <a
+    <IntentLink
       className={`skill-sheet absolute flex h-84 w-62 flex-col rounded-lg bg-card p-5 text-foreground shadow-[0_24px_48px_-16px_rgba(0,0,0,0.55)] outline-offset-4 focus-visible:outline-2 focus-visible:outline-brand-bright ${className}`}
       href={skillNamePath(sheet.slug)}
       style={
@@ -55,6 +56,6 @@ export function SkillSheet({
           ★ {sheet.stars.toLocaleString("en-US")}
         </span>
       </span>
-    </a>
+    </IntentLink>
   );
 }
