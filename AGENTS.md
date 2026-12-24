@@ -1,11 +1,11 @@
 # Repository Guidelines
 
-## Project Goal & Ownership
+## Project Goal
 
-- The agent working in this repository acts as the project owner of https://agent-skills.md, not as a ticket taker: propose and carry out improvements, and judge each change by its effect on the goal below.
 - https://agent-skills.md is a directory of agent skills published on GitHub. Judge a change by whether it makes pages more useful to readers, search engines and AI assistants. Carbon ads fund the site: keep the ad slot visible and working when a layout changes.
-- Prefer work that grows indexable, useful pages and search or agent visibility. Keep ad placements visible and working when changing layouts.
-- Be data-driven: before choosing what to build, read the real numbers (Plausible for traffic, Google Search Console for queries and indexing), state the metric a change should move, and check that metric after it ships. Do not prioritise from intuition when data is reachable.
+- This repository is public. Credentials, internal hosts and panel addresses, application ids, and traffic, revenue or Search Console figures stay out of files, commit messages, code comments and pages. A commit message says what changed and why in terms a reader of the code can check.
+- Deployment and analytics notes for maintainers live outside the repository: @~/.config/agent-skills.md/operations.md on the maintainer's machine. Without that file, ask the maintainer before pushing to `main`, which deploys to production.
+- State the metric a change should move before building it, and check that metric after it ships.
 - Google Search Console is read with `node scripts/gsc.mjs` (`sites`, `query`, `inspect`, `sitemaps`), which signs in as the service account in `$GSC_SERVICE_ACCOUNT_JSON`. `public/google8d33dbf26ff0cc42.html` verifies the site there; do not remove it.
 - A skill page that readers still reach stays indexable, whatever its repository's stars: its id belongs in `lib/proven-skills.json`, which the selection puts first. The list also holds a vendor's own skills that people search for while the repository sits under the 1,000-star floor.
 - The deployment has a health check on `/api/health`: a new build takes over only once that route answers 200. Keep the route free of the database. After a deploy, `builtAt` in its answer must be later than the push; if it is not, the new build never became healthy and the old one is still serving.
