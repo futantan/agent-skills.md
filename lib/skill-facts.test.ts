@@ -545,6 +545,17 @@ describe("skillAnswer", () => {
     );
   });
 
+  it("says that a skill was removed instead of how to install it", () => {
+    const text = answer(
+      { name: "pdf", body: markdown([], SCRIPTS) },
+      { installCommand: null }
+    );
+    expect(text).toMatch(
+      /^pdf is an agent skill published on GitHub in acme\/skills\. .* It has since been removed from that repository, so the command that installed it no longer works\.$/
+    );
+    expect(text).not.toContain("npx skills add");
+  });
+
   it("leaves out what is unknown: no body, license, star or copy", () => {
     expect(answer({ repoLicense: "NOASSERTION" })).toBe(
       "demo is an agent skill published on GitHub in acme/skills. This directory stores no copy of its SKILL.md, so read the file on GitHub before you install. Install it with npx skills add acme/skills --skill demo."

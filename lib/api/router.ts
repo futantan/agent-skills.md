@@ -308,6 +308,7 @@ const findSkill = os
         repoOwnerAvatarUrl: reposTable.ownerAvatarUrl,
         body: skillsTable.body,
         bodyPath: skillsTable.bodyPath,
+        goneAt: skillsTable.goneAt,
         indexable: skillsTable.indexable,
         primaryId: primarySkills.id,
         primaryRepoId: primarySkills.repoId,

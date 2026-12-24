@@ -14,6 +14,7 @@ This repository is public: figures, the baseline included, stay in the maintaine
 
 ## 2026-12-24, second batch
 
+- A skill removed from its repository says so on its page and in its Markdown version, with the stored copy and without the install command → fewer readers and assistants handed a command that fails; visits and copy events on those pages → 2027-01-20
 - Relative links inside a SKILL.md lead to the file on GitHub instead of an address that does not exist here; about a quarter of the indexable skill pages had such links → 404s in Search Console, share of crawl requests that get a 404 → 2027-01-20
 - Skill pages whose SKILL.md was removed upstream leave the indexable set, unless readers still open them, and living skills take their places; the selection skips rows marked `goneAt` → indexable pages whose file exists upstream, share of crawled pages that get indexed → 2027-01-20
 - `/skills/new` lists skills from new repositories after a review → pages indexed of type new, visitors looking for new skills → 2027-01-07, 2027-01-20

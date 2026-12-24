@@ -741,12 +741,14 @@ export type SkillAnswerInput = {
   copyRepos: number;
   // The repository this skill is a copy of, when it is one.
   primaryRepo: string | null;
-  installCommand: string;
+  // Null for a skill that was removed from its repository.
+  installCommand: string | null;
 };
 
 // The first paragraph of a skill's facts: what it is, who publishes it, what
 // it needs and how to install it, in 30 to 60 words. What is not known is left
-// out. The install command appears in it once, as given.
+// out. The install command appears in it once, as given; a skill removed from
+// its repository has none, and the paragraph says so instead.
 export function skillAnswer({
   skill,
   facts,
@@ -770,7 +772,9 @@ export function skillAnswer({
   } else if (primaryRepo) {
     copies = `The same skill is also published in ${primaryRepo}.`;
   }
-  const install = `Install it with ${installCommand}.`;
+  const install = installCommand
+    ? `Install it with ${installCommand}.`
+    : "It has since been removed from that repository, so the command that installed it no longer works.";
 
   const paragraph = (sentences: string[]) =>
     sentences.filter(Boolean).join(" ");

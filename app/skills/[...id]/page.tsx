@@ -182,6 +182,10 @@ export default async function SkillDetailPage({
   const repoLabel = repoLabelOf(skill);
   const repoStars = skill.repoStars ?? 0;
   const repoForks = skill.repoForks ?? 0;
+  // A skill removed from its repository keeps its page and the stored copy.
+  // Its install command would fail and its folder on GitHub is gone, so the
+  // page says so and links to the repository instead.
+  const removedOn = skill.goneAt;
   const installCommands = buildInstallCommands(repoLabel, skill.name);
   const answer = skillAnswer({
     skill: factsInput,
@@ -192,9 +196,29 @@ export default async function SkillDetailPage({
     // Not for a second copy inside the same repository.
     primaryRepo:
       skill.primaryRepoUrl !== skill.repoUrl ? skill.primaryRepoId : null,
-    installCommand: installCommands.npm,
+    installCommand: removedOn ? null : installCommands.npm,
   });
-  const githubUrl = skillGithubUrl(skill.repoId, skill.bodyPath);
+  const githubUrl = skillGithubUrl(
+    skill.repoId,
+    removedOn ? null : skill.bodyPath
+  );
+  const onThisPage = (
+    <nav
+      aria-label="On this page"
+      className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground/80"
+    >
+      <a className={FACT_LINK} href="#skill-facts-heading">
+        {checklist
+          ? `Skill facts and checklist, ${checklist.passed} of ${checklist.total}`
+          : "Skill facts"}
+      </a>
+      <a className={FACT_LINK} href="#skill-files">
+        {facts.body
+          ? `Read the SKILL.md, about ${facts.body.readingMinutes.toLocaleString("en-US")} min`
+          : "Skill files"}
+      </a>
+    </nav>
+  );
   const authorSlug = getAuthorSlug({
     name: skill.authorName,
     url: skill.authorUrl,
@@ -291,32 +315,49 @@ export default async function SkillDetailPage({
                 </div>
               </header>
 
-              <section className="mt-8">
-                <h2 className="mb-3 font-display text-lg font-semibold tracking-tight wrap-anywhere text-foreground">
-                  Install {skill.name}
-                </h2>
-                <CodeBlockCommand
-                  __bun__={installCommands.bun}
-                  __npm__={installCommands.npm}
-                  __pnpm__={installCommands.pnpm}
-                  __yarn__={installCommands.yarn}
-                />
-                <nav
-                  aria-label="On this page"
-                  className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground/80"
+              {removedOn ? (
+                <section
+                  aria-labelledby="skill-removed-heading"
+                  className="mt-8 border-l-2 border-brand pl-4"
                 >
-                  <a className={FACT_LINK} href="#skill-facts-heading">
-                    {checklist
-                      ? `Skill facts and checklist, ${checklist.passed} of ${checklist.total}`
-                      : "Skill facts"}
-                  </a>
-                  <a className={FACT_LINK} href="#skill-files">
-                    {facts.body
-                      ? `Read the SKILL.md, about ${facts.body.readingMinutes.toLocaleString("en-US")} min`
-                      : "Skill files"}
-                  </a>
-                </nav>
-              </section>
+                  <h2
+                    className="font-display text-lg font-semibold tracking-tight wrap-anywhere text-foreground"
+                    id="skill-removed-heading"
+                  >
+                    No longer in {repoLabel}
+                  </h2>
+                  <p className="mt-2 max-w-[68ch] text-[15px] leading-7 wrap-anywhere text-foreground/80">
+                    A check on{" "}
+                    <time dateTime={removedOn.toISOString().slice(0, 10)}>
+                      {removedOn.toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                        timeZone: "UTC",
+                      })}
+                    </time>{" "}
+                    found no SKILL.md for {skill.name} in the repository, so the
+                    command that installed it now fails.
+                    {skill.body
+                      ? " The copy below is the one stored here before it was removed."
+                      : null}
+                  </p>
+                  {onThisPage}
+                </section>
+              ) : (
+                <section className="mt-8">
+                  <h2 className="mb-3 font-display text-lg font-semibold tracking-tight wrap-anywhere text-foreground">
+                    Install {skill.name}
+                  </h2>
+                  <CodeBlockCommand
+                    __bun__={installCommands.bun}
+                    __npm__={installCommands.npm}
+                    __pnpm__={installCommands.pnpm}
+                    __yarn__={installCommands.yarn}
+                  />
+                  {onThisPage}
+                </section>
+              )}
             </div>
 
             <SkillFactsSection
@@ -328,7 +369,7 @@ export default async function SkillDetailPage({
               createdAt={skill.createdAt}
               description={skill.description}
               facts={facts}
-              installCommand={installCommands.npm}
+              installCommand={removedOn ? null : installCommands.npm}
               repoLicense={skill.repoLicense}
               skillName={skill.name}
               updatedAt={skill.updatedAt}
@@ -406,7 +447,7 @@ export default async function SkillDetailPage({
                     rel="noopener noreferrer"
                     target="_blank"
                   >
-                    View on GitHub
+                    {removedOn ? "Repository on GitHub" : "View on GitHub"}
                   </a>
                 </li>
                 <li>

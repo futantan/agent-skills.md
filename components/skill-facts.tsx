@@ -22,7 +22,8 @@ const TRIGGER_SHOWN_LENGTH = 300;
 type SkillFactsProps = {
   // The paragraph from skillAnswer, and the command inside it.
   answer: string;
-  installCommand: string;
+  // Null for a skill that was removed from its repository.
+  installCommand: string | null;
   skillName: string;
   description: string;
   facts: SkillFacts;
@@ -204,7 +205,9 @@ export function SkillFactsSection({
     ownTrigger !== null && ownTrigger.length > TRIGGER_SHOWN_LENGTH;
   const repositoryLicense = isRealLicense(repoLicense) ? repoLicense : null;
   const storedOn = body ? bodyFetchedAt : null;
-  const [beforeCommand, afterCommand] = answer.split(installCommand);
+  const [beforeCommand, afterCommand] = installCommand
+    ? answer.split(installCommand)
+    : [answer, ""];
 
   const rows = (
     <dl className="divide-y divide-line">
@@ -296,9 +299,11 @@ export function SkillFactsSection({
         </h2>
         <p className="mt-2 max-w-[72ch] text-[15px] leading-7 wrap-anywhere text-foreground/80">
           {beforeCommand}
-          <code className="rounded bg-foreground/6 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
-            {installCommand}
-          </code>
+          {installCommand ? (
+            <code className="rounded bg-foreground/6 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
+              {installCommand}
+            </code>
+          ) : null}
           {afterCommand}
         </p>
       </div>
