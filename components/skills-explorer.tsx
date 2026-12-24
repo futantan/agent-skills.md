@@ -20,7 +20,9 @@ import { debounce, parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import {
   useCallback,
   useEffect,
+  useRef,
   useSyncExternalStore,
+  type FormEvent,
   type ReactNode,
 } from "react";
 
@@ -62,6 +64,10 @@ const CHINESE_SEARCH_PRESETS = [
 ].map((query) => ({ label: query, query }));
 
 const neverChanges = () => () => {};
+
+// The results follow the box as it changes. The forms are for the time before
+// the scripts have loaded, when only the browser can answer.
+const keepPage = (event: FormEvent) => event.preventDefault();
 
 // False on the server, so the HTML is the same for every reader and crawler.
 function useReadsChinese() {
@@ -122,6 +128,16 @@ export function SkillsExplorer({
     [page, setPage, setUrlQuery]
   );
 
+  // What a reader typed before the scripts had loaded is in the box and
+  // nowhere else.
+  const searchBox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const typed = searchBox.current?.value;
+    if (typed !== undefined && typed !== urlQuery) {
+      handleSearchChange(typed);
+    }
+  }, [handleSearchChange, urlQuery]);
+
   useEffect(() => {
     if (!searchQuery.isPlaceholderData && totalPages > 0 && page > totalPages) {
       void setPage(totalPages);
@@ -143,36 +159,40 @@ export function SkillsExplorer({
         <div className="mx-auto container grid gap-12 px-4 pt-10 pb-10 sm:px-6 sm:pt-14 lg:h-105 lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_30rem]">
           <div className="min-w-0">
             {hero}
-            <InputGroup className="mt-7 h-14 w-full max-w-2xl rounded-xl border-transparent bg-white text-foreground has-[[data-slot=input-group-control]:focus-visible]:border-brand-bright has-[[data-slot=input-group-control]:focus-visible]:ring-brand-bright/60">
-              <InputGroupAddon className="pl-4">
-                <Search className="size-5 text-brand" />
-              </InputGroupAddon>
-              <InputGroupInput
-                aria-label="Search skills"
-                className="h-full text-base md:text-base"
-                onChange={(event) => handleSearchChange(event.target.value)}
-                placeholder={
-                  readsChinese ? "搜索技能，中文也可以" : "Search skills..."
-                }
-                value={urlQuery}
-              />
-              {(searchQuery.isFetching || urlQuery.trim()) && (
-                <InputGroupAddon align="inline-end" className="pr-3">
-                  {searchQuery.isFetching ? (
-                    <Loader2 className="size-5 animate-spin" />
-                  ) : (
-                    <InputGroupButton
-                      aria-label="Clear search"
-                      onClick={() => handleSearchChange("")}
-                      size="icon-sm"
-                      variant="ghost"
-                    >
-                      <X className="h-4 w-4" />
-                    </InputGroupButton>
-                  )}
+            <form action="/" onSubmit={keepPage} role="search">
+              <InputGroup className="mt-7 h-14 w-full max-w-2xl rounded-xl border-transparent bg-white text-foreground has-[[data-slot=input-group-control]:focus-visible]:border-brand-bright has-[[data-slot=input-group-control]:focus-visible]:ring-brand-bright/60">
+                <InputGroupAddon className="pl-4">
+                  <Search className="size-5 text-brand" />
                 </InputGroupAddon>
-              )}
-            </InputGroup>
+                <InputGroupInput
+                  aria-label="Search skills"
+                  className="h-full text-base md:text-base"
+                  name="q"
+                  onChange={(event) => handleSearchChange(event.target.value)}
+                  placeholder={
+                    readsChinese ? "搜索技能，中文也可以" : "Search skills..."
+                  }
+                  ref={searchBox}
+                  value={urlQuery}
+                />
+                {(searchQuery.isFetching || urlQuery.trim()) && (
+                  <InputGroupAddon align="inline-end" className="pr-3">
+                    {searchQuery.isFetching ? (
+                      <Loader2 className="size-5 animate-spin" />
+                    ) : (
+                      <InputGroupButton
+                        aria-label="Clear search"
+                        onClick={() => handleSearchChange("")}
+                        size="icon-sm"
+                        variant="ghost"
+                      >
+                        <X className="h-4 w-4" />
+                      </InputGroupButton>
+                    )}
+                  </InputGroupAddon>
+                )}
+              </InputGroup>
+            </form>
             <div
               className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm"
               lang={readsChinese ? "zh" : undefined}
@@ -180,22 +200,27 @@ export function SkillsExplorer({
               <p className="mr-2 text-ink-muted max-sm:w-full">
                 {readsChinese ? "试试搜" : "Popular searches"}
               </p>
-              <div className="flex flex-wrap gap-1 max-sm:-ml-2">
+              <form
+                action="/"
+                className="flex flex-wrap gap-1 max-sm:-ml-2"
+                onSubmit={keepPage}
+              >
                 {presets.map((preset) => (
                   <PresetButton
                     key={preset.query}
                     isActive={activeQuery.toLowerCase() === preset.query}
                     onClick={() => handleSearchChange(preset.query)}
+                    query={preset.query}
                   >
                     {preset.label}
                   </PresetButton>
                 ))}
                 {activeQuery && (
-                  <PresetButton onClick={() => handleSearchChange("")}>
+                  <PresetButton onClick={() => handleSearchChange("")} query="">
                     {readsChinese ? "清除" : "Reset"}
                   </PresetButton>
                 )}
-              </div>
+              </form>
             </div>
           </div>
           <div className="relative hidden lg:block">{art}</div>
@@ -275,10 +300,12 @@ export function SkillsExplorer({
 
 function PresetButton({
   isActive = false,
+  query,
   onClick,
   children,
 }: {
   isActive?: boolean;
+  query: string;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -291,8 +318,10 @@ function PresetButton({
           ? "bg-brand-bright text-ink"
           : "text-ink-foreground underline decoration-ink-muted/50 underline-offset-4 hover:bg-white/10"
       )}
+      name="q"
       onClick={onClick}
-      type="button"
+      type="submit"
+      value={query}
     >
       {children}
     </button>
