@@ -385,15 +385,19 @@ export function authorCardMarkdown(slug: string, name: string) {
 const CARD_WIDTH = 495;
 const CARD_HEIGHT = 195;
 const CARD_PADDING = 26;
-const CARD_FONT = "Verdana,Geneva,DejaVu Sans,sans-serif";
+// System typefaces only: nothing in the card may load from another address.
+const CARD_SERIF = "Georgia,Times New Roman,Times,serif";
+const CARD_SANS = "Helvetica Neue,Helvetica,Arial,sans-serif";
 const CARD_COLUMN_GAP = 26;
 
+// Paper, ink and one green: the card is set like a printed index card, on
+// the page, in the social image and in a README.
 export const CARD_COLORS = {
-  background: "#0b1a19",
-  border: "#1d3a37",
-  accent: "#46ecd5",
-  text: "#ffffff",
-  muted: "#8fb3ae",
+  background: "#f4eee1",
+  border: "#cfc6b3",
+  accent: "#0f5c55",
+  text: "#17201e",
+  muted: "#6a6f69",
 };
 
 // estimateTextWidth measures Verdana at 11px; bold runs about a ninth wider.
@@ -478,7 +482,7 @@ export function rankText(rank: AuthorRank | null) {
 export function buildAuthorCardSvg(input: AuthorCardInput) {
   const { slug, name } = input;
   const inner = CARD_WIDTH - CARD_PADDING * 2;
-  const title = fitText(name, inner, [28, 24, 20, 17]);
+  const title = fitText(name, inner, [36, 30, 25, 21]);
   const rank = rankText(input.rank);
   const address = fitText(
     `${siteConfig.site.url.replace(/^https:\/\//, "")}${authorPath(slug)}`,
@@ -496,17 +500,18 @@ export function buildAuthorCardSvg(input: AuthorCardInput) {
     ].join(". ")
   );
 
+  // Widths are measured as bold Verdana, which is wider than the serif the
+  // figures are set in, so a column never runs into the next.
   const stats = authorCardStats(input).map(({ label, value, unit }) => {
-    const heading = label.toUpperCase();
     const figure = cardNumber(value);
-    const figureWidth = Math.ceil(textWidth(figure, 22, { bold: true }));
+    const figureWidth = Math.ceil(textWidth(figure, 20, { bold: true }));
     const width = Math.ceil(
       Math.max(
-        textWidth(heading, 9, { spacing: 1.2 }),
-        figureWidth + (unit ? 5 + textWidth(unit, 10) : 0)
+        textWidth(label, 10),
+        figureWidth + (unit ? 5 + textWidth(unit, 11) : 0)
       )
     );
-    return { heading, figure, figureWidth, unit, width };
+    return { label, figure, figureWidth, unit, width };
   });
   // The gap between columns closes up when four wide numbers fill the row.
   const free = inner - stats.reduce((total, { width }) => total + width, 0);
@@ -515,12 +520,12 @@ export function buildAuthorCardSvg(input: AuthorCardInput) {
     Math.min(CARD_COLUMN_GAP, Math.floor(free / (stats.length - 1)))
   );
   let x = CARD_PADDING;
-  const columns = stats.map(({ heading, figure, figureWidth, unit, width }) => {
+  const columns = stats.map(({ label, figure, figureWidth, unit, width }) => {
     const column =
-      `<text x="${x}" y="116" font-size="9" letter-spacing="1.2" fill="${CARD_COLORS.muted}">${escapeXml(heading)}</text>` +
-      `<text x="${x}" y="143" font-size="22" font-weight="bold" fill="${CARD_COLORS.text}" textLength="${figureWidth}" lengthAdjust="spacingAndGlyphs">${escapeXml(figure)}</text>` +
+      `<text x="${x}" y="116" font-size="10" fill="${CARD_COLORS.muted}">${escapeXml(label)}</text>` +
+      `<text x="${x}" y="143" font-family="${CARD_SERIF}" font-size="26" fill="${CARD_COLORS.text}" textLength="${figureWidth}" lengthAdjust="spacing">${escapeXml(figure)}</text>` +
       (unit
-        ? `<text x="${x + figureWidth + 5}" y="143" font-size="10" fill="${CARD_COLORS.muted}">${escapeXml(unit)}</text>`
+        ? `<text x="${x + figureWidth + 5}" y="143" font-family="${CARD_SERIF}" font-size="13" font-style="italic" fill="${CARD_COLORS.muted}">${escapeXml(unit)}</text>`
         : "");
     x += width + gap;
     return column;
@@ -529,27 +534,19 @@ export function buildAuthorCardSvg(input: AuthorCardInput) {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" role="img" aria-label="${label}">` +
     `<title>${label}</title>` +
-    `<defs>` +
-    `<pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#fff" stroke-opacity=".05"/></pattern>` +
-    `<radialGradient id="l" cx="1" cy="0" r="1"><stop offset="0" stop-color="${CARD_COLORS.accent}" stop-opacity=".28"/><stop offset="1" stop-color="${CARD_COLORS.accent}" stop-opacity="0"/></radialGradient>` +
-    `<clipPath id="c"><rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" rx="14"/></clipPath>` +
-    `</defs>` +
-    `<g clip-path="url(#c)">` +
     `<rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${CARD_COLORS.background}"/>` +
-    `<rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="url(#g)"/>` +
-    `<rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="url(#l)"/>` +
-    `<rect width="4" height="${CARD_HEIGHT}" fill="${CARD_COLORS.accent}"/>` +
-    `</g>` +
-    `<rect x=".5" y=".5" width="${CARD_WIDTH - 1}" height="${CARD_HEIGHT - 1}" rx="13.5" fill="none" stroke="${CARD_COLORS.border}"/>` +
-    `<g font-family="${CARD_FONT}" text-rendering="geometricPrecision">` +
-    `<text x="${CARD_PADDING}" y="38" font-size="9" letter-spacing="1.8" fill="${CARD_COLORS.muted}">AGENT SKILLS AUTHOR</text>` +
+    `<rect x=".5" y=".5" width="${CARD_WIDTH - 1}" height="${CARD_HEIGHT - 1}" fill="none" stroke="${CARD_COLORS.border}"/>` +
+    `<rect width="${CARD_WIDTH}" height="4" fill="${CARD_COLORS.text}"/>` +
+    `<g font-family="${CARD_SANS}" text-rendering="geometricPrecision">` +
+    `<text x="${CARD_PADDING}" y="34" font-family="${CARD_SERIF}" font-size="13" font-style="italic" fill="${CARD_COLORS.accent}">Agent skills by</text>` +
     (rank
-      ? `<text x="${CARD_WIDTH - CARD_PADDING}" y="38" font-size="9" font-weight="bold" letter-spacing="1.2" text-anchor="end" fill="${CARD_COLORS.accent}">${escapeXml(rank.toUpperCase())}</text>`
+      ? `<text x="${CARD_WIDTH - CARD_PADDING}" y="34" font-family="${CARD_SERIF}" font-size="13" font-style="italic" text-anchor="end" fill="${CARD_COLORS.accent}">${escapeXml(rank.replace(/^#/, "No. "))}</text>`
       : "") +
-    `<text x="${CARD_PADDING}" y="${title.size > 20 ? 76 : 73}" font-size="${title.size}" font-weight="bold" fill="${CARD_COLORS.text}">${escapeXml(title.text)}</text>` +
+    `<text x="${CARD_PADDING}" y="${title.size > 25 ? 76 : 73}" font-size="${title.size}" fill="${CARD_COLORS.text}" font-family="${CARD_SERIF}">${escapeXml(title.text)}</text>` +
+    `<path d="M${CARD_PADDING} 94.5H${CARD_WIDTH - CARD_PADDING}" stroke="${CARD_COLORS.text}"/>` +
     columns.join("") +
-    `<path d="M${CARD_PADDING} 160H${CARD_WIDTH - CARD_PADDING}" stroke="#fff" stroke-opacity=".12"/>` +
-    `<text x="${CARD_PADDING}" y="178" font-size="10" fill="${CARD_COLORS.muted}">${escapeXml(address.text)}</text>` +
+    `<path d="M${CARD_PADDING} 160.5H${CARD_WIDTH - CARD_PADDING}" stroke="${CARD_COLORS.border}"/>` +
+    `<text x="${CARD_PADDING}" y="179" font-size="10" fill="${CARD_COLORS.muted}">${escapeXml(address.text)}</text>` +
     `</g></svg>`
   );
 }

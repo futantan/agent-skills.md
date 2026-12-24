@@ -516,7 +516,7 @@ describe("buildAuthorCardSvg", () => {
       ">481,296<",
       ">182<",
       ">repos<",
-      ">#2 OF 4,405 BY STARS<",
+      ">No. 2 of 4,405 by stars<",
       ">agent-skills.md/authors/anthropics<",
     ]) {
       expect(svg).toContain(text);
@@ -545,30 +545,30 @@ describe("buildAuthorCardSvg", () => {
   it("leaves out stars, copies and the rank when there are none", () => {
     const svg = card({ totals, copiedBy: 0, rank: null });
 
-    expect(svg).not.toContain("GITHUB STARS");
-    expect(svg).not.toContain("COPIED BY");
-    expect(svg).not.toContain(" OF ");
-    expect(svg).toContain(">SKILLS<");
+    expect(svg).not.toContain("GitHub stars");
+    expect(svg).not.toContain("Copied by");
+    expect(svg).not.toContain(" of 4,405");
+    expect(svg).toContain(">Skills<");
   });
 
   it("ranks by skills an author without stars", () => {
     expect(
       card({ totals, rank: { authors: 4405, byStars: null, bySkills: 116 } })
-    ).toContain(">#116 OF 4,405 BY SKILLS<");
+    ).toContain(">No. 116 of 4,405 by skills<");
   });
 
   it("shrinks a long name and cuts one that still does not fit", () => {
     const size = (svg: string) =>
       Number(
-        svg.match(/font-size="(\d+)" font-weight="bold" fill="#ffffff">/)?.[1]
+        svg.match(/font-size="(\d+)" fill="#17201e" font-family="Georgia/)?.[1]
       );
 
-    expect(size(card({}))).toBe(28);
+    expect(size(card({}))).toBe(36);
     expect(size(card({ name: "pluginagentmarketplace-team" }))).toBeLessThan(
-      28
+      36
     );
     const long = card({ name: "an author name that goes on ".repeat(4) });
-    expect(size(long)).toBe(17);
+    expect(size(long)).toBe(21);
     expect(long).toMatch(/>an author name that[^<]*…</);
   });
 

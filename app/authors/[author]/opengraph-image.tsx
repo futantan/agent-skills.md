@@ -3,7 +3,7 @@ import {
   authorPath,
   avatarAtSize,
   CARD_COLORS,
-  rankText,
+  headlineRank,
 } from "@/lib/author-showcase";
 import { fetchAuthorPage } from "@/lib/browse-queries";
 import { siteConfig } from "@/lib/site-config";
@@ -26,24 +26,35 @@ const CACHE_CONTROL =
 // sooner.
 const NO_AVATAR_CACHE_CONTROL = "public, max-age=300, s-maxage=300";
 
-const AVATAR_SIZE = 168;
+const AVATAR_SIZE = 132;
+const MARGIN = 64;
+
+const SERIF = "Instrument Serif";
+const SANS = "Figtree";
 
 const FONTS = [
-  { name: "Figtree", file: "Figtree-Bold.ttf", weight: 700 },
-  { name: "Figtree", file: "Figtree-Medium.ttf", weight: 500 },
-  { name: "Geist Mono", file: "GeistMono-Medium.ttf", weight: 500 },
+  { name: SERIF, file: "InstrumentSerif-Regular.ttf", weight: 400 },
+  {
+    name: SERIF,
+    file: "InstrumentSerif-Italic.ttf",
+    weight: 400,
+    style: "italic",
+  },
+  { name: SANS, file: "Figtree-Medium.ttf", weight: 500 },
+  { name: SANS, file: "Figtree-Bold.ttf", weight: 700 },
 ] as const;
 
-// The site's own typefaces. Without the files the card falls back to the
-// font next/og ships, which is better than no card.
+// The card is set like a printed index card: a serif for the name and the
+// figures, the site's sans for the small print. Without the files it falls
+// back to the font next/og ships, which is better than no card.
 async function loadFonts() {
   try {
     return await Promise.all(
-      FONTS.map(async ({ name, file, weight }) => ({
-        name,
-        weight,
-        style: "normal" as const,
-        data: await readFile(join(process.cwd(), "public", "fonts", file)),
+      FONTS.map(async (font) => ({
+        name: font.name,
+        weight: font.weight,
+        style: "style" in font ? font.style : ("normal" as const),
+        data: await readFile(join(process.cwd(), "public", "fonts", font.file)),
       }))
     );
   } catch {
@@ -74,22 +85,19 @@ async function loadAvatar(avatarUrl: string) {
   }
 }
 
-function nameSize(name: string) {
+// The name is the largest thing on the card; a long handle steps down so it
+// still fits beside the rank.
+function nameSize(name: string, hasRank: boolean) {
   const length = Array.from(name).length;
-  if (length <= 10) {
-    return 104;
-  }
-  if (length <= 16) {
-    return 84;
-  }
-  return length <= 24 ? 64 : 50;
+  // Width left for the name in pixels, and the widest a character of the
+  // serif runs as a share of its size (capitals and hyphens included).
+  const available = hasRank ? 550 : 880;
+  const fitted = Math.floor(available / (length * 0.4));
+  return Math.max(40, Math.min(148, fitted));
 }
 
-const MONO = {
-  fontFamily: "Geist Mono",
-  fontWeight: 500,
-  textTransform: "uppercase",
-} as const;
+const RULE = `2px solid ${CARD_COLORS.text}`;
+const HAIRLINE = `1px solid ${CARD_COLORS.border}`;
 
 export default async function AuthorImage({
   params,
@@ -111,7 +119,7 @@ export default async function AuthorImage({
     totals: author.totals,
     copiedBy: author.copies.repositoryCount,
   });
-  const rank = rankText(author.rank);
+  const rank = headlineRank(author.rank);
   const address = `${siteConfig.site.url.replace(/^https:\/\//, "")}${authorPath(author.slug)}`;
 
   return new ImageResponse(
@@ -121,216 +129,198 @@ export default async function AuthorImage({
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        position: "relative",
-        padding: "54px 68px 50px 76px",
+        padding: `44px ${MARGIN}px 46px`,
         backgroundColor: CARD_COLORS.background,
         color: CARD_COLORS.text,
-        fontFamily: "Figtree",
+        fontFamily: SANS,
         fontWeight: 500,
       }}
     >
       <div
         style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          // A percentage would measure the padded box, not the card.
-          ...size,
-          backgroundImage:
-            "linear-gradient(to right, rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.055) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          borderTop: `6px solid ${CARD_COLORS.text}`,
+          borderBottom: HAIRLINE,
+          padding: "16px 0 14px",
+          fontSize: 22,
         }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          top: -420,
-          right: -320,
-          width: 1000,
-          height: 1000,
-          backgroundImage:
-            "radial-gradient(circle, rgba(70,236,213,0.34), rgba(70,236,213,0) 68%)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: 12,
-          height: size.height,
-          backgroundColor: CARD_COLORS.accent,
-        }}
-      />
+      >
+        <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.4 }}>
+          {siteConfig.site.name}
+        </div>
+        <div style={{ color: CARD_COLORS.muted }}>{address}</div>
+      </div>
 
       <div
         style={{
           display: "flex",
-          justifyContent: "space-between",
+          flex: 1,
           alignItems: "center",
-          fontSize: 20,
-          letterSpacing: 4,
+          justifyContent: "space-between",
+          gap: 40,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          <div
-            style={{
-              fontSize: 30,
-              fontWeight: 700,
-              letterSpacing: -0.5,
-            }}
-          >
-            {siteConfig.site.name}
-          </div>
-          <div
-            style={{
-              width: 2,
-              height: 26,
-              backgroundColor: "rgba(255,255,255,0.22)",
-            }}
-          />
-          <div style={{ ...MONO, color: CARD_COLORS.muted }}>
-            Agent skills author
-          </div>
-        </div>
-        {rank ? (
-          <div
-            style={{
-              ...MONO,
-              display: "flex",
-              color: CARD_COLORS.background,
-              backgroundColor: CARD_COLORS.accent,
-              borderRadius: 999,
-              padding: "10px 24px",
-              letterSpacing: 3,
-            }}
-          >
-            {rank}
-          </div>
-        ) : null}
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
-        {avatar ? (
-          <img
-            alt=""
-            height={AVATAR_SIZE}
-            src={avatar}
-            style={{
-              borderRadius: 40,
-              border: "4px solid rgba(255,255,255,0.16)",
-            }}
-            width={AVATAR_SIZE}
-          />
-        ) : (
-          <div
-            style={{
-              width: AVATAR_SIZE,
-              height: AVATAR_SIZE,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 40,
-              border: "4px solid rgba(255,255,255,0.16)",
-              backgroundColor: "rgba(255,255,255,0.08)",
-              fontSize: 68,
-              fontWeight: 700,
-            }}
-          >
-            {author.name.slice(0, 2).toUpperCase()}
-          </div>
-        )}
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
+            alignItems: "center",
+            gap: 34,
             flex: 1,
             minWidth: 0,
           }}
         >
+          {avatar ? (
+            <img
+              alt=""
+              height={AVATAR_SIZE}
+              src={avatar}
+              style={{
+                borderRadius: AVATAR_SIZE,
+                border: RULE,
+              }}
+              width={AVATAR_SIZE}
+            />
+          ) : (
+            <div
+              style={{
+                width: AVATAR_SIZE,
+                height: AVATAR_SIZE,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: AVATAR_SIZE,
+                border: RULE,
+                fontFamily: SERIF,
+                fontWeight: 400,
+                fontSize: 64,
+              }}
+            >
+              {author.name.slice(0, 2).toUpperCase()}
+            </div>
+          )}
           <div
             style={{
-              display: "block",
-              fontSize: nameSize(author.name),
-              fontWeight: 700,
-              letterSpacing: -2,
-              lineHeight: 1.08,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              display: "flex",
+              flexDirection: "column",
+              flex: 1,
+              minWidth: 0,
             }}
           >
-            {author.name}
-          </div>
-          <div
-            style={{
-              ...MONO,
-              textTransform: "none",
-              marginTop: 14,
-              fontSize: 26,
-              color: CARD_COLORS.muted,
-            }}
-          >
-            {address}
+            <div
+              style={{
+                fontFamily: SERIF,
+                fontStyle: "italic",
+                fontWeight: 400,
+                fontSize: 30,
+                color: CARD_COLORS.accent,
+              }}
+            >
+              Agent skills by
+            </div>
+            <div
+              style={{
+                display: "block",
+                fontFamily: SERIF,
+                fontWeight: 400,
+                fontSize: nameSize(author.name, rank !== null),
+                letterSpacing: -2,
+                lineHeight: 1.02,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {author.name}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          borderTop: "2px solid rgba(255,255,255,0.14)",
-          paddingTop: 30,
-        }}
-      >
-        <div style={{ display: "flex", gap: 64 }}>
-          {stats.map(({ label, value, unit }) => (
+        {rank ? (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-end",
+            }}
+          >
             <div
-              key={label}
-              style={{ display: "flex", flexDirection: "column" }}
+              style={{
+                display: "flex",
+                alignItems: "baseline",
+                fontFamily: SERIF,
+                fontWeight: 400,
+                color: CARD_COLORS.accent,
+                lineHeight: 1,
+              }}
             >
               <div
-                style={{
-                  ...MONO,
-                  fontSize: 19,
-                  letterSpacing: 3,
-                  color: CARD_COLORS.muted,
-                }}
+                style={{ fontStyle: "italic", fontSize: 54, marginRight: 10 }}
               >
-                {label}
+                No.
               </div>
               <div
                 style={{
-                  display: "flex",
-                  alignItems: "baseline",
-                  gap: 10,
-                  marginTop: 6,
-                  fontSize: 78,
-                  fontWeight: 700,
-                  letterSpacing: -2,
-                  lineHeight: 1.05,
+                  fontSize: rank.place < 1000 ? 150 : 108,
+                  letterSpacing: -3,
                 }}
               >
-                {value.toLocaleString("en-US")}
-                {unit ? (
-                  <div
-                    style={{
-                      fontSize: 26,
-                      fontWeight: 500,
-                      letterSpacing: 0,
-                      color: CARD_COLORS.muted,
-                    }}
-                  >
-                    {unit}
-                  </div>
-                ) : null}
+                {rank.place.toLocaleString("en-US")}
               </div>
             </div>
-          ))}
-        </div>
+            <div
+              style={{ marginTop: 8, fontSize: 21, color: CARD_COLORS.muted }}
+            >
+              {`of ${rank.authors.toLocaleString("en-US")} authors, by ${rank.by === "stars" ? "GitHub stars" : "skills"}`}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div style={{ display: "flex", borderTop: RULE, paddingTop: 22 }}>
+        {stats.map(({ label, value, unit }, index) => (
+          <div
+            key={label}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              borderLeft: index > 0 ? HAIRLINE : "none",
+              paddingLeft: index > 0 ? 34 : 0,
+              paddingRight: 46,
+            }}
+          >
+            <div style={{ fontSize: 21, color: CARD_COLORS.muted }}>
+              {label}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "baseline",
+                gap: 10,
+                fontFamily: SERIF,
+                fontWeight: 400,
+                fontSize: 88,
+                letterSpacing: -1.5,
+                lineHeight: 1.05,
+              }}
+            >
+              {value.toLocaleString("en-US")}
+              {unit ? (
+                <div
+                  style={{
+                    fontStyle: "italic",
+                    fontSize: 32,
+                    letterSpacing: 0,
+                    color: CARD_COLORS.muted,
+                  }}
+                >
+                  {unit}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ))}
       </div>
     </div>,
     {

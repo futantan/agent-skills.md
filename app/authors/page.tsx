@@ -1,3 +1,4 @@
+import { cardSerif } from "@/app/authors/serif";
 import { AuthorLeaderboardTable } from "@/components/author-leaderboard-table";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
@@ -22,9 +23,6 @@ const PODIUM = 3;
 const number = (value: number) => value.toLocaleString("en-US");
 
 const avatar = (url: string, size: number) => avatarAtSize(url, size) ?? url;
-
-const PLATE_LABEL =
-  "font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-[#8fb3ae]";
 
 type AuthorsPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -76,7 +74,7 @@ export default async function AuthorsPage({ searchParams }: AuthorsPageProps) {
         </div>
 
         <div className="max-w-3xl">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">
+          <p className="text-sm font-semibold text-muted-foreground">
             Agent Skills Authors
           </p>
           <h1 className="mt-4 text-4xl font-bold tracking-tighter text-balance text-foreground sm:text-6xl">
@@ -102,45 +100,51 @@ export default async function AuthorsPage({ searchParams }: AuthorsPageProps) {
             {podium.map((author) => (
               <li key={author.slug}>
                 <a
-                  className="group relative isolate flex h-full flex-col overflow-hidden rounded-3xl bg-[#0b1a19] p-6 text-white shadow-xl shadow-primary/20 transition duration-200 hover:-translate-y-0.5 sm:p-7"
+                  className="group flex h-full flex-col border-t-4 border-[#17201e] bg-[#f4eee1] p-6 text-[#17201e] transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#17201e]/10 sm:p-7"
                   href={authorPath(author.slug)}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 -z-10"
-                  >
-                    <span className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.055)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.055)_1px,transparent_1px)] bg-size-[40px_40px]" />
-                    <span className="absolute -top-40 -right-32 size-96 rounded-full bg-[radial-gradient(circle,rgba(70,236,213,0.32),transparent_68%)]" />
-                    <span className="absolute inset-y-0 left-0 w-1.5 bg-chart-1" />
-                  </span>
                   <span className="flex items-start justify-between gap-4">
                     <img
                       alt=""
-                      className="size-16 rounded-2xl bg-white/10 object-cover ring-4 ring-white/15"
+                      className="size-16 rounded-full border-2 border-[#17201e] bg-white object-cover"
                       height={64}
                       src={avatar(author.avatarUrl, 128)}
                       width={64}
                     />
                     {author.starRank ? (
-                      <span className="font-mono text-6xl leading-none font-medium tracking-tighter text-chart-1">
-                        <span className="text-[0.55em] text-chart-1/70">#</span>
-                        {number(author.starRank)}
+                      <span
+                        className={`${cardSerif.className} flex items-baseline leading-none text-[#0f5c55]`}
+                      >
+                        <span className="mr-1.5 text-2xl italic">No.</span>
+                        <span className="text-7xl tracking-tight">
+                          {number(author.starRank)}
+                        </span>
                       </span>
                     ) : null}
                   </span>
-                  <span className="mt-6 block text-3xl leading-tight font-bold tracking-tighter wrap-anywhere transition-colors group-hover:text-chart-1">
+                  <span
+                    className={`${cardSerif.className} mt-5 block text-5xl leading-none tracking-tight wrap-anywhere decoration-[#0f5c55] decoration-2 underline-offset-8 group-hover:underline`}
+                  >
                     {author.name}
                   </span>
-                  <span className="mt-auto grid grid-cols-2 gap-4 pt-6">
-                    <span>
-                      <span className={`${PLATE_LABEL} block`}>Stars</span>
-                      <span className="mt-1 block text-2xl font-bold tracking-tight tabular-nums">
+                  <span className="mt-auto grid grid-cols-2 gap-4 pt-7">
+                    <span className="border-t border-[#cfc6b3] pt-3">
+                      <span className="block text-sm text-[#6a6f69]">
+                        GitHub stars
+                      </span>
+                      <span
+                        className={`${cardSerif.className} mt-0.5 block text-4xl leading-none`}
+                      >
                         {number(author.stars)}
                       </span>
                     </span>
-                    <span>
-                      <span className={`${PLATE_LABEL} block`}>Skills</span>
-                      <span className="mt-1 block text-2xl font-bold tracking-tight tabular-nums">
+                    <span className="border-t border-[#cfc6b3] pt-3">
+                      <span className="block text-sm text-[#6a6f69]">
+                        Skills
+                      </span>
+                      <span
+                        className={`${cardSerif.className} mt-0.5 block text-4xl leading-none`}
+                      >
                         {number(author.skillCount)}
                       </span>
                     </span>

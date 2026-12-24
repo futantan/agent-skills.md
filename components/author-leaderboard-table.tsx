@@ -23,7 +23,7 @@ const number = (value: number) => value.toLocaleString("en-US");
 const CELL = "block md:table-cell md:px-4 md:py-3 md:align-middle";
 const STAT_CELL = `${CELL} max-md:mt-2 max-md:mr-4 max-md:inline-block max-md:text-xs md:text-right md:whitespace-nowrap md:tabular-nums`;
 const HEAD_CELL =
-  "px-4 py-3 text-left font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground";
+  "px-4 py-3 text-left text-xs font-semibold text-muted-foreground";
 const MOBILE_LABEL = "text-muted-foreground md:hidden";
 
 export function AuthorLeaderboardTable({ rows }: { rows: LeaderboardRow[] }) {

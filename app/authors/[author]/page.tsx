@@ -24,6 +24,7 @@ import {
   AUTHOR_REPOSITORIES_WITH_SKILLS,
   fetchAuthorPage,
 } from "@/lib/browse-queries";
+import { cardSerif } from "@/app/authors/serif";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
 import {
@@ -49,18 +50,13 @@ const number = (value: number) => value.toLocaleString("en-US");
 
 const DESCRIPTION_PREVIEW_LENGTH = 180;
 
-const EYEBROW =
-  "font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-muted-foreground";
+const EYEBROW = "text-sm font-semibold text-muted-foreground";
 const SECTION_HEADING =
   "text-2xl font-semibold tracking-tight text-foreground sm:text-3xl";
 const SECTION_INTRO = "mt-2 max-w-3xl text-sm leading-6 text-muted-foreground";
 const TEXT_LINK =
   "font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary";
 const FACT = "inline-flex items-center gap-1";
-
-// The dark plate the page, the social card and the README card share.
-const PLATE_LABEL =
-  "font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-[#8fb3ae]";
 
 // A long handle steps down in size instead of breaking in the middle.
 function nameSize(name: string) {
@@ -158,53 +154,48 @@ export default async function AuthorPage(props: AuthorPageProps) {
           })}
         />
 
-        <section className="relative isolate overflow-hidden rounded-3xl bg-[#0b1a19] text-white shadow-2xl shadow-primary/25">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10"
-          >
-            <div className="hero-grid absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.055)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.055)_1px,transparent_1px)] bg-size-[48px_48px] mask-[linear-gradient(to_bottom,black,transparent_120%)]" />
-            <div className="absolute -top-72 -right-56 size-[46rem] rounded-full bg-[radial-gradient(circle,rgba(70,236,213,0.34),transparent_68%)]" />
-            <div className="absolute -bottom-80 -left-40 size-[36rem] rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.14),transparent_68%)]" />
-            <div className="absolute inset-y-0 left-0 w-1.5 bg-chart-1" />
-          </div>
-
-          <div className="px-6 pt-7 pb-8 sm:px-10 sm:pt-8 sm:pb-10 lg:px-14 lg:pt-9 lg:pb-11">
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-              <p className={PLATE_LABEL}>Agent skills author</p>
+        <section className="border-t-[6px] border-[#17201e] bg-[#f4eee1] text-[#17201e]">
+          <div className="px-6 pb-8 sm:px-10 sm:pb-10 lg:px-14 lg:pb-12">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-[#cfc6b3] py-3.5 text-sm">
+              <p className="font-semibold">Author profile</p>
               {author.url ? (
                 <a
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1.5 pr-3.5 pl-2 text-sm font-semibold text-white transition hover:border-chart-1/60 hover:bg-white/10"
+                  className="inline-flex items-center gap-1.5 text-[#6a6f69] underline decoration-[#cfc6b3] underline-offset-4 transition hover:text-[#0f5c55] hover:decoration-[#0f5c55]"
                   href={author.url}
                   rel="noopener noreferrer"
                   target="_blank"
                 >
-                  <span className="flex size-6 items-center justify-center rounded-full bg-white">
-                    <Github className="size-3.5 text-[#0b1a19]" />
-                  </span>
+                  <Github className="size-3.5" />
                   {author.url.replace(/^https:\/\//, "")}
-                  <ArrowUpRight className="size-3.5 text-chart-1" />
+                  <ArrowUpRight className="size-3.5" />
                 </a>
               ) : null}
             </div>
 
-            <div className="mt-8 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div className="mt-9 grid gap-x-12 gap-y-8 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
               <div className="min-w-0">
-                <div className="animate-fade-in-up flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
                   <img
                     alt={`${name} avatar`}
-                    className="size-20 shrink-0 rounded-[1.6rem] bg-white/10 object-cover ring-4 ring-white/15 sm:size-28 sm:rounded-[2rem] lg:size-32"
+                    className="size-20 shrink-0 rounded-full border-2 border-[#17201e] bg-white object-cover sm:size-28 lg:size-32"
                     height={128}
                     src={avatarUrl}
                     width={128}
                   />
-                  <h1
-                    className={`min-w-0 font-bold leading-[0.95] tracking-tighter wrap-anywhere ${nameSize(name)}`}
-                  >
-                    {name}
-                  </h1>
+                  <div className="min-w-0">
+                    <p
+                      className={`${cardSerif.className} text-xl text-[#0f5c55] italic sm:text-2xl`}
+                    >
+                      Agent skills by
+                    </p>
+                    <h1
+                      className={`${cardSerif.className} min-w-0 leading-[0.98] font-normal tracking-tight wrap-anywhere ${nameSize(name)}`}
+                    >
+                      {name}
+                    </h1>
+                  </div>
                 </div>
-                <p className="animate-fade-in-up mt-6 max-w-2xl text-base leading-7 text-white/75 [animation-delay:120ms] sm:text-lg">
+                <p className="mt-6 max-w-2xl text-base leading-7 text-[#17201e]/75 sm:text-lg">
                   {agentSkillsLabel(totals.skills)} in{" "}
                   {repositoriesLabel(totals.repositories)} on GitHub.
                   {fullPages(totals)}
@@ -213,24 +204,30 @@ export default async function AuthorPage(props: AuthorPageProps) {
 
               {headline ? (
                 <Link
-                  className="group animate-fade-in-up flex items-end gap-4 [animation-delay:200ms] lg:flex-col lg:items-end lg:gap-1 lg:text-right"
+                  className="group flex items-end gap-4 lg:flex-col lg:items-end lg:gap-1 lg:text-right"
                   href="/authors"
                 >
-                  <span className="font-mono text-6xl leading-none font-medium tracking-tighter text-chart-1 sm:text-7xl lg:text-8xl">
-                    <span className="text-[0.55em] text-chart-1/70">#</span>
-                    {number(headline.place)}
+                  <span
+                    className={`${cardSerif.className} flex items-baseline leading-none text-[#0f5c55]`}
+                  >
+                    <span className="mr-2 text-3xl italic sm:text-4xl">
+                      No.
+                    </span>
+                    <span className="text-7xl tracking-tight sm:text-8xl lg:text-9xl">
+                      {number(headline.place)}
+                    </span>
                   </span>
-                  <span className={`${PLATE_LABEL} leading-5 lg:mt-3`}>
-                    of {number(headline.authors)} authors
-                    <br />
-                    by {headline.by === "stars" ? "GitHub stars" : "skills"}
-                    <span className="text-chart-1 transition group-hover:translate-x-0.5">
-                      {" "}
-                      →
+                  <span className="text-sm leading-5 text-[#6a6f69] lg:mt-2">
+                    of {number(headline.authors)} authors,{" "}
+                    <span className="whitespace-nowrap">
+                      by {headline.by === "stars" ? "GitHub stars" : "skills"}{" "}
+                      <span className="inline-block text-[#0f5c55] transition group-hover:translate-x-0.5">
+                        →
+                      </span>
                     </span>
                     {headline.by === "stars" && rank ? (
-                      <span className="block text-white/45">
-                        #{number(rank.bySkills)} by skills
+                      <span className="block text-[#6a6f69]/75">
+                        No. {number(rank.bySkills)} by skills
                       </span>
                     ) : null}
                   </span>
@@ -238,18 +235,19 @@ export default async function AuthorPage(props: AuthorPageProps) {
               ) : null}
             </div>
 
-            <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-7 border-t border-white/12 pt-7 sm:mt-9 sm:pt-8 lg:flex lg:gap-x-0">
-              {stats.map(({ label, value, unit }, index) => (
+            <dl className="mt-9 grid grid-cols-2 gap-x-6 gap-y-7 border-t-2 border-[#17201e] pt-6 sm:mt-10 lg:flex lg:gap-x-0">
+              {stats.map(({ label, value, unit }) => (
                 <div
                   key={label}
-                  className="animate-fade-in-up min-w-0 lg:flex-1 lg:border-l lg:border-white/12 lg:pl-8 lg:first:border-l-0 lg:first:pl-0"
-                  style={{ animationDelay: `${260 + index * 70}ms` }}
+                  className="min-w-0 lg:flex-1 lg:border-l lg:border-[#cfc6b3] lg:pl-8 lg:first:border-l-0 lg:first:pl-0"
                 >
-                  <dt className={PLATE_LABEL}>{label}</dt>
-                  <dd className="mt-2 flex flex-wrap items-baseline gap-x-2 text-4xl leading-none font-bold tracking-tighter tabular-nums sm:text-5xl xl:text-6xl">
+                  <dt className="text-sm text-[#6a6f69]">{label}</dt>
+                  <dd
+                    className={`${cardSerif.className} mt-1 flex flex-wrap items-baseline gap-x-2 text-5xl leading-none tracking-tight sm:text-6xl xl:text-7xl`}
+                  >
                     {number(value)}
                     {unit ? (
-                      <span className="text-sm font-medium tracking-normal text-[#8fb3ae] sm:text-base">
+                      <span className="text-xl tracking-normal text-[#6a6f69] italic sm:text-2xl">
                         {unit}
                       </span>
                     ) : null}
