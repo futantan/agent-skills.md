@@ -27,17 +27,17 @@ This repository is public: figures, the baseline included, stay in the maintaine
 
 ## 2026-12-24, first batch
 
-- Home title from "Agent Skills Directory: Find and Install Skills" to "Agent Skills and Claude Skills Directory", with a new description (1ea8d9c) → home impressions for "claude skills", home clicks → 2027-01-07
-- New page types: collections, guides, the State of Agent Skills report, `/about`, `/contact`, `/methodology` (26a24e9, 90e0182, 3090a0f, 6c49ddb, f8696ab) → pages indexed and impressions of each type → 2027-01-20
-- New page type `/skill/{name}` for names that 5 or more repositories publish, in the sitemap (5668c89, 5596fa5) → impressions of type skill name → 2027-01-20
-- Author pages with 3 or more full skill pages indexable and in the sitemap, 258 of 4,405 (7b30735) → pages indexed of type author → 2027-01-20
-- `/authors`, `/tags` and `/categories` pages that lead to no indexable skill are noindex; listings put indexable skills first (61fb554) → crawl reaches indexable skills sooner → 2027-01-07
-- Skill pages show facts, a documentation checklist and the other repositories that publish the skill (f8696ab, fb93edf) → skill pages indexed → 2027-01-20
-- New design for the home, skill and name pages, later for the hubs; titles and canonicals of the first three unchanged (c39cf7b, 7db4f91, 5ec8682) → visit length → 2027-01-07
-- Skill pages that visitors reach stay indexable: 222, then 561, 4 and 103 ids added (ab67ac7, 13ee7f7, 5bb3e3e, cca39fa) → visitors with a source on skill pages → 2027-01-07
-- Generated and templated descriptions and twins in one repository left out of the selection (2927980, f00b876) → quality of the indexable set → 2027-01-20
-- Addresses of removed and renamed skills redirect to the repository or the current skill (f776fc5, 808ef21) → 404s in Search Console → 2027-01-20
-- robots.txt disallows `_rsc` addresses (c648f50) → Google's requests go to pages → 2027-01-07
+- Home title from "Agent Skills Directory: Find and Install Skills" to "Agent Skills and Claude Skills Directory", with a new description (f0c8c04) → home impressions for "claude skills", home clicks → 2027-01-07
+- New page types: collections, guides, the State of Agent Skills report, `/about`, `/contact`, `/methodology` (2251195, 27bc3f8, ed0912c, b54bb7c, 5f269c2) → pages indexed and impressions of each type → 2027-01-20
+- New page type `/skill/{name}` for names that 5 or more repositories publish, in the sitemap (79408a4, 137be83) → impressions of type skill name → 2027-01-20
+- Author pages with 3 or more full skill pages indexable and in the sitemap, 258 of 4,405 (a5b8522) → pages indexed of type author → 2027-01-20
+- `/authors`, `/tags` and `/categories` pages that lead to no indexable skill are noindex; listings put indexable skills first (5347487) → crawl reaches indexable skills sooner → 2027-01-07
+- Skill pages show facts, a documentation checklist and the other repositories that publish the skill (5f269c2, 776c44d) → skill pages indexed → 2027-01-20
+- New design for the home, skill and name pages, later for the hubs; titles and canonicals of the first three unchanged (788fc28, c55e998, 5b4ae15) → visit length → 2027-01-07
+- Skill pages that visitors reach stay indexable: 222, then 561, 4 and 103 ids added (84de650, fa98c0e, a1849f6, 5968fb5) → visitors with a source on skill pages → 2027-01-07
+- Generated and templated descriptions and twins in one repository left out of the selection (eba0c0c, 2c0e4d6) → quality of the indexable set → 2027-01-20
+- Addresses of removed and renamed skills redirect to the repository or the current skill (6826c3c, b224483) → 404s in Search Console → 2027-01-20
+- robots.txt disallows `_rsc` addresses (197595d) → Google's requests go to pages → 2027-01-07
 
 ## 2026-12-23
 
@@ -49,4 +49,4 @@ This repository is public: figures, the baseline included, stay in the maintaine
 - Markdown version of every skill page, JSON API, `llms.txt` and `/agents` (20bcc06, 20a9136, e2667f2) → visitors from chatgpt.com → 2027-01-07
 - robots.txt names the AI crawlers and opens `/api/v1/skills` (71077a8) → visitors from chatgpt.com → 2027-01-07
 - `pnpm indexnow` submits the sitemap to Bing and others (06ce259) → visitors from Bing → 2027-01-07
-- A renamed repository's pages redirect to its current name (2d31001, 687011a) → fewer duplicates → 2027-01-20
+- A renamed repository's pages redirect to its current name (5ebcb52, 7eac09a) → fewer duplicates → 2027-01-20
