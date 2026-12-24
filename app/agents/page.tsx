@@ -21,6 +21,9 @@ export const metadata: Metadata = {
 
 const PROMPT = `Read ${absoluteUrl("/llms.txt")}, then find me a skill for reviewing pull requests. Read its SKILL.md before you suggest it, and give me the install command.`;
 
+const FINDER_SKILL_URL =
+  "https://github.com/futantan/agent-skills.md/blob/main/skills/find-agent-skills/SKILL.md";
+
 // What each endpoint in AGENT_ENDPOINTS answers its example with, cut short.
 const RESPONSES = [
   `{
@@ -163,6 +166,37 @@ export default function AgentsPage() {
         </div>
 
         <div className="mx-auto container px-4 sm:px-6">
+          <section
+            aria-labelledby="skill"
+            className="grid gap-x-16 gap-y-6 border-b border-line py-12 lg:grid-cols-2 lg:items-center lg:py-16 xl:grid-cols-[minmax(0,1fr)_44rem]"
+          >
+            <div>
+              <h2
+                className="font-display text-3xl leading-tight font-semibold tracking-tight text-foreground"
+                id="skill"
+              >
+                A skill that finds skills
+              </h2>
+              <p className="mt-3 max-w-[60ch] text-base leading-7 text-foreground/80">
+                With find-agent-skills installed, ask your agent to find a skill
+                for a task. It searches this directory, reads each candidate and
+                asks before it installs one. Read its{" "}
+                <a
+                  className="font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand"
+                  href={FINDER_SKILL_URL}
+                >
+                  SKILL.md
+                </a>{" "}
+                first.
+              </p>
+            </div>
+            <CommandBlock>
+              {
+                "npx skills add futantan/agent-skills.md --skill find-agent-skills"
+              }
+            </CommandBlock>
+          </section>
+
           <ol>
             {AGENT_ENDPOINTS.map((endpoint, index) => (
               <li

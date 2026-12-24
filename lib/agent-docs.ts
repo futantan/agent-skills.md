@@ -18,7 +18,10 @@ export const AGENT_ENDPOINTS = [
     description:
       "Matches the query against skill names, descriptions and tags. Results take one skill from each repository, most starred repository first, before a second from any. Each result has its page URL, Markdown URL and install command.",
     parameters: [
-      { name: "q", text: "What to look for. Without it, every skill." },
+      {
+        name: "q",
+        text: "What to look for, matched as one phrase. Without it, every skill.",
+      },
       { name: "page", text: "Starts at 1." },
       { name: "limit", text: "1 to 50, 20 by default." },
     ],
