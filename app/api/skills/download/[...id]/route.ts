@@ -78,6 +78,7 @@ export async function POST(_request: Request, context: RouteContext) {
       entries,
       basePath,
       skillDir,
+      bodyPath: repoRow.bodyPath,
     });
     const prefix = prefixRoot ? `${prefixRoot}/` : "";
     const files = entries.filter(

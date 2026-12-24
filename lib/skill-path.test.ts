@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { findSkillFileBySlug, resolveSkillFilePath } from "./skill-path";
+import {
+  findSkillFileBySlug,
+  isPathInsideSkillFolder,
+  resolveSkillFilePath,
+  resolveSkillPrefixFromTree,
+} from "./skill-path";
 
 const tree = (...paths: string[]) =>
   paths.map((path) => ({ path, type: "blob" as const, sha: "0" }));
@@ -64,5 +69,49 @@ describe("findSkillFileBySlug", () => {
 
     expect(findSkillFileBySlug(entries, "Figma Developer")).toBeNull();
     expect(findSkillFileBySlug(entries, "Other")).toBeNull();
+  });
+});
+
+describe("resolveSkillPrefixFromTree", () => {
+  it("resolves a root-level SKILL.md against the repository root", () => {
+    const entries = tree("SKILL.md", "README.md", "docs/guide.md");
+
+    expect(
+      resolveSkillPrefixFromTree({
+        entries,
+        basePath: "",
+        skillDir: "using-lwc",
+        bodyPath: "SKILL.md",
+      })
+    ).toBe("");
+  });
+
+  it("falls back to the tree when a stored bodyPath no longer exists", () => {
+    const entries = tree("skills/jira/SKILL.md");
+
+    expect(
+      resolveSkillPrefixFromTree({
+        entries,
+        basePath: "skills",
+        skillDir: "jira",
+        bodyPath: "old/SKILL.md",
+      })
+    ).toBe("skills/jira");
+  });
+});
+
+describe("isPathInsideSkillFolder", () => {
+  it("accepts repository-root paths for a root-level skill", () => {
+    expect(isPathInsideSkillFolder("SKILL.md", "")).toBe(true);
+    expect(isPathInsideSkillFolder("docs/guide.md", "")).toBe(true);
+  });
+
+  it("requires nested skill paths to stay under their folder", () => {
+    expect(isPathInsideSkillFolder("skills/jira/SKILL.md", "skills/jira")).toBe(
+      true
+    );
+    expect(
+      isPathInsideSkillFolder("skills/jira-extra/SKILL.md", "skills/jira")
+    ).toBe(false);
   });
 });
