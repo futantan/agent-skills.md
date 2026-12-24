@@ -6,8 +6,8 @@ import Link from "next/link";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/20 backdrop-blur-md">
-      <div className="container mx-auto flex h-14 items-center justify-between px-6">
+    <header className="sticky top-0 z-50 w-full border-b border-line bg-background/90 backdrop-blur-md">
+      <div className="container mx-auto flex h-14 items-center justify-between px-4 sm:px-6">
         <SiteLogo />
 
         <nav className="flex items-center gap-2">
@@ -36,7 +36,10 @@ export function SiteHeader() {
             API
           </Link>
           <Link
-            className={buttonVariants({ variant: "default", size: "sm" })}
+            className={cn(
+              buttonVariants({ variant: "default", size: "sm" }),
+              "bg-brand text-white [a]:hover:bg-brand/90"
+            )}
             href="/submit"
           >
             Submit

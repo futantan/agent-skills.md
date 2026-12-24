@@ -10,6 +10,14 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-funnel-display), var(--font-sans);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-line: var(--ink-line);
+  --color-brand: var(--brand);
+  --color-brand-bright: var(--brand-bright);
+  --color-line: var(--line);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -73,6 +81,15 @@
   --chart-4: oklch(0.6 0.1 185);
   --chart-5: oklch(0.51 0.09 186);
   --radius: 0.625rem;
+  /* The dark surface behind the home page's search and every install command. */
+  --ink: oklch(0.25 0.04 195);
+  --ink-foreground: oklch(0.97 0.012 90);
+  --ink-muted: oklch(0.79 0.03 185);
+  --ink-line: oklch(1 0 0 / 14%);
+  /* The logo teal, dark enough for text on the page background. */
+  --brand: oklch(0.47 0.085 188);
+  --brand-bright: oklch(0.83 0.125 182);
+  --line: oklch(0.3 0.03 100 / 16%);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.6 0.1 185);
@@ -84,6 +101,9 @@
 }
 
 .dark {
+  --ink: oklch(0.23 0.035 195);
+  --brand: oklch(0.78 0.12 183);
+  --line: oklch(1 0 0 / 14%);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -123,6 +143,41 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* Ranked lists: rank, name, description, figure. Shared styles live here, not
+   on each row, because a page repeats them up to 100 times. */
+@layer components {
+  .ledger-row {
+    @apply grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 border-t border-line px-1 py-4 transition-colors hover:bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand md:min-h-19 md:items-center md:gap-x-4 md:py-3;
+  }
+  .ledger-rank {
+    @apply font-mono text-sm text-muted-foreground tabular-nums;
+  }
+  .ledger-name {
+    @apply block truncate font-display text-lg leading-6 font-semibold tracking-tight text-foreground;
+  }
+  .ledger-row:hover .ledger-name {
+    @apply text-brand;
+  }
+  .ledger-source {
+    @apply block truncate text-[13px] text-muted-foreground;
+  }
+  .ledger-text {
+    @apply line-clamp-2 text-sm leading-5 text-foreground/75 max-md:order-last max-md:col-span-2 max-md:col-start-2;
+  }
+  .ledger-count {
+    @apply text-right text-[13px] text-muted-foreground;
+  }
+  .ledger-count b {
+    @apply font-display text-lg leading-6 font-semibold text-foreground tabular-nums;
+  }
+  .ledger-bar {
+    @apply mt-1 block h-1.5 rounded-full bg-foreground/8 max-md:hidden;
+  }
+  .ledger-bar i {
+    @apply block h-full rounded-full bg-primary;
   }
 }
 
@@ -192,6 +247,42 @@
 
 .animate-hero-float {
   animation: hero-float 8s ease-in-out infinite;
+}
+
+/* The home page's fan of SKILL.md sheets: each one is dealt into place, and
+   lifts out of the fan when pointed at. */
+.skill-sheet {
+  rotate: var(--sheet-angle, 0deg);
+  transition:
+    translate 200ms ease-out,
+    rotate 200ms ease-out;
+}
+
+.skill-sheet:hover,
+.skill-sheet:focus-visible {
+  rotate: 0deg;
+  translate: 0 -10px;
+  z-index: 10;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skill-sheet {
+    animation: skill-sheet-deal 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: var(--sheet-delay, 0ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-sheet {
+    transition: none;
+  }
+}
+
+@keyframes skill-sheet-deal {
+  from {
+    translate: 0 48px;
+    rotate: 0deg;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

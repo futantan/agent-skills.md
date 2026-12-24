@@ -7,6 +7,7 @@ import {
   PaginationItem,
 } from "@/components/ui/pagination";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { buildPaginationItems } from "@/lib/skills-pagination";
 
 type PaginationNavProps = {
@@ -31,21 +32,28 @@ export function PaginationNav({
   return (
     <div className="mt-10 flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Page {currentPage} of {totalPages} · {totalItems} results
+        Page {currentPage} of {totalPages.toLocaleString("en-US")} ·{" "}
+        {totalItems.toLocaleString("en-US")} results
       </p>
       <Pagination>
         <PaginationContent>
           <PaginationItem>
             {currentPage > 1 ? (
               <Link
-                className={buttonVariants({ variant: "ghost", size: "default" })}
+                className={buttonVariants({
+                  variant: "ghost",
+                  size: "default",
+                })}
                 href={buildHref(currentPage - 1)}
               >
                 Previous
               </Link>
             ) : (
               <span
-                className={buttonVariants({ variant: "ghost", size: "default" })}
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "default" }),
+                  "text-muted-foreground"
+                )}
                 aria-disabled="true"
               >
                 Previous
@@ -60,10 +68,13 @@ export function PaginationNav({
             ) : (
               <PaginationItem key={item}>
                 <Link
-                  className={buttonVariants({
-                    variant: item === currentPage ? "outline" : "ghost",
-                    size: "icon",
-                  })}
+                  aria-current={item === currentPage ? "page" : undefined}
+                  className={cn(
+                    buttonVariants({ variant: "ghost", size: "icon" }),
+                    "w-auto min-w-9 px-2 tabular-nums",
+                    item === currentPage &&
+                      "bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground"
+                  )}
                   href={buildHref(item)}
                 >
                   {item}
@@ -74,14 +85,20 @@ export function PaginationNav({
           <PaginationItem>
             {currentPage < totalPages ? (
               <Link
-                className={buttonVariants({ variant: "ghost", size: "default" })}
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "default",
+                })}
                 href={buildHref(currentPage + 1)}
               >
                 Next
               </Link>
             ) : (
               <span
-                className={buttonVariants({ variant: "ghost", size: "default" })}
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "default" }),
+                  "text-muted-foreground"
+                )}
                 aria-disabled="true"
               >
                 Next

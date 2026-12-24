@@ -117,13 +117,13 @@ function LogoTrack({
 
 export function LogoCarouselSection() {
   return (
-    <section className="border-b border-border/40 bg-background">
-      <div className="mx-auto max-w-7xl px-6 py-12">
-        <div className="mx-auto mb-10 max-w-3xl text-center">
-          <h2 className="mt-2 text-3xl font-semibold text-foreground">
+    <section className="border-y border-line bg-card">
+      <div className="mx-auto container px-4 py-12 sm:px-6">
+        <div className="mb-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
             Adoption
           </h2>
-          <p className="mt-3 text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Agent Skills are supported by leading AI development tools.
           </p>
         </div>

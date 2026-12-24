@@ -1,5 +1,5 @@
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { CarbonAdInCard } from "@/components/carbon-ad";
+import { CarbonAdSlot } from "@/components/carbon-ad";
 import { CodeBlockCommand } from "@/components/code-block-command";
 import { JsonLd } from "@/components/json-ld";
 import { SkillFactsSection } from "@/components/skill-facts";
@@ -36,7 +36,7 @@ import {
 } from "@/lib/skill-seo";
 import { stripFrontmatter } from "@/lib/skill-selection";
 import { skillJsonLd } from "@/lib/structured-data";
-import { Copy, GitFork, Github, Star } from "lucide-react";
+import { Copy, GitFork, Github, Scale, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -44,13 +44,14 @@ import { cache } from "react";
 
 export const revalidate = 86400;
 
-const FACT_PILL =
-  "inline-flex items-center gap-1 rounded-full border border-border/50 bg-background/60 px-2.5 py-1 text-xs text-muted-foreground";
-const SIDE_CARD = "rounded-2xl border border-border/40 bg-muted/20 p-4 sm:p-5";
+const FACT = "inline-flex items-center gap-1.5";
+const FACT_LINK =
+  "underline decoration-line underline-offset-4 transition-colors hover:text-brand hover:decoration-brand/50";
+const SIDE_CARD = "border-t border-line pt-5";
 const SIDE_LABEL =
-  "text-[11px] font-semibold uppercase tracking-[0.22em] wrap-break-word text-muted-foreground";
+  "font-display text-lg font-semibold tracking-tight wrap-break-word text-foreground";
 const SIDE_LINK =
-  "text-foreground/80 underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary/50";
+  "text-foreground/80 underline decoration-line underline-offset-4 transition-colors hover:text-brand hover:decoration-brand/50";
 
 type SkillDetailPageProps = {
   params: Promise<{ id: string | string[] }>;
@@ -186,7 +187,7 @@ export default async function SkillDetailPage({
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto container flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <JsonLd
           data={skillJsonLd({
             id: skill.id,
@@ -205,98 +206,100 @@ export default async function SkillDetailPage({
           ]}
         />
 
-        <header className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/60 p-5 shadow-xl shadow-primary/5 sm:p-8">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(100%_100%_at_0%_0%,rgba(56,189,248,0.12),transparent_55%)]" />
-          <div className="relative">
-            <h1 className="text-3xl font-semibold tracking-tight wrap-break-word text-foreground sm:text-5xl">
-              {skill.name}
-            </h1>
-            <p className="mt-2 font-mono text-xs wrap-break-word text-muted-foreground sm:text-sm">
-              <Link
-                className="text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
-                href={repoPath(skill.repoId)}
-              >
-                {skill.repoId}
-              </Link>
-              {skill.bodyPath ? ` · ${skill.bodyPath}` : null}
-            </p>
-            <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
-              {skill.description}
-            </p>
-
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              {repoStars > 0 ? (
-                <span className={FACT_PILL}>
-                  <Star className="h-3.5 w-3.5" />
-                  {repoStars.toLocaleString("en-US")}
-                </span>
-              ) : null}
-              {repoForks > 0 ? (
-                <span className={FACT_PILL}>
-                  <GitFork className="h-3.5 w-3.5" />
-                  {repoForks.toLocaleString("en-US")}
-                </span>
-              ) : null}
-              {copyRepos.length > 0 ? (
-                <a
-                  className={`${FACT_PILL} transition-colors hover:text-primary`}
-                  href="#also-in"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  {copyReposLabel}
-                </a>
-              ) : null}
-              {isRealLicense(skill.repoLicense) ? (
-                <span className={FACT_PILL}>{skill.repoLicense}</span>
-              ) : null}
-              {isRealCategory(skill.category) ? (
-                <span className={FACT_PILL}>{skill.category}</span>
-              ) : null}
-              {skill.tags.map((tag) => (
-                <Link
-                  key={tag}
-                  className={`${FACT_PILL} transition-colors hover:text-primary`}
-                  href={`/tags/${encodeURIComponent(tag)}`}
-                >
-                  #{tag}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </header>
-
         {/* One column below lg: both wrappers dissolve so the ad can sit right
             after the install command instead of after the whole SKILL.md. */}
-        <div className="mt-8 flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+        <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_23.5rem]">
           <div className="contents lg:block lg:min-w-0">
-            <section className="flex flex-col gap-4 max-lg:order-1">
-              <h2 className="text-lg font-semibold text-foreground">
-                Install {skill.name}
-              </h2>
-              <CodeBlockCommand
-                __bun__={installCommands.bun}
-                __npm__={installCommands.npm}
-                __pnpm__={installCommands.pnpm}
-                __yarn__={installCommands.yarn}
-              />
-            </section>
+            <div className="max-lg:order-1">
+              <header>
+                <h1 className="font-display text-[2.5rem] leading-none font-semibold tracking-[-0.035em] wrap-anywhere text-foreground sm:text-6xl">
+                  {skill.name}
+                </h1>
+                <p className="mt-3 text-sm wrap-anywhere text-muted-foreground sm:text-[15px]">
+                  <Link
+                    className="font-semibold text-foreground underline-offset-4 transition-colors hover:text-brand hover:underline"
+                    href={repoPath(skill.repoId)}
+                  >
+                    {skill.repoId}
+                  </Link>
+                  {skill.bodyPath ? ` · ${skill.bodyPath}` : null}
+                </p>
+                <p className="mt-5 max-w-[68ch] text-base leading-7 wrap-break-word text-foreground/80 sm:text-[17px]">
+                  {skill.description}
+                </p>
 
-            {/* Before the files below lg too, and after the ad: order-3 keeps
-                the order of the markup. */}
-            <SkillFactsSection
-              bodyFetchedAt={bodyFetchedAt}
-              checklist={checklist}
-              className="min-w-0 max-lg:order-3 lg:mt-10"
-              copyRepoCount={copyRepos.length}
-              createdAt={skill.createdAt}
-              description={skill.description}
-              facts={facts}
-              repoLicense={skill.repoLicense}
-              skillName={skill.name}
-              updatedAt={skill.updatedAt}
-            />
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-foreground/80 tabular-nums">
+                  {repoStars > 0 ? (
+                    <span className={FACT}>
+                      <Star aria-hidden="true" className="size-4 text-brand" />
+                      {repoStars.toLocaleString("en-US")} stars
+                    </span>
+                  ) : null}
+                  {repoForks > 0 ? (
+                    <span className={FACT}>
+                      <GitFork
+                        aria-hidden="true"
+                        className="size-4 text-brand"
+                      />
+                      {repoForks.toLocaleString("en-US")} forks
+                    </span>
+                  ) : null}
+                  {copyRepos.length > 0 ? (
+                    <a className={`${FACT} ${FACT_LINK}`} href="#also-in">
+                      <Copy aria-hidden="true" className="size-4 text-brand" />
+                      {copyReposLabel}
+                    </a>
+                  ) : null}
+                  {isRealLicense(skill.repoLicense) ? (
+                    <span className={FACT}>
+                      <Scale aria-hidden="true" className="size-4 text-brand" />
+                      {skill.repoLicense}
+                    </span>
+                  ) : null}
+                  {isRealCategory(skill.category) ? (
+                    <span className={FACT}>{skill.category}</span>
+                  ) : null}
+                  {skill.tags.map((tag) => (
+                    <Link
+                      key={tag}
+                      className={FACT_LINK}
+                      href={`/tags/${encodeURIComponent(tag)}`}
+                    >
+                      #{tag}
+                    </Link>
+                  ))}
+                </div>
+              </header>
 
-            <div className="min-w-0 max-lg:order-3">
+              <section className="mt-8">
+                <h2 className="mb-3 font-display text-lg font-semibold tracking-tight wrap-anywhere text-foreground">
+                  Install {skill.name}
+                </h2>
+                <CodeBlockCommand
+                  __bun__={installCommands.bun}
+                  __npm__={installCommands.npm}
+                  __pnpm__={installCommands.pnpm}
+                  __yarn__={installCommands.yarn}
+                />
+                <nav
+                  aria-label="On this page"
+                  className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground/80"
+                >
+                  <a className={FACT_LINK} href="#skill-files">
+                    {facts.body
+                      ? `Read the SKILL.md, about ${facts.body.readingMinutes.toLocaleString("en-US")} min`
+                      : "Skill files"}
+                  </a>
+                  <a className={FACT_LINK} href="#skill-facts-heading">
+                    {checklist
+                      ? `Documentation checklist, ${checklist.passed} of ${checklist.total}`
+                      : "Skill facts"}
+                  </a>
+                </nav>
+              </section>
+            </div>
+
+            <div className="min-w-0 max-lg:order-3 lg:mt-12">
               <SkillFilesExplorer
                 skillId={skill.id}
                 skillName={skill.name}
@@ -314,9 +317,24 @@ export default async function SkillDetailPage({
                 initialSelectedPath={markdownPreview?.path ?? null}
               />
             </div>
+
+            <SkillFactsSection
+              bodyFetchedAt={bodyFetchedAt}
+              checklist={checklist}
+              className="min-w-0 max-lg:order-3 lg:mt-12"
+              copyRepoCount={copyRepos.length}
+              createdAt={skill.createdAt}
+              description={skill.description}
+              facts={facts}
+              repoLicense={skill.repoLicense}
+              skillName={skill.name}
+              updatedAt={skill.updatedAt}
+            />
           </div>
 
-          <aside className="contents lg:flex lg:flex-col lg:gap-4">
+          <aside className="contents lg:flex lg:flex-col lg:gap-8">
+            <CarbonAdSlot className="max-lg:order-2 max-sm:-mx-4 max-sm:w-auto" />
+
             <div className={`${SIDE_CARD} max-lg:order-3`}>
               <h2 className={SIDE_LABEL}>Repository</h2>
               <div className="mt-3 flex items-center gap-3">
@@ -334,7 +352,7 @@ export default async function SkillDetailPage({
                   </span>
                 )}
                 <Link
-                  className="min-w-0 font-semibold wrap-break-word text-foreground transition-colors hover:text-primary"
+                  className="min-w-0 font-semibold wrap-break-word text-foreground transition-colors hover:text-brand"
                   href={repoPath(skill.repoId)}
                 >
                   {repoLabel}
@@ -372,10 +390,6 @@ export default async function SkillDetailPage({
               </ul>
             </div>
 
-            <div className={`${SIDE_CARD} max-lg:order-2`}>
-              <CarbonAdInCard />
-            </div>
-
             {copyRepos.length > 0 ? (
               <section
                 className={`${SIDE_CARD} scroll-mt-24 max-lg:order-3`}
@@ -386,7 +400,7 @@ export default async function SkillDetailPage({
                   Where else on GitHub a skill with this name and description is
                   published.
                 </p>
-                <ul className="mt-3 divide-y divide-border/40 text-sm">
+                <ul className="mt-3 divide-y divide-line text-sm">
                   {copyRepos.slice(0, COPY_REPOS_SHOWN).map((repo) => {
                     const repoId = currentRepoId(repo.url);
                     return (
@@ -445,17 +459,20 @@ export default async function SkillDetailPage({
               </section>
             ) : null}
 
+            {/* Stays in view beside a long SKILL.md. */}
             {sameRepoSkills.length > 0 ? (
-              <section className={`${SIDE_CARD} max-lg:order-3`}>
+              <section
+                className={`${SIDE_CARD} max-lg:order-3 lg:sticky lg:top-20`}
+              >
                 <h2 className={SIDE_LABEL}>More from {skill.repoId}</h2>
-                <ul className="mt-3 divide-y divide-border/40">
+                <ul className="mt-3 divide-y divide-line">
                   {sameRepoSkills.map((related) => (
                     <li key={related.id}>
                       <Link
                         className="group block py-3"
                         href={skillPath(related.id)}
                       >
-                        <span className="block font-semibold text-foreground transition-colors group-hover:text-primary">
+                        <span className="block font-semibold text-foreground transition-colors group-hover:text-brand">
                           {related.name}
                         </span>
                         <span className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
@@ -471,18 +488,18 @@ export default async function SkillDetailPage({
         </div>
 
         {otherSkills.length > 0 ? (
-          <section className="mt-12">
-            <h2 className="text-lg font-semibold text-foreground">
+          <section className="mt-16 border-t border-line pt-8">
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
               More agent skills
             </h2>
             <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {otherSkills.map((related) => (
                 <li key={related.id}>
                   <Link
-                    className="group block h-full rounded-2xl border border-border/40 bg-card/50 p-4 transition hover:border-border hover:bg-card"
+                    className="group block h-full rounded-xl border border-line bg-card p-5 transition-colors hover:border-brand"
                     href={skillPath(related.id)}
                   >
-                    <span className="block font-semibold text-foreground transition-colors group-hover:text-primary">
+                    <span className="block truncate font-display text-lg font-semibold tracking-tight text-foreground transition-colors group-hover:text-brand">
                       {related.name}
                     </span>
                     <span className="mt-1 line-clamp-3 text-sm text-muted-foreground">

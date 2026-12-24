@@ -2,13 +2,8 @@
 
 import { copyToClipboardWithMeta } from "@/components/copy-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useConfig } from "@/lib/use-config";
-import { IconCheck, IconCopy, IconTerminal } from "@tabler/icons-react";
+import { IconCheck, IconCopy } from "@tabler/icons-react";
 import * as React from "react";
 
 export function CodeBlockCommand({
@@ -54,7 +49,7 @@ export function CodeBlockCommand({
   }, [packageManager, tabs]);
 
   return (
-    <div className="overflow-x-auto relative bg-[#f4f4f4] rounded-2xl">
+    <div className="overflow-hidden rounded-xl bg-ink text-ink-foreground">
       <Tabs
         value={packageManager}
         className="gap-0"
@@ -65,53 +60,50 @@ export function CodeBlockCommand({
           });
         }}
       >
-        <div className="border-border/50 flex items-center gap-2 border-b px-3 py-1">
-          <div className="bg-foreground flex size-4 items-center justify-center rounded-[1px] opacity-70">
-            <IconTerminal className="text-white" />
-          </div>
+        <div className="flex items-center justify-between gap-2 border-b border-ink-line px-3 py-2">
           <TabsList className="rounded-none bg-transparent p-0">
-            {Object.entries(tabs).map(([key]) => {
-              return (
-                <TabsTrigger
-                  key={key}
-                  value={key}
-                  className="data-[state=active]:border-input h-7 border pt-0.5"
-                >
-                  {key}
-                </TabsTrigger>
-              );
-            })}
+            {Object.keys(tabs).map((key) => (
+              <TabsTrigger
+                key={key}
+                value={key}
+                className="h-7 px-2.5 font-mono text-[13px] text-ink-muted hover:text-ink-foreground focus-visible:ring-brand-bright group-data-[variant=default]/tabs-list:data-active:shadow-none data-active:bg-white/12 data-active:text-ink-foreground"
+              >
+                {key}
+              </TabsTrigger>
+            ))}
           </TabsList>
+          <button
+            className="inline-flex h-8 min-w-24 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-brand-bright px-3 text-sm font-semibold text-ink transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+            onClick={copyCommand}
+            type="button"
+          >
+            {hasCopied ? (
+              <IconCheck aria-hidden="true" size={16} />
+            ) : (
+              <IconCopy aria-hidden="true" size={16} />
+            )}
+            <span aria-live="polite">{hasCopied ? "Copied" : "Copy"}</span>
+          </button>
         </div>
-        <div className="no-scrollbar overflow-x-auto">
-          {Object.entries(tabs).map(([key, value]) => {
-            return (
-              <TabsContent key={key} value={key} className="mt-0 px-4 py-3.5">
-                <pre>
-                  <code
-                    className="relative font-mono text-sm leading-none"
-                    data-language="bash"
-                  >
-                    {value}
-                  </code>
-                </pre>
-              </TabsContent>
-            );
-          })}
-        </div>
+        {Object.entries(tabs).map(([key, value]) => (
+          <TabsContent key={key} value={key} className="px-4 py-4 sm:px-5">
+            <pre className="flex gap-3 font-mono text-[15px] leading-6">
+              <span
+                aria-hidden="true"
+                className="text-brand-bright select-none"
+              >
+                $
+              </span>
+              <code
+                className="min-w-0 whitespace-pre-wrap wrap-anywhere"
+                data-language="bash"
+              >
+                {value}
+              </code>
+            </pre>
+          </TabsContent>
+        ))}
       </Tabs>
-      <Tooltip>
-        <TooltipTrigger
-          onClick={copyCommand}
-          className="absolute top-2 right-2 z-10 size-7 opacity-70 hover:opacity-100 focus-visible:opacity-100"
-        >
-          <span className="sr-only">Copy</span>
-          {hasCopied ? <IconCheck size={16} /> : <IconCopy size={16} />}
-        </TooltipTrigger>
-        <TooltipContent>
-          {hasCopied ? "Copied" : "Copy to Clipboard"}
-        </TooltipContent>
-      </Tooltip>
     </div>
   );
 }

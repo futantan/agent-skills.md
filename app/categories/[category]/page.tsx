@@ -103,9 +103,9 @@ export default async function CategoryPage({
       </section>
 
       <main className="mx-auto container px-6 pb-16 flex-1 w-full">
-        <div className="grid auto-rows-[264px] gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {skillsPage.items.map((skill, index) => (
-            <SkillCard key={skill.id} skill={skill} index={index} />
+        <div className="grid auto-rows-[13rem] gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {skillsPage.items.map((skill) => (
+            <SkillCard key={skill.id} skill={skill} />
           ))}
         </div>
         <PaginationNav

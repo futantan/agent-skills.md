@@ -43,35 +43,26 @@ export function FaqSection() {
   };
 
   return (
-    <section className="mx-auto mt-16 w-full max-w-6xl px-6 pb-8">
-      <div className="rounded-3xl border border-border/40 bg-card/40 p-10">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 className="mt-2 text-3xl font-semibold text-foreground">FAQ</h2>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Frequently asked questions about Agent Skills.
-          </p>
-        </div>
-
-        <div className="mt-12 grid gap-8 md:grid-cols-2">
-          {faqItems.map((item, index) => (
-            <div
-              key={item.question}
-              className="flex gap-4 rounded-2xl border border-border/30 bg-background/40 p-6"
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-primary/40 bg-primary/10 text-xs font-semibold text-primary">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  {item.question}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {item.answer}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+    <section className="mx-auto container grid gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[23.5rem_minmax(0,1fr)] lg:gap-10">
+      <div>
+        <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground">
+          FAQ
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Frequently asked questions about Agent Skills.
+        </p>
+      </div>
+      <div className="border-b border-line">
+        {faqItems.map((item) => (
+          <div key={item.question} className="border-t border-line py-5">
+            <h3 className="font-display text-lg font-semibold tracking-tight text-foreground">
+              {item.question}
+            </h3>
+            <p className="mt-1.5 max-w-2xl text-[15px] leading-7 text-foreground/75">
+              {item.answer}
+            </p>
+          </div>
+        ))}
       </div>
 
       <JsonLd data={faqSchema} />

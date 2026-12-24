@@ -49,7 +49,7 @@ export default async function SkillsHubPage({ searchParams }: SkillsHubProps) {
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="mx-auto container flex-1 px-6 py-10 sm:py-14">
+      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-10">
         <JsonLd
           data={itemListJsonLd(
             skills.items.map(({ id, name }) => ({ name, path: skillPath(id) })),
@@ -57,10 +57,10 @@ export default async function SkillsHubPage({ searchParams }: SkillsHubProps) {
           )}
         />
         <div className="mb-10 max-w-2xl">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
+          <h1 className="font-display text-[2.5rem] leading-none font-semibold tracking-[-0.035em] text-foreground sm:text-6xl">
             Browse Agent Skills
           </h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground sm:mt-4 sm:text-base sm:leading-7">
+          <p className="mt-3 text-base leading-7 text-foreground/80 sm:mt-4 sm:text-[17px]">
             {DESCRIPTION}
           </p>
         </div>
@@ -71,16 +71,16 @@ export default async function SkillsHubPage({ searchParams }: SkillsHubProps) {
           {skills.items.map((skill) => (
             <li key={skill.id}>
               <a
-                className="group block h-full rounded-2xl border border-border/40 bg-card/50 p-4 transition hover:border-border hover:bg-card"
+                className="group flex h-full flex-col rounded-xl border border-line bg-card p-5 transition-colors hover:border-brand"
                 href={skillPath(skill.id)}
               >
-                <span className="block font-semibold text-foreground group-hover:text-primary">
+                <span className="block font-display text-lg font-semibold tracking-tight wrap-anywhere text-foreground group-hover:text-brand">
                   {skill.name}
                 </span>
-                <span className="mt-1 block text-sm text-muted-foreground">
+                <span className="mt-1.5 line-clamp-4 text-sm leading-5.5 wrap-break-word text-foreground/75">
                   {summarize(skill.description, DESCRIPTION_PREVIEW_LENGTH)}
                 </span>
-                <span className="mt-2 block text-xs text-muted-foreground">
+                <span className="mt-auto block pt-4 text-[13px] text-muted-foreground tabular-nums">
                   ★ {(skill.repoStars ?? 0).toLocaleString()}
                 </span>
               </a>

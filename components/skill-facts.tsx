@@ -4,13 +4,13 @@ import { Check, Minus } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-const CARD = "rounded-2xl border border-border/40 bg-muted/20 p-4 sm:p-5";
+const CARD = "rounded-xl border border-line bg-card p-4 sm:p-5";
 const LABEL =
-  "text-[11px] font-semibold uppercase tracking-[0.22em] wrap-break-word text-muted-foreground";
+  "font-display text-base font-semibold tracking-tight wrap-break-word text-foreground";
 const LINK =
-  "text-foreground/80 underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary/50";
+  "text-foreground/80 underline decoration-border underline-offset-4 transition-colors hover:text-brand hover:decoration-brand/50";
 const CHIP =
-  "inline-flex max-w-full rounded-md border border-border/50 bg-background/60 px-1.5 py-0.5 font-mono text-xs break-all text-foreground/80";
+  "inline-flex max-w-full rounded-md bg-foreground/5 px-1.5 py-0.5 font-mono text-xs break-all text-foreground/80";
 
 // How many names a row lists before it counts the rest.
 const CHIPS_SHOWN = 8;
@@ -82,9 +82,9 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex flex-col-reverse gap-0.5 bg-background/70 px-3 py-3">
+    <div className="flex flex-col-reverse gap-0.5 bg-card px-3 py-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
+      <dd className="font-display text-2xl font-semibold tracking-tight text-foreground tabular-nums">
         {value}
       </dd>
     </div>
@@ -110,14 +110,14 @@ function Checklist({ checklist }: { checklist: SkillChecklist }) {
           />
         ))}
       </div>
-      <ul className="mt-3 divide-y divide-border/40">
+      <ul className="mt-3 divide-y divide-line">
         {checklist.items.map((item) => (
           <li key={item.id} className="flex gap-3 py-2.5">
             <span
               aria-hidden="true"
               className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                 item.passed
-                  ? "bg-primary/15 text-primary"
+                  ? "bg-brand text-white"
                   : "border border-border text-muted-foreground"
               }`}
             >
@@ -186,7 +186,7 @@ export function SkillFactsSection({
     >
       <div>
         <h2
-          className="text-lg font-semibold text-foreground"
+          className="scroll-mt-20 font-display text-2xl font-semibold tracking-tight text-foreground"
           id="skill-facts-heading"
         >
           Skill facts
@@ -217,14 +217,14 @@ export function SkillFactsSection({
           {showTrigger ? (
             <div className="mb-4">
               <h3 className={LABEL}>Use it when</h3>
-              <p className="mt-2 border-l-2 border-primary/40 pl-3 text-sm leading-6 wrap-break-word text-foreground">
+              <p className="mt-2 text-[15px] leading-6 wrap-break-word text-foreground">
                 {trigger}
               </p>
             </div>
           ) : null}
 
           {body ? (
-            <dl className="mb-2 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/40 bg-border/40 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
+            <dl className="mb-2 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4 xl:grid-cols-2">
               <Stat
                 label={`${plural(body.words, "word")}, about ${number(body.readingMinutes)} min`}
                 value={number(body.words)}
@@ -244,7 +244,7 @@ export function SkillFactsSection({
             </dl>
           ) : null}
 
-          <dl className="divide-y divide-border/40">
+          <dl className="divide-y divide-line">
             {body && body.codeLanguages.length > 0 ? (
               <Row label="Code languages">
                 <Chips items={body.codeLanguages} />

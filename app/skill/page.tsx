@@ -31,7 +31,7 @@ const DESCRIPTION =
 const number = (value: number) => value.toLocaleString("en-US");
 
 const TEXT_LINK =
-  "font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary";
+  "font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand";
 
 export async function generateMetadata({
   searchParams,
@@ -62,12 +62,8 @@ export default async function SkillNamesPage({
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="relative flex-1">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.16),transparent_65%)]" />
-        </div>
-
-        <div className="relative mx-auto container px-4 py-8 sm:px-6 sm:py-14">
+      <main className="flex-1">
+        <div className="mx-auto container px-4 py-6 sm:px-6 sm:py-8">
           <Breadcrumbs
             items={[{ name: "skill names", path: SKILL_NAMES_PATH }]}
           />
@@ -81,14 +77,16 @@ export default async function SkillNamesPage({
             )}
           />
 
-          <div className="max-w-3xl">
-            <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">
-              Skill names · {number(total)} listed
-            </p>
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl">
-              Skill names shared across repositories
-            </h1>
-            <p className="mt-4 text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
+          <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
+            <div>
+              <h1 className="font-display text-[2.5rem] leading-none font-semibold tracking-[-0.035em] text-balance text-foreground sm:text-6xl">
+                Skill names shared across repositories
+              </h1>
+              <p className="mt-4 text-sm text-muted-foreground sm:text-[15px]">
+                Skill names · {number(total)} listed
+              </p>
+            </div>
+            <p className="max-w-[68ch] text-base leading-7 text-foreground/80">
               Popular skills are republished under their own name: the same name
               turns up in many repositories, often with changes. This list has
               every name that at least {NAME_PAGE_MIN_REPOSITORIES} repositories
@@ -99,28 +97,31 @@ export default async function SkillNamesPage({
           </div>
 
           {/* Plain links and text, like the skills hub: a page lists 100. */}
-          <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="mt-10 border-b border-line" start={firstRank}>
             {names.map((entry, index) => (
-              <li key={entry.slug} className="min-w-0">
+              <li key={entry.slug}>
                 <a
-                  className="group flex h-full flex-col rounded-2xl border border-border/40 bg-card/50 p-4 transition hover:border-border hover:bg-card"
+                  className="ledger-row md:grid-cols-[2.25rem_minmax(0,17rem)_minmax(0,1fr)_11rem]"
                   href={skillNamePath(entry.slug)}
                 >
-                  <span className="flex items-baseline justify-between gap-4 font-mono text-xs text-muted-foreground">
-                    <span>{String(firstRank + index).padStart(2, "0")}</span>
-                    <span>{number(entry.repositories)} repositories</span>
-                  </span>
-                  <span className="mt-2 block font-semibold wrap-break-word text-foreground group-hover:text-primary">
-                    {entry.slug}
-                  </span>
-                  {entry.description ? (
-                    <span className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
-                      {entry.description}
+                  <span className="ledger-rank">{firstRank + index}</span>
+                  <span className="min-w-0">
+                    <span className="ledger-name">{entry.slug}</span>
+                    <span className="ledger-source">
+                      {`${entry.primaryRepoId} · ★ ${number(entry.stars)}`}
                     </span>
-                  ) : null}
-                  <span className="mt-auto block pt-3">
-                    <span className="block truncate border-t border-border/40 pt-3 font-mono text-xs text-muted-foreground">
-                      {entry.primaryRepoId} · ★ {number(entry.stars)}
+                  </span>
+                  <span className="ledger-text">{entry.description}</span>
+                  <span className="ledger-count">
+                    <b>{number(entry.repositories)}</b>{" "}
+                    <span className="max-md:sr-only">repositories</span>
+                    {/* Against the most carried name on this page. */}
+                    <span aria-hidden="true" className="ledger-bar">
+                      <i
+                        style={{
+                          width: `${Math.round((entry.repositories / names[0].repositories) * 100)}%`,
+                        }}
+                      />
                     </span>
                   </span>
                 </a>

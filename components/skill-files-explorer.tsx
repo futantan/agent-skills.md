@@ -1,7 +1,7 @@
 "use client";
 
 import { client } from "@/lib/api/orpc";
-import { FileText, Folder } from "lucide-react";
+import { Download, FileText, Folder } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -116,11 +116,16 @@ export function SkillFilesExplorer({
   const showTree = treeLoading || root;
 
   return (
-    <section className="rounded-2xl bg-card/40 lg:mt-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section>
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">Skill Files</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <h2
+            className="scroll-mt-20 font-display text-2xl font-semibold tracking-tight text-foreground"
+            id="skill-files"
+          >
+            Skill Files
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
             The files that make up {skillName}.
           </p>
         </div>
@@ -128,46 +133,52 @@ export function SkillFilesExplorer({
             GitHub request per file. */}
         <form action={`/api/skills/download/${downloadId}`} method="post">
           <button
-            className="inline-flex cursor-pointer items-center rounded-full bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground shadow-lg shadow-primary/30 transition hover:bg-primary/90"
+            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             type="submit"
           >
+            <Download aria-hidden="true" className="size-4" />
             Download Skill
           </button>
         </form>
       </div>
 
+      {/* One window: the folder on the left, the open file on the right. */}
       <div
-        className={`mt-5 grid gap-5 sm:mt-6 sm:gap-6 ${
-          showTree ? "lg:grid-cols-[0.6fr_2fr]" : ""
+        className={`mt-4 overflow-clip rounded-xl border border-line bg-card ${
+          showTree ? "xl:grid xl:grid-cols-[13rem_minmax(0,1fr)]" : ""
         }`}
       >
         {showTree ? (
-          <div className="rounded-2xl border border-border/50 bg-background/40 p-2 sm:p-3 md:p-4">
-            {root ? (
-              <TreeNode
-                node={root}
-                depth={0}
-                onSelect={handleSelectFile}
-                selectedPath={selectedPath}
-              />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Loading file tree…
-              </p>
-            )}
+          // A fixed height below xl, so the file under it stays in place when
+          // the tree arrives.
+          <div className="border-line bg-foreground/3 p-3 max-xl:h-36 max-xl:overflow-y-auto max-xl:border-b xl:border-r">
+            <div className="xl:sticky xl:top-18 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto">
+              {root ? (
+                <TreeNode
+                  node={root}
+                  depth={0}
+                  onSelect={handleSelectFile}
+                  selectedPath={selectedPath}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Loading file tree…
+                </p>
+              )}
+            </div>
           </div>
         ) : null}
 
         <div className="min-w-0">
           {previewLoading ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="p-5 text-sm text-muted-foreground">
               Loading file preview…
             </p>
           ) : preview ? (
             <FilePreviewPanel preview={preview} />
           ) : (
             <a
-              className="flex items-center justify-between gap-4 rounded-2xl border border-border/50 bg-background/40 p-4 text-sm text-muted-foreground transition hover:border-border hover:text-foreground sm:p-6"
+              className="group flex items-center justify-between gap-4 p-5 text-sm text-foreground sm:p-6"
               href={githubUrl}
               rel="noopener noreferrer"
               target="_blank"
@@ -175,7 +186,7 @@ export function SkillFilesExplorer({
               <span className="min-w-0">
                 Read the full instructions for {skillName} on GitHub.
               </span>
-              <span className="shrink-0 font-semibold text-primary">
+              <span className="shrink-0 font-semibold text-brand group-hover:underline">
                 View on GitHub
               </span>
             </a>
@@ -194,18 +205,18 @@ type TreeNodeProps = {
 };
 
 function TreeNode({ node, depth, onSelect, selectedPath }: TreeNodeProps) {
-  const padding = depth === 0 ? "pl-2" : "pl-4";
+  const padding = depth === 0 ? "" : "pl-2";
 
   if (node.type === "dir") {
     return (
       <details className={`group ${padding}`} open={depth === 0}>
         <summary className="cursor-pointer list-none text-sm font-semibold text-foreground">
           <span className="inline-flex items-center gap-2">
-            <Folder className="h-4 w-4 text-primary/70" />
+            <Folder className="h-4 w-4 text-brand" />
             {node.name}
           </span>
         </summary>
-        <div className="mt-2 space-y-2 border-l border-border/40 pl-3">
+        <div className="mt-1.5 ml-2 space-y-0.5 border-l border-line pl-2">
           {node.children?.map((child) => (
             <TreeNode
               key={child.path}
@@ -225,13 +236,13 @@ function TreeNode({ node, depth, onSelect, selectedPath }: TreeNodeProps) {
     <button
       className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm transition ${
         isActive
-          ? "bg-primary/15 text-foreground"
-          : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+          ? "bg-brand/12 font-semibold text-foreground"
+          : "text-foreground/75 hover:bg-foreground/5 hover:text-foreground"
       }`}
       onClick={() => onSelect(node)}
       type="button"
     >
-      <FileText className="h-4 w-4 text-muted-foreground/70" />
+      <FileText className="size-4 shrink-0 text-muted-foreground" />
       <span className="truncate">{node.name}</span>
     </button>
   );
@@ -246,13 +257,12 @@ function FilePreviewPanel({ preview }: { preview: FilePreview }) {
 
     return (
       <div>
-        <div className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-muted-foreground/70 sm:mb-3">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary/60" />
-          <span className="truncate">{preview.path}</span>
-        </div>
+        <p className="truncate border-b border-line px-5 py-2.5 font-mono text-[13px] text-muted-foreground sm:px-8">
+          {preview.path}
+        </p>
 
         {isMarkdown ? (
-          <article className="prose prose-neutral max-w-full min-w-0 wrap-break-word rounded-2xl border border-border/60 bg-linear-to-br from-background via-background/80 to-muted/20 p-4 sm:p-5 lg:p-6 shadow-[0_18px_40px_-32px_rgba(0,0,0,0.55)] lg:prose-lg prose-headings:tracking-tight prose-headings:text-foreground prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl prose-p:text-foreground/80 prose-a:text-primary prose-a:decoration-primary/40 prose-a:underline-offset-4 hover:prose-a:decoration-primary prose-strong:text-foreground prose-code:wrap-break-word prose-code:rounded-md prose-code:bg-muted/60 prose-code:px-1.5 prose-code:py-0.5 prose-code:text-foreground prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-xl prose-pre:border prose-pre:border-border/60 prose-pre:bg-muted/30 prose-pre:shadow-inner prose-pre:overflow-x-auto prose-blockquote:rounded-r-lg prose-blockquote:border-l-4 prose-blockquote:border-primary/50 prose-blockquote:bg-muted/30 prose-blockquote:px-4 prose-blockquote:py-2 prose-li:marker:text-primary/60 prose-hr:border-border/60 prose-img:max-w-full prose-table:block prose-table:w-full prose-table:overflow-x-auto prose-th:bg-muted/40 prose-td:border-border/50">
+          <article className="prose prose-neutral max-w-[72ch] min-w-0 wrap-break-word px-5 py-6 sm:px-8 sm:py-8 prose-headings:scroll-mt-20 prose-headings:font-display prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-foreground prose-h2:text-[1.75rem] prose-h3:text-[1.375rem] prose-h4:text-lg prose-p:text-foreground/85 prose-li:text-foreground/85 prose-a:text-brand prose-a:decoration-brand/40 prose-a:underline-offset-4 hover:prose-a:decoration-brand prose-strong:text-foreground prose-code:wrap-break-word prose-code:rounded prose-code:bg-foreground/6 prose-code:px-1.5 prose-code:py-0.5 prose-code:font-medium prose-code:text-foreground prose-code:before:content-none prose-code:after:content-none prose-pre:overflow-x-auto prose-pre:rounded-lg prose-pre:border prose-pre:border-line prose-pre:bg-foreground/3 prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:font-normal prose-blockquote:border-l-2 prose-blockquote:border-brand prose-blockquote:font-normal prose-li:marker:text-brand prose-hr:border-line prose-img:max-w-full prose-table:block prose-table:w-full prose-table:overflow-x-auto prose-td:border-line [&>:first-child]:mt-0">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               components={{
@@ -265,7 +275,7 @@ function FilePreviewPanel({ preview }: { preview: FilePreview }) {
             </ReactMarkdown>
           </article>
         ) : (
-          <pre className="max-h-130 overflow-auto whitespace-pre-wrap wrap-break-word rounded-xl border border-border/40 bg-muted/20 p-4 text-xs leading-relaxed text-foreground">
+          <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap wrap-break-word px-5 py-5 font-mono text-[13px] sm:px-8 leading-relaxed text-foreground">
             {preview.content}
           </pre>
         )}
@@ -275,7 +285,7 @@ function FilePreviewPanel({ preview }: { preview: FilePreview }) {
 
   if (preview.kind === "too_large") {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="p-5 text-sm text-muted-foreground">
         This file is too large to preview ({formatBytes(preview.size)}).
         Download the folder to view it locally.
       </p>
@@ -283,7 +293,7 @@ function FilePreviewPanel({ preview }: { preview: FilePreview }) {
   }
 
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="p-5 text-sm text-muted-foreground">
       This file is binary ({formatBytes(preview.size)}). Download the folder to
       view it locally.
     </p>

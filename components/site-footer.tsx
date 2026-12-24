@@ -38,8 +38,8 @@ const LINK_GROUPS = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border/40">
-      <div className="container mx-auto px-6 py-12">
+    <footer className="border-t border-line">
+      <div className="container mx-auto px-4 py-12 sm:px-6">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between lg:gap-16">
           <nav
             aria-label="Footer"
@@ -53,19 +53,19 @@ export function SiteFooter() {
                 className={index === 0 ? "row-span-2 sm:row-auto" : undefined}
               >
                 <p
-                  className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground"
+                  className="font-display text-base font-semibold tracking-tight text-foreground"
                   id={`footer-${title.toLowerCase()}`}
                 >
                   {title}
                 </p>
                 <ul
                   aria-labelledby={`footer-${title.toLowerCase()}`}
-                  className="mt-4 space-y-3 text-sm"
+                  className="mt-3 space-y-2.5 text-sm"
                 >
                   {links.map(({ label, href }) => (
                     <li key={href}>
                       <Link
-                        className="font-medium text-foreground transition hover:text-primary"
+                        className="text-foreground/75 transition-colors hover:text-brand"
                         href={href}
                       >
                         {label}
@@ -79,21 +79,21 @@ export function SiteFooter() {
 
           <div className="flex flex-col items-start gap-4 lg:items-end">
             <a
-              className="group flex items-center gap-3 rounded-full border border-border/40 bg-background/60 px-4 py-2 text-sm font-semibold text-foreground shadow-sm shadow-primary/10 transition hover:border-primary/50 hover:bg-background hover:shadow-md hover:shadow-primary/20"
+              className="group flex items-center gap-3 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-brand"
               href="https://github.com/futantan/agent-skills.md"
               rel="noopener noreferrer"
               target="_blank"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-ink-foreground">
                 <Github className="h-4 w-4" />
               </span>
               <span className="flex flex-col leading-tight">
-                <span className="text-[0.7rem] uppercase tracking-[0.2em] text-muted-foreground">
+                <span className="text-xs font-normal text-muted-foreground">
                   Open Source
                 </span>
                 <span className="inline-flex items-center gap-2">
                   Star us on GitHub
-                  <span className="text-primary transition group-hover:translate-x-0.5">
+                  <span className="text-brand transition group-hover:translate-x-0.5">
                     →
                   </span>
                 </span>

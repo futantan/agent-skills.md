@@ -1,7 +1,11 @@
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { CarbonAdInCard } from "@/components/carbon-ad";
+import { CarbonAdSlot } from "@/components/carbon-ad";
 import { CodeBlockCommand } from "@/components/code-block-command";
 import { JsonLd } from "@/components/json-ld";
+import {
+  RepositorySquares,
+  versionColor,
+} from "@/components/repository-squares";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
@@ -23,13 +27,12 @@ import {
 } from "@/lib/skill-names";
 import {
   buildInstallCommands,
-  metaDescription,
   repoPath,
   skillGithubUrl,
   skillPath,
+  summarize,
 } from "@/lib/skill-seo";
 import { faqJsonLd } from "@/lib/structured-data";
-import { Copy, GitBranch, Github, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -49,17 +52,19 @@ const versionsLabel = (count: number) =>
   `${number(count)} ${count === 1 ? "version" : "versions"}`;
 
 const TEXT_LINK =
-  "font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary";
-const FACT_PILL =
-  "inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-background/60 px-2.5 py-1 text-xs text-muted-foreground";
-const SECTION_HEADING = "text-lg font-semibold text-foreground sm:text-xl";
+  "font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand";
+const SECTION_HEADING =
+  "font-display text-2xl font-semibold tracking-tight wrap-anywhere text-foreground";
 const SECTION_INTRO = "mt-2 max-w-3xl text-sm leading-6 text-muted-foreground";
+
+// More of the description than a search result shows, short of the longest.
+const DESCRIPTION_LENGTH = 600;
 
 // Below md each row is a card and the cells carry their own labels.
 const CELL = "block md:table-cell md:px-4 md:py-3.5 md:align-top";
 const STAT_CELL = `${CELL} max-md:mt-2.5 max-md:mr-4 max-md:inline-block max-md:text-xs md:text-right md:whitespace-nowrap md:tabular-nums`;
 const HEAD_CELL =
-  "px-4 py-3 text-left font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground";
+  "px-4 py-3 text-left text-[13px] font-medium text-muted-foreground";
 const MOBILE_LABEL = "text-muted-foreground md:hidden";
 
 // A name page's address is lower case; null for a segment that names none.
@@ -140,17 +145,28 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
   const summary = summaryOf(page);
   const faq = skillNameFaq(summary);
   const installCommands = buildInstallCommands(primary.repoId, primary.name);
-  const description = versionText(primary.description)
-    ? metaDescription(primary.description)
-    : null;
+  const description = summarize(
+    versionText(primary.description),
+    DESCRIPTION_LENGTH
+  );
+  const largestShare = versions[0]?.repositories ?? 0;
+  const squaresCaption =
+    versionCount > 1
+      ? `Each square is a repository, colored by the version it carries. ${number(largestShare)} of ${number(repositoryCount)} carry the most common one.`
+      : "Each square is a repository that carries this name.";
   const hiddenVersions = versionCount - versions.length;
+  // Why some squares have no version color.
+  const greyReasons = [
+    hiddenVersions > 0 ? "a version the table below leaves out" : null,
+    unidentified > 0 ? "a description we could not read" : null,
+  ].filter(Boolean);
   const hiddenRepositories = repositoryCount - repositories.length;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-14">
+      <main className="mx-auto container flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs
           items={[
             { name: "skill names", path: SKILL_NAMES_PATH },
@@ -159,52 +175,39 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
         />
         <JsonLd data={faqJsonLd(faq)} />
 
-        <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/60 p-5 shadow-xl shadow-primary/5 sm:p-10">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(100%_100%_at_0%_0%,rgba(56,189,248,0.12),transparent_55%)]" />
-          <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground sm:text-xs sm:tracking-[0.25em]">
-                Agent skill name · in {repositoriesLabel(repositoryCount)}
-              </p>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight wrap-break-word text-foreground sm:text-[2.75rem] sm:leading-[1.1]">
-                {slug} <span className="text-muted-foreground">skill</span>
-              </h1>
-              <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
-                {description ??
-                  `${repositoriesLabel(repositoryCount)} publish a skill named ${slug}.`}
-              </p>
+        {/* One column below lg: both wrappers dissolve so the ad follows the
+            install command. */}
+        <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_23.5rem]">
+          <div className="min-w-0 max-lg:order-1">
+            <h1 className="font-display text-[2.5rem] leading-none font-semibold tracking-[-0.035em] wrap-anywhere text-foreground sm:text-6xl">
+              {slug} <span className="text-brand">skill</span>
+            </h1>
+            <p className="mt-3 text-sm text-muted-foreground sm:text-[15px]">
+              Agent skill name · in {repositoriesLabel(repositoryCount)}
+            </p>
+            <p className="mt-5 max-w-[68ch] text-base leading-7 wrap-break-word text-foreground/80 sm:text-[17px]">
+              {description ||
+                `${repositoriesLabel(repositoryCount)} publish a skill named ${slug}.`}
+            </p>
 
-              <div className="mt-5 flex flex-wrap items-center gap-2">
-                <a
-                  className={`${FACT_PILL} min-w-0 font-mono break-all transition-colors hover:text-primary`}
-                  href={repoPath(primary.repoId)}
-                >
-                  <Github className="h-3.5 w-3.5 shrink-0" />
-                  {primary.repoId}
-                </a>
-                <span className={FACT_PILL}>
-                  <Star className="h-3.5 w-3.5" />
-                  {number(primary.stars)}
-                </span>
-                <a
-                  className={`${FACT_PILL} transition-colors hover:text-primary`}
-                  href="#repositories"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  {repositoriesLabel(repositoryCount)}
-                </a>
-                <a
-                  className={`${FACT_PILL} transition-colors hover:text-primary`}
-                  href="#versions"
-                >
-                  <GitBranch className="h-3.5 w-3.5" />
-                  {versionsLabel(versionCount)}
-                </a>
+            <section aria-labelledby="install" className="mt-8">
+              <h2
+                className="font-display text-lg font-semibold tracking-tight wrap-anywhere text-foreground"
+                id="install"
+              >
+                Install {slug}
+              </h2>
+              <div className="mt-3">
+                <CodeBlockCommand
+                  __bun__={installCommands.bun}
+                  __npm__={installCommands.npm}
+                  __pnpm__={installCommands.pnpm}
+                  __yarn__={installCommands.yarn}
+                />
               </div>
-
-              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
                 <a
-                  className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground transition hover:bg-primary/90"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   href={skillPath(primary.id)}
                 >
                   Read the full SKILL.md
@@ -219,40 +222,50 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
                   GitHub source
                 </a>
               </div>
-            </div>
-            <div className="min-h-32">
-              <CarbonAdInCard />
-            </div>
+              <p className={`${SECTION_INTRO} mt-5`}>
+                This installs the copy from{" "}
+                <a className={TEXT_LINK} href={repoPath(primary.repoId)}>
+                  {primary.repoId}
+                </a>
+                , the most starred repository that publishes {slug} with a full
+                page here. A skill is a SKILL.md file, so it works in Claude
+                Code and in other agents that load skills.
+              </p>
+            </section>
           </div>
+
+          <aside className="contents lg:flex lg:flex-col lg:gap-8">
+            <CarbonAdSlot className="max-lg:order-2 max-sm:-mx-4 max-sm:w-auto" />
+            <div className="border-t border-line pt-5 max-lg:order-3">
+              <dl className="grid grid-cols-3 gap-4">
+                <Figure
+                  href="#repositories"
+                  label={repositoryCount === 1 ? "repository" : "repositories"}
+                  value={number(repositoryCount)}
+                />
+                <Figure
+                  href="#versions"
+                  label={versionCount === 1 ? "version" : "versions"}
+                  value={number(versionCount)}
+                />
+                <Figure label="source stars" value={number(primary.stars)} />
+              </dl>
+              <RepositorySquares
+                className="mt-5"
+                counts={versions.map(({ repositories }) => repositories)}
+                total={repositoryCount}
+              />
+              <p className="mt-3 text-[13px] leading-5 text-muted-foreground">
+                {squaresCaption}
+                {versionCount > 1 && greyReasons.length > 0
+                  ? ` Grey ones have ${greyReasons.join(" or ")}.`
+                  : ""}
+              </p>
+            </div>
+          </aside>
         </div>
 
-        <section aria-labelledby="install" className="pt-10 sm:pt-12">
-          <h2 className={SECTION_HEADING} id="install">
-            Install {slug}
-          </h2>
-          <p className={SECTION_INTRO}>
-            This installs the copy from{" "}
-            <a className={TEXT_LINK} href={repoPath(primary.repoId)}>
-              {primary.repoId}
-            </a>
-            , the most starred repository that publishes {slug} with a full page
-            here. A skill is a SKILL.md file, so it works in Claude Code and in
-            other agents that load skills.
-          </p>
-          <div className="mt-4">
-            <CodeBlockCommand
-              __bun__={installCommands.bun}
-              __npm__={installCommands.npm}
-              __pnpm__={installCommands.pnpm}
-              __yarn__={installCommands.yarn}
-            />
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="versions"
-          className="scroll-mt-24 pt-10 sm:pt-12"
-        >
+        <section aria-labelledby="versions" className="scroll-mt-24 pt-14">
           <h2 className={SECTION_HEADING} id="versions">
             Versions of {slug}
           </h2>
@@ -266,8 +279,8 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
               : ""}
           </p>
 
-          <table className="mt-6 block w-full text-sm md:table md:overflow-hidden md:rounded-2xl md:border md:border-border/40 md:bg-card/50">
-            <thead className="hidden border-b border-border/40 bg-muted/30 md:table-header-group">
+          <table className="mt-6 block w-full text-sm md:table md:overflow-hidden md:rounded-xl md:border md:border-line md:bg-card">
+            <thead className="hidden border-b border-line md:table-header-group">
               <tr>
                 <th className={`${HEAD_CELL} w-12`} scope="col">
                   #
@@ -289,16 +302,21 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
                 </th>
               </tr>
             </thead>
-            <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-border/40">
+            <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-line">
               {versions.map((version, index) => (
                 <tr
                   key={version.skillId}
-                  className="relative block rounded-2xl border border-border/40 bg-card/50 py-4 pr-4 pl-12 transition-colors md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0 md:hover:bg-muted/30"
+                  className="relative block rounded-xl border border-line bg-card py-4 pr-4 pl-12 transition-colors md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0 md:hover:bg-foreground/3"
                 >
                   <td
                     className={`${CELL} font-mono text-xs text-muted-foreground max-md:absolute max-md:top-[1.15rem] max-md:left-4 md:pt-4`}
                   >
-                    {String(index + 1).padStart(2, "0")}
+                    {index + 1}
+                    {/* The version's color among the squares. */}
+                    <span
+                      aria-hidden="true"
+                      className={`mt-1.5 block size-3 rounded-[3px] ${versionColor(index).background}`}
+                    />
                   </td>
                   <th
                     className={`${CELL} text-left leading-6 font-normal md:max-w-md ${
@@ -313,7 +331,7 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
                   </th>
                   <td className={`${CELL} max-md:mt-2`}>
                     <a
-                      className="font-mono text-xs break-all text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+                      className="text-sm font-semibold break-all text-foreground underline-offset-4 transition-colors hover:text-brand hover:underline"
                       href={skillPath(version.skillId)}
                     >
                       {version.repoId}
@@ -335,10 +353,10 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
                     {/* The version's share of every repository with the name. */}
                     <span
                       aria-hidden="true"
-                      className="mt-1.5 ml-auto block h-1 w-20 overflow-hidden rounded-full bg-border/50 max-md:hidden"
+                      className="mt-1.5 ml-auto block h-1 w-20 overflow-hidden rounded-full bg-foreground/8 max-md:hidden"
                     >
                       <span
-                        className="block h-full rounded-full bg-primary/70"
+                        className="block h-full rounded-full bg-primary"
                         style={{
                           width: `${Math.max(4, (version.repositories / repositoryCount) * 100)}%`,
                         }}
@@ -377,10 +395,7 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
           </p>
         </section>
 
-        <section
-          aria-labelledby="repositories"
-          className="scroll-mt-24 pt-10 sm:pt-12"
-        >
+        <section aria-labelledby="repositories" className="scroll-mt-24 pt-14">
           <h2 className={SECTION_HEADING} id="repositories">
             Repositories that carry {slug}
           </h2>
@@ -391,16 +406,18 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
             Each links to the repository&apos;s page here, which lists its
             skills.
           </p>
-          <ul className="mt-4 flex flex-wrap gap-2">
+          <ul className="mt-5 grid border-b border-line sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
             {repositories.map((repository) => (
-              <li key={repository.id} className="min-w-0">
+              <li key={repository.id} className="min-w-0 border-t border-line">
                 <a
-                  className="inline-flex items-center gap-2 rounded-full border border-border/50 bg-card/50 px-3 py-1.5 font-mono text-xs break-all text-foreground transition hover:border-primary/50 hover:text-primary"
+                  className="group flex items-baseline justify-between gap-4 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-brand"
                   href={repoPath(repository.id)}
                 >
-                  {repository.id}
-                  <span className="shrink-0 text-muted-foreground">
-                    ★ {number(repository.stars)}
+                  <span className="min-w-0 truncate font-medium text-foreground group-hover:text-brand">
+                    {repository.id}
+                  </span>
+                  <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
+                    {`★ ${number(repository.stars)}`}
                   </span>
                 </a>
               </li>
@@ -409,7 +426,7 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
         </section>
 
         {related.length > 0 ? (
-          <section aria-labelledby="related" className="pt-10 sm:pt-12">
+          <section aria-labelledby="related" className="pt-14">
             <h2 className={SECTION_HEADING} id="related">
               Related skill names
             </h2>
@@ -417,13 +434,13 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
               {related.map((other) => (
                 <li key={other.slug} className="min-w-0">
                   <a
-                    className="group flex h-full items-baseline justify-between gap-4 rounded-2xl border border-border/40 bg-card/50 px-4 py-3 transition hover:border-border hover:bg-card"
+                    className="group flex h-full items-baseline justify-between gap-4 rounded-xl border border-line bg-card px-4 py-3.5 transition-colors hover:border-brand"
                     href={skillNamePath(other.slug)}
                   >
-                    <span className="min-w-0 font-semibold wrap-break-word text-foreground group-hover:text-primary">
+                    <span className="min-w-0 font-display text-lg font-semibold tracking-tight wrap-anywhere text-foreground group-hover:text-brand">
                       {other.slug}
                     </span>
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    <span className="shrink-0 text-[13px] text-muted-foreground">
                       {repositoriesLabel(other.repositories)}
                     </span>
                   </a>
@@ -433,20 +450,20 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
           </section>
         ) : null}
 
-        <section aria-labelledby="faq" className="pt-10 sm:pt-12">
+        <section aria-labelledby="faq" className="pt-14">
           <h2 className={SECTION_HEADING} id="faq">
             Questions about {slug}
           </h2>
-          <dl className="mt-4 divide-y divide-border/40 rounded-2xl border border-border/40 bg-card/50">
+          <dl className="mt-4 divide-y divide-line border-y border-line">
             {faq.map(({ question, answer, link }) => (
               <div
                 key={question}
-                className="grid grid-cols-1 gap-2 px-4 py-4 sm:px-6 sm:py-5 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:gap-8"
+                className="grid grid-cols-1 gap-2 py-5 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:gap-8"
               >
-                <dt className="font-semibold wrap-break-word text-foreground">
+                <dt className="font-display text-lg leading-6 font-semibold tracking-tight wrap-anywhere text-foreground">
                   {question}
                 </dt>
-                <dd className="text-sm leading-6 wrap-break-word text-muted-foreground">
+                <dd className="max-w-[72ch] text-[15px] leading-7 wrap-anywhere text-foreground/75">
                   {answer}
                   {link ? (
                     <>
@@ -480,6 +497,36 @@ export default async function SkillNamePage(props: SkillNamePageProps) {
       </main>
 
       <SiteFooter />
+    </div>
+  );
+}
+
+function Figure({
+  value,
+  label,
+  href,
+}: {
+  value: string;
+  label: string;
+  href?: string;
+}) {
+  return (
+    <div className="flex flex-col-reverse">
+      <dt className="text-[13px] text-muted-foreground">
+        {href ? (
+          <a
+            className="underline decoration-line underline-offset-4 transition-colors hover:text-brand"
+            href={href}
+          >
+            {label}
+          </a>
+        ) : (
+          label
+        )}
+      </dt>
+      <dd className="font-display text-[1.75rem] leading-9 font-semibold tracking-tight text-foreground tabular-nums">
+        {value}
+      </dd>
     </div>
   );
 }
