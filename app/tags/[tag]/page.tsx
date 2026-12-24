@@ -2,10 +2,8 @@ import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillCard } from "@/components/skill-card";
-import {
-  fetchTagSkillsPage,
-  fetchTagSummary,
-} from "@/lib/browse-queries";
+import { fetchTagSkillsPage, fetchTagSummary } from "@/lib/browse-queries";
+import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,15 +27,12 @@ export async function generateMetadata({
     : "Discover production-ready AI skills shared by the community.";
 
   return {
-    title: `${decodedTag} | Agent Skills`,
-    description,
-    robots: { index: false, follow: true },
-    openGraph: {
-      title: `${decodedTag} | Agent Skills`,
+    ...pageMetadata({
+      title: decodedTag,
       description,
-      url: `/tags/${decodedTag}`,
-      type: "website",
-    },
+      path: `/tags/${encodeURIComponent(decodedTag)}`,
+    }),
+    robots: NOINDEX,
   };
 }
 
@@ -102,7 +97,7 @@ export default async function TagPage({ params, searchParams }: TagPageProps) {
       </section>
 
       <main className="mx-auto container px-6 pb-16 flex-1 w-full">
-        <div className="grid auto-rows-[280px] gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid auto-rows-[264px] gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {skillsPage.items.map((skill, index) => (
             <SkillCard key={skill.id} skill={skill} index={index} />
           ))}

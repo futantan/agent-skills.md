@@ -33,10 +33,12 @@ import {
 } from "@/lib/skill-path";
 import {
   countWords,
+  currentNameIds,
   hashBody,
   rankCandidates,
   selectIndexable,
   stripFrontmatter,
+  withRepositoryCounts,
   type SkillBody,
   type SkillRow,
 } from "@/lib/skill-selection";
@@ -327,24 +329,31 @@ async function loadBodies() {
 async function main() {
   const { dryRun, retryMissing, limit } = parseArgs(process.argv.slice(2));
 
-  const rows = await db
-    .select({
-      id: skillsTable.id,
-      repoId: skillsTable.repoId,
-      name: skillsTable.name,
-      description: skillsTable.description,
-      createdAt: skillsTable.createdAt,
-      stars: reposTable.stars,
-      forks: reposTable.forks,
-      skillsPath: reposTable.skillsPath,
-      bodyHash: skillsTable.bodyHash,
-      bodyFetchedAt: skillsTable.bodyFetchedAt,
-    })
-    .from(skillsTable)
-    .innerJoin(reposTable, eq(reposTable.id, skillsTable.repoId));
+  const rows = withRepositoryCounts(
+    await db
+      .select({
+        id: skillsTable.id,
+        repoId: skillsTable.repoId,
+        name: skillsTable.name,
+        description: skillsTable.description,
+        createdAt: skillsTable.createdAt,
+        stars: reposTable.stars,
+        forks: reposTable.forks,
+        repoUrl: reposTable.url,
+        indexable: skillsTable.indexable,
+        skillsPath: reposTable.skillsPath,
+        bodyHash: skillsTable.bodyHash,
+        bodyFetchedAt: skillsTable.bodyFetchedAt,
+      })
+      .from(skillsTable)
+      .innerJoin(reposTable, eq(reposTable.id, skillsTable.repoId))
+  );
 
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const proven = provenSkills.filter((id) => byId.has(id));
+  const proven = currentNameIds(
+    provenSkills.filter((id) => byId.has(id)),
+    rows
+  );
   const provenIds = new Set(proven);
   const candidates = [
     ...new Set([

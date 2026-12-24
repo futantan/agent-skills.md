@@ -1,31 +1,52 @@
+import { JsonLd } from "@/components/json-ld";
 import { FaqSection } from "@/components/faq-section";
 import { LogoCarouselSection } from "@/components/logo-carousel-section";
+import { RepoCard } from "@/components/repo-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillsExplorer } from "@/components/skills-explorer";
 import { client } from "@/lib/api/orpc";
+import { fetchIndexableRepos } from "@/lib/browse-queries";
+import {
+  collectionPath,
+  COLLECTIONS,
+  COLLECTIONS_PATH,
+} from "@/lib/collections";
+import { guidePath } from "@/lib/guides";
+import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { siteConfig } from "@/lib/site-config";
+import { websiteJsonLd } from "@/lib/structured-data";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
+import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: siteConfig.site.title,
-  description: siteConfig.site.description,
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    title: siteConfig.site.title,
-    description: siteConfig.site.description,
-    url: "/",
-    type: "website",
-  },
-};
+const TOP_REPOS = 6;
+const TEXT_LINK =
+  "font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary";
+
+const TITLE = "Agent Skills and Claude Skills Directory";
+const DESCRIPTION =
+  "Search agent skills and Claude skills for Claude Code, Codex, Cursor and other AI agents. Read each SKILL.md in full and install it with one command.";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 type HomeProps = {
   searchParams?: Promise<SearchParams>;
 };
+
+// A search or a later page repeats skills that have pages of their own, so
+// only the bare home page is indexed.
+export async function generateMetadata({
+  searchParams,
+}: HomeProps): Promise<Metadata> {
+  const { q, page } = (await searchParams) ?? {};
+  const isVariant = q !== undefined || page !== undefined;
+  return {
+    ...pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/" }),
+    // The root layout's template only reaches the segments below this one.
+    title: { absolute: `${TITLE} | ${siteConfig.site.name}` },
+    ...(isVariant ? { robots: NOINDEX } : { alternates: { canonical: "/" } }),
+  };
+}
 
 export default async function Home({ searchParams }: HomeProps) {
   const resolvedSearchParams = await searchParams;
@@ -40,15 +61,20 @@ export default async function Home({ searchParams }: HomeProps) {
   const parsedPage = Number.parseInt(pageParam, 10);
   const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
-  const skillsPage = await client.skills.search({
-    query: query.trim() || undefined,
-    page,
-    pageSize: DEFAULT_PAGE_SIZE,
-  });
+  const [skillsPage, repos] = await Promise.all([
+    client.skills.search({
+      query: query.trim() || undefined,
+      page,
+      pageSize: DEFAULT_PAGE_SIZE,
+    }),
+    fetchIndexableRepos(),
+  ]);
+  const topRepos = repos.slice(0, TOP_REPOS);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
+      <JsonLd data={websiteJsonLd()} />
 
       <div className="flex-1">
         <div className="relative -mt-14 pt-14">
@@ -64,7 +90,7 @@ export default async function Home({ searchParams }: HomeProps) {
 
           {/* Hero Section */}
           <div className="border-b border-border/40">
-            <div className="mx-auto max-w-7xl px-6 py-16 sm:py-24">
+            <div className="mx-auto max-w-7xl px-6 pt-12 pb-16 sm:pt-16 sm:pb-20">
               <div className="mx-auto max-w-2xl text-center">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border/40 bg-muted/30 px-4 py-1.5 text-sm backdrop-blur-sm animate-fade-in">
                   <span className="relative flex h-2 w-2">
@@ -72,7 +98,7 @@ export default async function Home({ searchParams }: HomeProps) {
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-primary"></span>
                   </span>
                   <span className="text-muted-foreground">
-                    {skillsPage.total} Skills Available
+                    {skillsPage.total.toLocaleString("en-US")} Skills Available
                   </span>
                 </div>
 
@@ -82,14 +108,79 @@ export default async function Home({ searchParams }: HomeProps) {
                 </h1>
 
                 <p className="text-lg leading-8 text-muted-foreground animate-fade-in-up [animation-delay:200ms]">
-                  {siteConfig.site.description}
+                  {DESCRIPTION}
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        <SkillsExplorer initialPage={skillsPage} initialQuery={query} />
+        <SkillsExplorer initialPage={skillsPage} initialQuery={query}>
+          <section className="mb-14">
+            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                Top repositories
+              </h2>
+              <Link
+                className="text-sm font-semibold text-foreground transition hover:text-primary"
+                href="/repos"
+              >
+                All {repos.length} repositories{" "}
+                <span className="text-primary">→</span>
+              </Link>
+            </div>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {topRepos.map((repo) => (
+                <li key={repo.id} className="max-sm:nth-[n+4]:hidden">
+                  <RepoCard repo={repo} />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="mb-14">
+            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                Skills by topic
+              </h2>
+              <Link
+                className="text-sm font-semibold text-foreground transition hover:text-primary"
+                href={COLLECTIONS_PATH}
+              >
+                All collections <span className="text-primary">→</span>
+              </Link>
+            </div>
+            <ul className="flex flex-wrap gap-2">
+              {COLLECTIONS.map(({ slug, name }) => (
+                <li key={slug}>
+                  <Link
+                    className="inline-flex items-center rounded-full border border-border/60 bg-background/60 px-4 py-2 text-sm font-medium text-foreground transition hover:border-primary/50 hover:text-primary"
+                    href={collectionPath(slug)}
+                  >
+                    {name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-5 text-sm text-muted-foreground">
+              New to skills? Read{" "}
+              <Link
+                className={TEXT_LINK}
+                href={guidePath("what-are-agent-skills")}
+              >
+                what Agent Skills are
+              </Link>{" "}
+              and{" "}
+              <Link
+                className={TEXT_LINK}
+                href={guidePath("install-agent-skills")}
+              >
+                how to install them
+              </Link>
+              .
+            </p>
+          </section>
+        </SkillsExplorer>
 
         <LogoCarouselSection />
 

@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { currentRepoId } from "./skill-seo";
+
 export const MIN_REPO_STARS = 1000;
 export const MIN_DESCRIPTION_LENGTH = 40;
 export const MAX_PER_REPO = 100;
@@ -9,11 +11,14 @@ export const MAX_INDEXABLE = 5000;
 export type SkillRow = {
   id: string;
   repoId: string;
+  repoUrl: string;
   name: string;
   description: string;
   createdAt: Date;
   stars: number;
   forks: number;
+  // Chosen by the last selection.
+  indexable: boolean;
 };
 
 export type SkillBody = {
@@ -33,17 +38,133 @@ export type Selection = {
   canonical: Map<string, string>;
 };
 
+// A renamed repository is stored under every name it had, all sharing one url.
+// Letter case aside, only the name GitHub uses today is current.
+function isUnderOldName({ repoId, repoUrl }: SkillRow) {
+  return repoId.toLowerCase() !== currentRepoId(repoUrl).toLowerCase();
+}
+
+// Stars and forks are counted when a repository id is synced, so the ids of
+// one repository disagree. Each row gets the highest count its repository has
+// under any id. The copies of a skill across those ids then tie on both, and
+// the ranking picks the one under the current name.
+export function withRepositoryCounts<
+  Row extends Pick<SkillRow, "repoUrl" | "stars" | "forks">,
+>(rows: Row[]): Row[] {
+  const counts = new Map<string, { stars: number; forks: number }>();
+  for (const { repoUrl, stars, forks } of rows) {
+    const known = counts.get(repoUrl);
+    counts.set(repoUrl, {
+      stars: Math.max(known?.stars ?? 0, stars),
+      forks: Math.max(known?.forks ?? 0, forks),
+    });
+  }
+  return rows.map((row) => ({ ...row, ...counts.get(row.repoUrl) }));
+}
+
+// The id GitHub would write: the current name in its own letter case.
+function hasGitHubSpelling({ repoId, repoUrl }: SkillRow) {
+  return repoId === currentRepoId(repoUrl);
+}
+
 function compareRank(left: SkillRow, right: SkillRow) {
   return (
     right.stars - left.stars ||
     right.forks - left.forks ||
+    Number(isUnderOldName(left)) - Number(isUnderOldName(right)) ||
+    // Between equals the page that is indexable keeps its address.
+    Number(right.indexable) - Number(left.indexable) ||
+    // With neither indexable, an id in another letter case is usually an
+    // older row that no sync refreshes: it may have no body to show.
+    Number(hasGitHubSpelling(right)) - Number(hasGitHubSpelling(left)) ||
     left.createdAt.getTime() - right.createdAt.getTime() ||
     (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
   );
 }
 
+// Ids recorded before a repository was renamed, as the ids of the same skills
+// under its current name. An id whose skill has not moved there stays.
+export function currentNameIds(ids: string[], rows: SkillRow[]) {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const current = ids.map((id) => {
+    const row = byId.get(id);
+    if (!row || !isUnderOldName(row)) {
+      return id;
+    }
+    const twinId = currentRepoId(row.repoUrl) + id.slice(row.repoId.length);
+    return byId.has(twinId) ? twinId : id;
+  });
+  return [...new Set(current)];
+}
+
 function groupKey(row: SkillRow) {
   return `${row.name.toLowerCase()}\0${row.description.trim()}`;
+}
+
+// One repository that gives the same description to two names holds one
+// skill twice, as ruvnet/ruflo does in .agents/skills and .claude/skills.
+function repositoryGroupKey(row: SkillRow) {
+  return `${row.repoUrl}\0${row.description.trim()}`;
+}
+
+// Descriptions a generator wrote for every agent of a repository, such as
+// "Agent skill for coder - invoke with $agent-coder". They say nothing a
+// reader could search for.
+const GENERATED_DESCRIPTION = /^Agent skill for \S+ - invoke with \$\S+$/i;
+
+export function isGeneratedDescription(description: string) {
+  return GENERATED_DESCRIPTION.test(description.trim());
+}
+
+export const MIN_TEMPLATE_SKILLS = 10;
+
+function words(value: string) {
+  return value
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+// A description without the words of the skill's own name, so that "Automate
+// Ably tasks via Rube MCP" and "Automate Abstract tasks via Rube MCP" read
+// the same. A name of several words also goes when written as one, as
+// "ActiveCampaign" does for active-campaign.
+export function descriptionTemplate(name: string, description: string) {
+  const nameWords = words(name);
+  const own = new Set(nameWords);
+  for (let start = 0; start < nameWords.length; start++) {
+    for (let end = start + 2; end <= nameWords.length; end++) {
+      own.add(nameWords.slice(start, end).join(""));
+    }
+  }
+  return words(description)
+    .filter((word) => !own.has(word))
+    .join(" ");
+}
+
+function templateKey(row: SkillRow) {
+  return `${row.repoUrl}\0${descriptionTemplate(row.name, row.description)}`;
+}
+
+// Skills whose description is a template: in one repository, at least
+// MIN_TEMPLATE_SKILLS names share it once their own name is taken out. A
+// generator wrote one per app or agent, and they differ in nothing a reader
+// could search for.
+export function templatedSkillIds(rows: SkillRow[]) {
+  const namesByTemplate = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const key = templateKey(row);
+    const names = namesByTemplate.get(key) ?? new Set<string>();
+    namesByTemplate.set(key, names.add(row.name.toLowerCase()));
+  }
+  return new Set(
+    rows
+      .filter(
+        (row) =>
+          namesByTemplate.get(templateKey(row))!.size >= MIN_TEMPLATE_SKILLS
+      )
+      .map(({ id }) => id)
+  );
 }
 
 function characterCount(value: string) {
@@ -51,12 +172,17 @@ function characterCount(value: string) {
 }
 
 // Ranks every skill once: the first row seen in a group is its primary, and the
-// filters and repo cap then apply to primaries only. Proven ids rank first and
-// skip the filters; the ordinary ranking orders them among themselves.
+// filters and repo cap then apply to primaries only. A group is the copies of
+// a skill: the same name and description anywhere, or the same description
+// inside one repository. Rows of a repository stored under several ids must
+// carry equal counts: see withRepositoryCounts. Proven ids rank first and skip
+// the filters; the ordinary ranking orders them among themselves.
 export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
   const provenIds = new Set(proven);
+  const templatedIds = templatedSkillIds(rows);
   const tier = ({ id }: SkillRow) => (provenIds.has(id) ? 0 : 1);
   const primaryByGroup = new Map<string, SkillRow>();
+  const primaryByRepositoryGroup = new Map<string, SkillRow>();
   const primaryOf = new Map<string, string>();
   const repoCounts = new Map<string, number>();
   const candidates: SkillRow[] = [];
@@ -67,18 +193,23 @@ export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
 
   for (const row of ranked) {
     const key = groupKey(row);
-    const primary = primaryByGroup.get(key);
+    const repositoryKey = repositoryGroupKey(row);
+    const primary =
+      primaryByGroup.get(key) ?? primaryByRepositoryGroup.get(repositoryKey);
     if (primary) {
       primaryOf.set(row.id, primary.id);
       continue;
     }
     primaryByGroup.set(key, row);
+    primaryByRepositoryGroup.set(repositoryKey, row);
 
     const isProven = provenIds.has(row.id);
     if (
       !isProven &&
       (row.stars < MIN_REPO_STARS ||
-        characterCount(row.description.trim()) < MIN_DESCRIPTION_LENGTH)
+        characterCount(row.description.trim()) < MIN_DESCRIPTION_LENGTH ||
+        isGeneratedDescription(row.description) ||
+        templatedIds.has(row.id))
     ) {
       continue;
     }

@@ -1,13 +1,16 @@
+import { JsonLd } from "@/components/json-ld";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { client } from "@/lib/api/orpc";
+import { hubMetadata } from "@/lib/page-metadata";
 import {
   parseHubPage,
   skillHubPath,
   skillPath,
   summarize,
 } from "@/lib/skill-seo";
+import { itemListJsonLd } from "@/lib/structured-data";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -23,23 +26,12 @@ const DESCRIPTION =
 export async function generateMetadata({
   searchParams,
 }: SkillsHubProps): Promise<Metadata> {
-  const page = parseHubPage((await searchParams).page);
-  if (!page) {
-    return { robots: { index: false, follow: true } };
-  }
-
-  const title =
-    page > 1
-      ? `Browse Agent Skills, Page ${page} | Agent Skills`
-      : "Browse Agent Skills | Agent Skills";
-  const url = skillHubPath(page);
-
-  return {
-    title,
+  return hubMetadata({
+    title: "Browse Agent Skills",
     description: DESCRIPTION,
-    alternates: { canonical: url },
-    openGraph: { title, description: DESCRIPTION, url, type: "website" },
-  };
+    page: parseHubPage((await searchParams).page),
+    buildPath: skillHubPath,
+  });
 }
 
 export default async function SkillsHubPage({ searchParams }: SkillsHubProps) {
@@ -58,6 +50,12 @@ export default async function SkillsHubPage({ searchParams }: SkillsHubProps) {
       <SiteHeader />
 
       <main className="mx-auto container flex-1 px-6 py-10 sm:py-14">
+        <JsonLd
+          data={itemListJsonLd(
+            skills.items.map(({ id, name }) => ({ name, path: skillPath(id) })),
+            (skills.page - 1) * skills.pageSize + 1
+          )}
+        />
         <div className="mb-10 max-w-2xl">
           <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
             Browse Agent Skills

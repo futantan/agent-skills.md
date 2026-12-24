@@ -28,19 +28,12 @@ type FilePreview =
       maxBytes?: number;
     };
 
-type SkillFrontmatter = {
-  name?: string;
-  description?: string;
-  license?: string;
-};
-
 type SkillFilesExplorerProps = {
   skillId: string;
   skillName: string;
   githubUrl: string;
   initialPreview?: FilePreview | null;
   initialSelectedPath?: string | null;
-  initialFrontmatter?: SkillFrontmatter | null;
 };
 
 export function SkillFilesExplorer({
@@ -49,7 +42,6 @@ export function SkillFilesExplorer({
   githubUrl,
   initialPreview = null,
   initialSelectedPath = null,
-  initialFrontmatter = null,
 }: SkillFilesExplorerProps) {
   const downloadId = skillId
     .split("/")
@@ -124,7 +116,7 @@ export function SkillFilesExplorer({
   const showTree = treeLoading || root;
 
   return (
-    <section className="mt-10 rounded-2xl bg-card/40">
+    <section className="rounded-2xl bg-card/40 lg:mt-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-foreground">Skill Files</h2>
@@ -132,13 +124,16 @@ export function SkillFilesExplorer({
             The files that make up {skillName}.
           </p>
         </div>
-        <a
-          className="inline-flex items-center rounded-full bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground shadow-lg shadow-primary/30 transition hover:bg-primary/90"
-          href={`/api/skills/download/${downloadId}`}
-          rel="nofollow"
-        >
-          Download Skill
-        </a>
+        {/* A form, not a link: crawlers follow links and each zip costs a
+            GitHub request per file. */}
+        <form action={`/api/skills/download/${downloadId}`} method="post">
+          <button
+            className="inline-flex cursor-pointer items-center rounded-full bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground shadow-lg shadow-primary/30 transition hover:bg-primary/90"
+            type="submit"
+          >
+            Download Skill
+          </button>
+        </form>
       </div>
 
       <div
@@ -169,10 +164,7 @@ export function SkillFilesExplorer({
               Loading file preview…
             </p>
           ) : preview ? (
-            <FilePreviewPanel
-              preview={preview}
-              frontmatter={initialFrontmatter}
-            />
+            <FilePreviewPanel preview={preview} />
           ) : (
             <a
               className="flex items-center justify-between gap-4 rounded-2xl border border-border/50 bg-background/40 p-4 text-sm text-muted-foreground transition hover:border-border hover:text-foreground sm:p-6"
@@ -245,24 +237,12 @@ function TreeNode({ node, depth, onSelect, selectedPath }: TreeNodeProps) {
   );
 }
 
-function FilePreviewPanel({
-  preview,
-  frontmatter,
-}: {
-  preview: FilePreview;
-  frontmatter?: SkillFrontmatter | null;
-}) {
+function FilePreviewPanel({ preview }: { preview: FilePreview }) {
   if (preview.kind === "text") {
     const isMarkdown = preview.path.toLowerCase().endsWith(".md");
-    const isSkillMd = preview.path.toLowerCase().endsWith("skill.md");
     const markdownContent = isMarkdown
       ? stripFrontmatter(preview.content)
       : preview.content;
-
-    const hasFrontmatter =
-      isSkillMd &&
-      frontmatter &&
-      (frontmatter.name || frontmatter.description || frontmatter.license);
 
     return (
       <div>
@@ -271,39 +251,8 @@ function FilePreviewPanel({
           <span className="truncate">{preview.path}</span>
         </div>
 
-        {hasFrontmatter ? (
-          <div className="mb-4 rounded-xl border border-border/50 bg-muted/20 p-4 sm:p-5">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-              Skill Metadata
-            </p>
-            <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              {frontmatter.name ? (
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Name
-                  </dt>
-                  <dd className="mt-1 font-semibold text-foreground">
-                    {frontmatter.name}
-                  </dd>
-                </div>
-              ) : null}
-
-              {frontmatter.description ? (
-                <div className="sm:col-span-2 lg:col-span-3">
-                  <dt className="text-xs font-medium text-muted-foreground">
-                    Description
-                  </dt>
-                  <dd className="mt-1 text-foreground/90">
-                    {frontmatter.description}
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-          </div>
-        ) : null}
-
         {isMarkdown ? (
-          <article className="prose prose-neutral max-w-full min-w-0 wrap-break-word rounded-2xl border border-border/60 bg-linear-to-br from-background via-background/80 to-muted/20 p-4 sm:p-5 lg:p-6 shadow-[0_18px_40px_-32px_rgba(0,0,0,0.55)] lg:prose-xl prose-headings:tracking-tight prose-headings:text-foreground prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl prose-p:text-foreground/80 prose-a:text-primary prose-a:decoration-primary/40 prose-a:underline-offset-4 hover:prose-a:decoration-primary prose-strong:text-foreground prose-code:wrap-break-word prose-code:rounded-md prose-code:bg-muted/60 prose-code:px-1.5 prose-code:py-0.5 prose-code:text-foreground prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-xl prose-pre:border prose-pre:border-border/60 prose-pre:bg-muted/30 prose-pre:shadow-inner prose-pre:overflow-x-auto prose-blockquote:rounded-r-lg prose-blockquote:border-l-4 prose-blockquote:border-primary/50 prose-blockquote:bg-muted/30 prose-blockquote:px-4 prose-blockquote:py-2 prose-li:marker:text-primary/60 prose-hr:border-border/60 prose-img:max-w-full prose-table:block prose-table:w-full prose-table:overflow-x-auto prose-th:bg-muted/40 prose-td:border-border/50">
+          <article className="prose prose-neutral max-w-full min-w-0 wrap-break-word rounded-2xl border border-border/60 bg-linear-to-br from-background via-background/80 to-muted/20 p-4 sm:p-5 lg:p-6 shadow-[0_18px_40px_-32px_rgba(0,0,0,0.55)] lg:prose-lg prose-headings:tracking-tight prose-headings:text-foreground prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl prose-p:text-foreground/80 prose-a:text-primary prose-a:decoration-primary/40 prose-a:underline-offset-4 hover:prose-a:decoration-primary prose-strong:text-foreground prose-code:wrap-break-word prose-code:rounded-md prose-code:bg-muted/60 prose-code:px-1.5 prose-code:py-0.5 prose-code:text-foreground prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-xl prose-pre:border prose-pre:border-border/60 prose-pre:bg-muted/30 prose-pre:shadow-inner prose-pre:overflow-x-auto prose-blockquote:rounded-r-lg prose-blockquote:border-l-4 prose-blockquote:border-primary/50 prose-blockquote:bg-muted/30 prose-blockquote:px-4 prose-blockquote:py-2 prose-li:marker:text-primary/60 prose-hr:border-border/60 prose-img:max-w-full prose-table:block prose-table:w-full prose-table:overflow-x-auto prose-th:bg-muted/40 prose-td:border-border/50">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               components={{

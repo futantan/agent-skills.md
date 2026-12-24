@@ -20,6 +20,7 @@ vi.mock("@/db", () => ({
         insert: () => ({
           values: () => ({ onConflictDoUpdate: async () => {} }),
         }),
+        select: () => ({ from: () => ({ where: async () => [] }) }),
         delete: () => ({ where: async () => {} }),
       };
       await callback(tx);
@@ -55,7 +56,7 @@ const encoded = (content: string) => ({
 });
 
 function fakeGitHub(url: string) {
-  if (url.endsWith("/git/trees/main?recursive=1")) {
+  if (url.endsWith("/git/trees/HEAD?recursive=1")) {
     return {
       truncated: false,
       tree: [
@@ -151,14 +152,15 @@ describe("repository refresh and file cache", () => {
   });
 
   it("does not invalidate the cached files if the database transaction fails", async () => {
-    const oldTree = await fetchRepoTree("Acme", "Widget");
+    // A repository no other test has read: the tree cache outlives a test.
+    const oldTree = await fetchRepoTree("Acme", "Gadget");
     state.version = 2;
     state.failTransaction = true;
 
-    await expect(submitRepo("Acme/Widget/skills/celery")).rejects.toThrow(
+    await expect(submitRepo("Acme/Gadget/skills/celery")).rejects.toThrow(
       "database failed"
     );
     expect(state.invalidations).toEqual([]);
-    expect(await fetchRepoTree("Acme", "Widget")).toEqual(oldTree);
+    expect(await fetchRepoTree("Acme", "Gadget")).toEqual(oldTree);
   });
 });

@@ -1,0 +1,18 @@
+import { serverClient } from "@/lib/api/orpc.server";
+import { apiJson, toApiSkill } from "@/lib/api/public-api";
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string[] }> }
+) {
+  const id = decodeURIComponent((await params).id.join("/"));
+  const skill = await serverClient.skills.find({ id });
+  if (!skill) {
+    return apiJson({ error: `No skill with id "${id}".` }, 404);
+  }
+  const copyRepos = await serverClient.skills.copyRepos({
+    id: skill.id,
+    repoUrl: skill.repoUrl,
+  });
+  return apiJson(toApiSkill(skill, copyRepos));
+}

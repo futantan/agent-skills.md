@@ -1,73 +1,90 @@
+import { JsonLd } from "@/components/json-ld";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchCategoriesIndex } from "@/lib/browse-queries";
+import { hubMetadata, NOINDEX } from "@/lib/page-metadata";
+import { absoluteUrl } from "@/lib/site-config";
+import { parseHubPage } from "@/lib/skill-seo";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: "Agent Skills Categories | Agent Skills",
-  description:
-    "Browse Agent Skills categories to explore curated collections, from automation to research and beyond.",
-  alternates: {
-    canonical: "/categories",
-  },
-  openGraph: {
-    title: "Agent Skills Categories | Agent Skills",
-    description:
-      "Browse Agent Skills categories to explore curated collections, from automation to research and beyond.",
-    url: "/categories",
-    type: "website",
-  },
-};
+const DESCRIPTION =
+  "Browse Agent Skills categories to explore curated collections, from automation to research and beyond.";
+
+const categoriesPath = (page: number) =>
+  page > 1 ? `/categories?page=${page}` : "/categories";
 
 type CategoriesPageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({
+  searchParams,
+}: CategoriesPageProps): Promise<Metadata> {
+  const page = parseHubPage((await searchParams).page);
+  const metadata = hubMetadata({
+    title: "Agent Skills Categories",
+    description: DESCRIPTION,
+    page,
+    buildPath: categoriesPath,
+  });
+  if (!page) {
+    return metadata;
+  }
+
+  // Categories with indexable skills come first. A page past them leads only
+  // to noindex pages, so it is noindex itself, without a canonical.
+  const categories = await fetchCategoriesIndex();
+  const startIndex = (page - 1) * DEFAULT_PAGE_SIZE;
+  return categories
+    .slice(startIndex, startIndex + DEFAULT_PAGE_SIZE)
+    .some((category) => category.indexableCount > 0)
+    ? metadata
+    : { ...metadata, alternates: undefined, robots: NOINDEX };
+}
 
 export default async function CategoriesPage({
   searchParams,
 }: CategoriesPageProps) {
-  const resolvedSearchParams = await searchParams;
-  const pageParam =
-    typeof resolvedSearchParams?.page === "string"
-      ? resolvedSearchParams.page
-      : "";
-  const parsedPage = Number.parseInt(pageParam, 10);
-  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const currentPage = parseHubPage((await searchParams).page);
+  if (!currentPage) {
+    notFound();
+  }
+
   const categories = await fetchCategoriesIndex();
   const totalCategories = categories.length;
   const totalPages = Math.max(
     1,
     Math.ceil(totalCategories / DEFAULT_PAGE_SIZE)
   );
-  const currentPage = Math.min(page, totalPages);
+  if (currentPage > totalPages) {
+    notFound();
+  }
+
   const startIndex = (currentPage - 1) * DEFAULT_PAGE_SIZE;
   const pagedCategories = categories.slice(
     startIndex,
     startIndex + DEFAULT_PAGE_SIZE
   );
-  const buildPageHref = (value: number) =>
-    value > 1 ? `/categories?page=${value}` : "/categories";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: "Agent Skills Categories",
     description:
       "Browse Agent Skills categories to explore curated collections.",
-    url: "https://agent-skills.md/categories",
+    url: absoluteUrl("/categories"),
     mainEntity: {
       "@type": "ItemList",
       itemListElement: pagedCategories.map((category, index) => ({
         "@type": "ListItem",
         position: startIndex + index + 1,
         name: category.name,
-        url: `https://agent-skills.md/categories/${encodeURIComponent(
-          category.name
-        )}`,
+        url: absoluteUrl(`/categories/${encodeURIComponent(category.name)}`),
       })),
     },
   };
@@ -77,10 +94,7 @@ export default async function CategoriesPage({
       <SiteHeader />
 
       <main className="relative mx-auto container flex-1 px-6 pt-12 pb-16">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        <JsonLd data={jsonLd} />
         <div className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute inset-x-0 top-0 h-64 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.15),transparent_65%)]" />
           <div className="absolute right-12 top-20 h-28 w-28 rounded-full border border-border/50 bg-muted/30 blur-2xl" />
@@ -124,7 +138,7 @@ export default async function CategoriesPage({
               ))}
             </div>
             <PaginationNav
-              buildHref={buildPageHref}
+              buildHref={categoriesPath}
               currentPage={currentPage}
               totalItems={totalCategories}
               totalPages={totalPages}

@@ -5,6 +5,7 @@ import {
   fetchAuthorSkillsPage,
   fetchAuthorSummary,
 } from "@/lib/browse-queries";
+import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,15 +30,13 @@ export async function generateMetadata({
     : "Discover production-ready AI skills shared by the community.";
 
   return {
-    title: `${displayName} | Agent Skills`,
-    description,
-    robots: { index: false, follow: true },
-    openGraph: {
-      title: `${displayName} | Agent Skills`,
+    ...pageMetadata({
+      title: displayName,
       description,
-      url: `/authors/${decodedAuthor}`,
+      path: `/authors/${encodeURIComponent(decodedAuthor)}`,
       type: "profile",
-    },
+    }),
+    robots: NOINDEX,
   };
 }
 

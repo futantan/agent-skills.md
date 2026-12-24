@@ -9,7 +9,7 @@ import { headers } from 'next/headers'
  *
  * @see {@link https://orpc.dev/docs/adapters/next#optimize-ssr}
  */
-globalThis.$client = createRouterClient(router, {
+export const serverClient = createRouterClient(router, {
   /**
    * Provide initial context if needed.
    *
@@ -21,3 +21,5 @@ globalThis.$client = createRouterClient(router, {
     headers: await headers(), // provide headers if initial context required
   }),
 })
+
+globalThis.$client = serverClient

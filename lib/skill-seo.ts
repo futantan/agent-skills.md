@@ -8,12 +8,46 @@ export function skillPath(id: string) {
   return `/skills/${encodePath(id)}`;
 }
 
+// The same page as Markdown, for agents.
+export function skillMarkdownPath(id: string) {
+  return `${skillPath(id)}.md`;
+}
+
+export const PUBLIC_API_PATH = "/api/v1/skills";
+
+export function skillApiPath(id: string) {
+  return `${PUBLIC_API_PATH}/${encodePath(id)}`;
+}
+
+// A repo page with a single skill says nothing its skill page does not.
+export const REPO_MIN_INDEXABLE_SKILLS = 2;
+
+export function repoPath(repoId: string) {
+  return `/repos/${encodePath(repoId)}`;
+}
+
+// The owner/repo a skill id sits under, or null when the id names no skill.
+export function repoIdOfSkill(skillId: string) {
+  const [owner, repo, ...rest] = skillId.split("/");
+  return owner && repo && rest.some(Boolean) ? `${owner}/${repo}` : null;
+}
+
 // The folder holding the stored SKILL.md, or the repo when its path is unknown.
 export function skillGithubUrl(repoId: string, bodyPath: string | null) {
   const repoUrl = `https://github.com/${encodePath(repoId)}`;
   const folder = bodyPath?.split("/").slice(0, -1).join("/");
   return folder ? `${repoUrl}/tree/HEAD/${encodePath(folder)}` : repoUrl;
 }
+
+// The name people search for; the first heading in SKILL.md often differs.
+export function skillTitle(name: string, repo: string) {
+  return `${name} skill by ${repo}`;
+}
+
+type SkillIndexing = {
+  alternates?: { canonical: string };
+  robots?: { index: false; follow: true };
+};
 
 // A page gets a canonical or noindex, never both.
 export function skillIndexing({
@@ -24,7 +58,7 @@ export function skillIndexing({
   id: string;
   indexable: boolean;
   primaryId: string | null;
-}) {
+}): SkillIndexing {
   if (indexable) {
     return { alternates: { canonical: skillPath(id) } };
   }
@@ -34,9 +68,69 @@ export function skillIndexing({
   return { robots: { index: false, follow: true } };
 }
 
-export function buildInstallCommands(repo: string, skillName: string) {
-  const name = /\s/.test(skillName) ? `"${skillName}"` : skillName;
-  const args = `skills add ${repo} --skill ${name}`;
+// Copies of a skill in other repositories named on its page and in its
+// Markdown version; the rest are counted.
+export const COPY_REPOS_SHOWN = 8;
+
+// The owner/name GitHub reports for a repository today. A renamed repository
+// keeps its old id here, with the new name in its url.
+export function currentRepoId(repoUrl: string) {
+  return repoUrl.replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, "");
+}
+
+// A copy whose primary is the same skill in the same GitHub repository under
+// another id: the repository was renamed, so the old address moves for good.
+export function renamedSkillId({
+  id,
+  repoId,
+  repoUrl,
+  primaryId,
+  primaryRepoId,
+  primaryRepoUrl,
+}: {
+  id: string;
+  repoId: string;
+  repoUrl: string | null;
+  primaryId: string | null;
+  primaryRepoId: string | null;
+  primaryRepoUrl: string | null;
+}) {
+  if (!primaryId || !primaryRepoId || !repoUrl || repoUrl !== primaryRepoUrl) {
+    return null;
+  }
+  const sameSkill =
+    repoId !== primaryRepoId &&
+    id.slice(repoId.length) === primaryId.slice(primaryRepoId.length);
+  return sameSkill ? primaryId : null;
+}
+
+// Repositories known under several ids share a url. The list keeps the one
+// holding the most skills; on a tie, the one named as GitHub names it today.
+export function listOncePerRepository<
+  Repo extends { id: string; url: string; skillCount: number },
+>(repos: Repo[]) {
+  const kept = new Map<string, Repo>();
+  for (const repo of repos) {
+    const other = kept.get(repo.url);
+    const wins =
+      !other ||
+      repo.skillCount > other.skillCount ||
+      (repo.skillCount === other.skillCount &&
+        repo.id === currentRepoId(repo.url));
+    if (wins) {
+      kept.set(repo.url, repo);
+    }
+  }
+  return repos.filter((repo) => kept.get(repo.url) === repo);
+}
+
+// Without a skill name the CLI offers every skill in the repo.
+export function buildInstallCommands(repo: string, skillName?: string) {
+  const quoted =
+    skillName && /\s/.test(skillName) ? `"${skillName}"` : skillName;
+  const args = quoted
+    ? `skills add ${repo} --skill ${quoted}`
+    : `skills add ${repo}`;
   return {
     npm: `npx ${args}`,
     pnpm: `pnpm dlx ${args}`,
@@ -53,6 +147,20 @@ export function summarize(text: string, maxLength: number) {
   const cut = trimmed.slice(0, maxLength);
   const wordEnd = cut.lastIndexOf(" ");
   return `${wordEnd > 0 ? cut.slice(0, wordEnd) : cut}…`;
+}
+
+const META_DESCRIPTION_LENGTH = 160;
+
+// One line that fits a search result snippet.
+export function metaDescription(text: string) {
+  return summarize(text.replace(/\s+/g, " "), META_DESCRIPTION_LENGTH);
+}
+
+// GitHub reports SPDX ids, and NOASSERTION for a license it cannot name.
+export function isRealLicense(
+  license: string | null | undefined
+): license is string {
+  return Boolean(license) && license !== "NOASSERTION";
 }
 
 export function isRealCategory(category: string | null | undefined) {

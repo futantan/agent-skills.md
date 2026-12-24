@@ -1,63 +1,81 @@
+import { JsonLd } from "@/components/json-ld";
 import { PaginationNav } from "@/components/pagination-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchTagsIndex } from "@/lib/browse-queries";
+import { hubMetadata, NOINDEX } from "@/lib/page-metadata";
+import { absoluteUrl } from "@/lib/site-config";
+import { parseHubPage } from "@/lib/skill-seo";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: "Agent Skills Tags | Agent Skills",
-  description:
-    "Browse all Agent Skills tags to find Agent Skills collections by topic, from automation to research and beyond.",
-  alternates: {
-    canonical: "/tags",
-  },
-  openGraph: {
-    title: "Agent Skills Tags | Agent Skills",
-    description:
-      "Browse all Agent Skills tags to find Agent Skills collections by topic, from automation to research and beyond.",
-    url: "/tags",
-    type: "website",
-  },
-};
+const DESCRIPTION =
+  "Browse all Agent Skills tags to find Agent Skills collections by topic, from automation to research and beyond.";
+
+const tagsPath = (page: number) => (page > 1 ? `/tags?page=${page}` : "/tags");
 
 type TagsPageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+export async function generateMetadata({
+  searchParams,
+}: TagsPageProps): Promise<Metadata> {
+  const page = parseHubPage((await searchParams).page);
+  const metadata = hubMetadata({
+    title: "Agent Skills Tags",
+    description: DESCRIPTION,
+    page,
+    buildPath: tagsPath,
+  });
+  if (!page) {
+    return metadata;
+  }
+
+  // Tags with indexable skills come first. A page past them leads only to
+  // noindex pages, so it is noindex itself, without a canonical.
+  const tags = await fetchTagsIndex();
+  const startIndex = (page - 1) * DEFAULT_PAGE_SIZE;
+  return tags
+    .slice(startIndex, startIndex + DEFAULT_PAGE_SIZE)
+    .some((tag) => tag.indexableCount > 0)
+    ? metadata
+    : { ...metadata, alternates: undefined, robots: NOINDEX };
+}
+
 export default async function TagsPage({ searchParams }: TagsPageProps) {
-  const resolvedSearchParams = await searchParams;
-  const pageParam =
-    typeof resolvedSearchParams?.page === "string"
-      ? resolvedSearchParams.page
-      : "";
-  const parsedPage = Number.parseInt(pageParam, 10);
-  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const currentPage = parseHubPage((await searchParams).page);
+  if (!currentPage) {
+    notFound();
+  }
+
   const tags = await fetchTagsIndex();
   const totalTags = tags.length;
   const totalPages = Math.max(1, Math.ceil(totalTags / DEFAULT_PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
+  if (currentPage > totalPages) {
+    notFound();
+  }
+
   const startIndex = (currentPage - 1) * DEFAULT_PAGE_SIZE;
   const pagedTags = tags.slice(startIndex, startIndex + DEFAULT_PAGE_SIZE);
-  const buildPageHref = (value: number) =>
-    value > 1 ? `/tags?page=${value}` : "/tags";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: "Agent Skills Tags",
     description:
       "Browse all Agent Skills tags to find Agent Skills collections by topic.",
-    url: "https://agent-skills.md/tags",
+    url: absoluteUrl("/tags"),
     mainEntity: {
       "@type": "ItemList",
       itemListElement: pagedTags.map((tag, index) => ({
         "@type": "ListItem",
         position: startIndex + index + 1,
         name: tag.name,
-        url: `https://agent-skills.md/tags/${encodeURIComponent(tag.name)}`,
+        url: absoluteUrl(`/tags/${encodeURIComponent(tag.name)}`),
       })),
     },
   };
@@ -67,10 +85,7 @@ export default async function TagsPage({ searchParams }: TagsPageProps) {
       <SiteHeader />
 
       <main className="relative mx-auto container flex-1 px-6 pt-12 pb-16">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        <JsonLd data={jsonLd} />
         <div className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute inset-x-0 top-0 h-64 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.15),transparent_65%)]" />
           <div className="absolute right-12 top-20 h-28 w-28 rounded-full border border-border/50 bg-muted/30 blur-2xl" />
@@ -114,7 +129,7 @@ export default async function TagsPage({ searchParams }: TagsPageProps) {
               ))}
             </div>
             <PaginationNav
-              buildHref={buildPageHref}
+              buildHref={tagsPath}
               currentPage={currentPage}
               totalItems={totalTags}
               totalPages={totalPages}

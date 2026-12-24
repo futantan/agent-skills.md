@@ -4,10 +4,14 @@ import provenSkills from "./proven-skills.json";
 import {
   MAX_INDEXABLE,
   countWords,
+  currentNameIds,
+  descriptionTemplate,
   hashBody,
+  isGeneratedDescription,
   rankCandidates,
   selectIndexable,
   stripFrontmatter,
+  withRepositoryCounts,
   type SkillBody,
   type SkillRow,
 } from "./skill-selection";
@@ -22,11 +26,15 @@ function skill(overrides: Partial<SkillRow> = {}): SkillRow {
   return {
     id: `owner/repo/skill-${nextId}`,
     repoId: "owner/repo",
+    repoUrl: `https://github.com/${overrides.repoId ?? "owner/repo"}`,
     name: `skill-${nextId}`,
-    description: `${DESCRIPTION} ${nextId}`,
+    // Not a word of the name: a description that differs from its
+    // neighbours only by the name is a template.
+    description: `${DESCRIPTION} n${nextId}`,
     createdAt: new Date("2026-01-01T00:00:00Z"),
     stars: 5000,
     forks: 10,
+    indexable: false,
     ...overrides,
   };
 }
@@ -83,6 +91,80 @@ describe("rankCandidates", () => {
     expect(primaryOf.has(primary.id)).toBe(false);
   });
 
+  it("takes two names with one description in one repository for one skill", () => {
+    const shared = { description: DESCRIPTION, repoId: "ruvnet/ruflo" };
+    const first = skill({ ...shared, id: "ruvnet/ruflo/AgentDB Advanced" });
+    const twin = skill({ ...shared, id: "ruvnet/ruflo/agentdb-advanced" });
+    // The same description under another name elsewhere is another skill.
+    const elsewhere = skill({ description: DESCRIPTION, repoId: "other/repo" });
+
+    const { candidates, primaryOf } = rankCandidates([twin, elsewhere, first]);
+
+    expect(ids(candidates).sort()).toEqual([elsewhere.id, first.id].sort());
+    expect(primaryOf.get(twin.id)).toBe(first.id);
+  });
+
+  it("leaves out a description written by a generator", () => {
+    const generated = skill({
+      description:
+        "Agent skill for code-analyzer - invoke with $agent-code-analyzer",
+    });
+    const written = skill({
+      description: "Agent skill for reviewing pull requests against the ADRs.",
+    });
+
+    expect(ids(rankCandidates([generated, written]).candidates)).toEqual([
+      written.id,
+    ]);
+    expect(ids(rankCandidates([generated], [generated.id]).candidates)).toEqual(
+      [generated.id]
+    );
+    expect(
+      isGeneratedDescription(
+        "  agent skill for coder - invoke with $agent-coder\n"
+      )
+    ).toBe(true);
+  });
+
+  it("leaves out a description ten skills of a repository share but for their name", () => {
+    const templated = (apps: string[], repoId = "owner/repo") =>
+      apps.map((app) =>
+        skill({
+          repoId,
+          id: `${repoId}/${app}-automation`,
+          name: `${app}-automation`,
+          description: `Automate ${app.replace("-", " ")} tasks via Rube MCP (Composio). Always search tools first.`,
+        })
+      );
+    const apps =
+      "ably abstract airtable asana bitly box calendly canva active-campaign";
+    const nine = templated(apps.split(" "));
+    const tenth = skill({
+      id: "owner/repo/google-sheets-automation",
+      name: "google-sheets-automation",
+      description:
+        "Automate GoogleSheets tasks via Rube MCP (Composio). Always search tools first.",
+    });
+    const written = skill({
+      id: "owner/repo/ahrefs-automation",
+      name: "ahrefs-automation",
+      description:
+        "Automate SEO research with Ahrefs: backlink profiles, keywords and rankings.",
+    });
+    const elsewhere = templated(["zoom"], "other/repo");
+
+    expect(ids(rankCandidates([...nine, written]).candidates)).toHaveLength(10);
+    expect(
+      ids(rankCandidates([...nine, tenth, written, ...elsewhere]).candidates)
+    ).toEqual([elsewhere[0].id, written.id]);
+    expect(
+      ids(rankCandidates([...nine, tenth], [tenth.id]).candidates)
+    ).toEqual([tenth.id]);
+    expect(
+      descriptionTemplate("日本語-翻訳", "日本語 翻訳: このファイル")
+    ).toBe("このファイル");
+  });
+
   it("does not promote a copy when its primary fails a filter", () => {
     const primary = skill({ name: "x", description: DESCRIPTION, stars: 500 });
     const copy = skill({ name: "x", description: DESCRIPTION, stars: 100 });
@@ -134,6 +216,115 @@ describe("rankCandidates", () => {
       high.id,
       low.id,
     ]);
+  });
+});
+
+describe("renamed repositories", () => {
+  // openclaw/openclaw was steipete/clawdis; both ids are stored, with one url.
+  const url = "https://github.com/openclaw/openclaw";
+  const shared = { name: "gog", description: DESCRIPTION, repoUrl: url };
+  const oldName = skill({
+    ...shared,
+    id: "steipete/clawdis/gog",
+    repoId: "steipete/clawdis",
+    createdAt: new Date("2025-06-01T00:00:00Z"),
+  });
+  const currentName = skill({
+    ...shared,
+    id: "openclaw/openclaw/gog",
+    repoId: "openclaw/openclaw",
+    createdAt: new Date("2026-12-01T00:00:00Z"),
+  });
+
+  it("makes the copy under the current name the primary, though it is newer", () => {
+    const { candidates, primaryOf } = rankCandidates([oldName, currentName]);
+
+    expect(ids(candidates)).toEqual([currentName.id]);
+    expect(primaryOf.get(oldName.id)).toBe(currentName.id);
+  });
+
+  it("takes another letter case for the current name, after GitHub's spelling", () => {
+    const otherCase = skill({
+      ...shared,
+      id: "OpenClaw/OpenClaw/gog",
+      repoId: "OpenClaw/OpenClaw",
+      createdAt: new Date("2025-01-01T00:00:00Z"),
+    });
+    const olderOldName = {
+      ...oldName,
+      createdAt: new Date("2024-01-01T00:00:00Z"),
+    };
+
+    expect(ids(rankCandidates([olderOldName, otherCase]).candidates)).toEqual([
+      otherCase.id,
+    ]);
+    // Older, but GitHub writes the name as currentName has it.
+    expect(ids(rankCandidates([otherCase, currentName]).candidates)).toEqual([
+      currentName.id,
+    ]);
+  });
+
+  it("keeps the indexable one of two equals, but not under an old name", () => {
+    const otherCase = skill({
+      ...shared,
+      id: "OpenClaw/OpenClaw/gog",
+      repoId: "OpenClaw/OpenClaw",
+      createdAt: new Date("2027-01-01T00:00:00Z"),
+      indexable: true,
+    });
+    const indexableOldName = { ...oldName, indexable: true };
+
+    expect(ids(rankCandidates([currentName, otherCase]).candidates)).toEqual([
+      otherCase.id,
+    ]);
+    expect(
+      ids(rankCandidates([indexableOldName, currentName]).candidates)
+    ).toEqual([currentName.id]);
+  });
+
+  it("still ranks a more starred repository first", () => {
+    const elsewhere = skill({
+      name: "gog",
+      description: DESCRIPTION,
+      stars: 9000,
+    });
+    const indexableCurrentName = { ...currentName, indexable: true };
+
+    expect(
+      ids(rankCandidates([oldName, indexableCurrentName, elsewhere]).candidates)
+    ).toEqual([elsewhere.id]);
+  });
+
+  it("gives the ids of one repository its highest counts", () => {
+    const stale = { ...oldName, stars: 6000, forks: 3 };
+    const fresh = { ...currentName, stars: 5900, forks: 40 };
+    const other = skill({ stars: 10, forks: 1 });
+    const counted = withRepositoryCounts([stale, fresh, other]);
+
+    expect(counted.map(({ stars, forks }) => [stars, forks])).toEqual([
+      [6000, 40],
+      [6000, 40],
+      [10, 1],
+    ]);
+    // Without it the stale count would keep the old name first.
+    expect(ids(rankCandidates([stale, fresh]).candidates)).toEqual([stale.id]);
+    expect(ids(rankCandidates(counted.slice(0, 2)).candidates)).toEqual([
+      fresh.id,
+    ]);
+  });
+
+  it("maps recorded ids to the same skill under the current name", () => {
+    const unmoved = skill({
+      ...shared,
+      id: "steipete/clawdis/bird",
+      repoId: "steipete/clawdis",
+      name: "bird",
+    });
+    const rows = [oldName, currentName, unmoved];
+
+    expect(
+      currentNameIds([oldName.id, unmoved.id, currentName.id, "gone/x/y"], rows)
+    ).toEqual([currentName.id, unmoved.id, "gone/x/y"]);
   });
 });
 

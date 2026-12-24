@@ -1,3 +1,5 @@
+import { timedCache } from "@/lib/timed-cache";
+
 const API_BASE = "https://api.github.com";
 
 export type RepoTreeEntry = {
@@ -15,43 +17,65 @@ export type FileNode = {
   children?: FileNode[];
 };
 
-type RepoInfo = {
-  default_branch: string;
-};
-
 type RepoTreeResponse = {
   tree: RepoTreeEntry[];
   truncated: boolean;
 };
 
+// Every skill page a browser opens and every zip download asks for its
+// repository's tree. Kept in memory, a repository costs one GitHub request an
+// hour however many of its skills are opened. Next's data cache cannot do
+// this for the largest repositories: it refuses anything over 2 MB.
+const cachedRepoTree = timedCache<RepoTreeEntry[]>({
+  ttlMs: 60 * 60 * 1000,
+  errorTtlMs: 10 * 60 * 1000,
+  // About 250 bytes an entry; the largest tree GitHub returns has 100,000.
+  maxWeight: 300_000,
+  weigh: (entries) => entries.length,
+});
+
 // GitHub treats owner and repository names case-insensitively.
+const repoKey = (owner: string, repo: string) =>
+  `${owner}/${repo}`.toLowerCase();
+
 export function repoFilesCacheTag(owner: string, repo: string) {
-  return `github-repo-files:${owner.toLowerCase()}/${repo.toLowerCase()}`;
+  return `github-repo-files:${repoKey(owner, repo)}`;
 }
 
-export async function fetchRepoTree(
+// After a repository is read again its remembered tree is out of date, for
+// every token that asked for it.
+export function forgetRepoTree(owner: string, repo: string) {
+  const prefix = `${repoKey(owner, repo)}\n`;
+  cachedRepoTree.forget((key) => key.startsWith(prefix));
+}
+
+export function fetchRepoTree(
   owner: string,
   repo: string,
   token?: string
 ): Promise<RepoTreeEntry[]> {
-  const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
-  const tag = repoFilesCacheTag(owner, repo);
-  const repoInfo = await getJson<RepoInfo>(
-    `${API_BASE}/repos/${owner}/${repo}`,
-    headers,
-    tag
-  );
-  const treeResponse = await getJson<RepoTreeResponse>(
-    `${API_BASE}/repos/${owner}/${repo}/git/trees/${repoInfo.default_branch}?recursive=1`,
-    headers,
-    tag
-  );
+  // A caller's own token may see what the site's token does not.
+  const key = `${repoKey(owner, repo)}\n${token ?? ""}`;
+  return cachedRepoTree(key, async () => {
+    const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+    // HEAD is the default branch, without asking for its name first.
+    const treeResponse = await getJson<RepoTreeResponse>(
+      `${API_BASE}/repos/${owner}/${repo}/git/trees/HEAD?recursive=1`,
+      headers,
+      { cache: "no-store" }
+    );
 
-  if (treeResponse.truncated) {
-    throw new Error("Repository tree is too large to fetch.");
-  }
+    if (treeResponse.truncated) {
+      throw new Error("Repository tree is too large to fetch.");
+    }
 
-  return treeResponse.tree;
+    return treeResponse.tree.map(({ path, type, sha, size }) => ({
+      path,
+      type,
+      sha,
+      size,
+    }));
+  });
 }
 
 export async function fetchBlobContent(
@@ -82,7 +106,7 @@ export async function fetchFileContent(
   return getJson(
     `${API_BASE}/repos/${owner}/${repo}/contents/${path}`,
     headers,
-    repoFilesCacheTag(owner, repo)
+    { next: { revalidate: 3600, tags: [repoFilesCacheTag(owner, repo)] } }
   );
 }
 
@@ -175,7 +199,7 @@ function sortTree(node: FileNode) {
 async function getJson<T>(
   url: string,
   headers?: Record<string, string>,
-  tag?: string
+  caching: RequestInit = { next: { revalidate: 3600 } }
 ) {
   const response = await fetch(url, {
     headers: {
@@ -183,19 +207,11 @@ async function getJson<T>(
       "User-Agent": "agent-skills",
       ...headers,
     },
-    next: {
-      revalidate: 3600,
-      ...(tag ? { tags: [tag] } : {}),
-    },
+    ...caching,
   });
   if (!response.ok) {
-    const errorBody = await response.text();
-    console.error("GitHub API request failed:", {
-      url,
-      status: response.status,
-      statusText: response.statusText,
-      body: errorBody,
-    });
+    await response.text();
+    console.warn(`GitHub API ${response.status} for ${url}`);
     throw new Error(
       `Failed to fetch ${url}: ${response.status} ${response.statusText}`
     );
