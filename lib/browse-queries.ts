@@ -28,6 +28,7 @@ import {
   eq,
   inArray,
   isNotNull,
+  ne,
   not,
   sql,
   type SQL,
@@ -628,6 +629,29 @@ export const fetchRepoPage = unstable_cache(
             .offset(REPO_PAGE_SKILL_LIMIT)
         : [];
 
+    // How many other repositories carry a copy of each skill, counted as on the
+    // skill's own page: by address, so a renamed repository counts once.
+    const copies = await db
+      .select({
+        skillId: sql<string>`${skillsTable.canonicalSkillId}`,
+        repositories: sql<number>`count(distinct ${reposTable.url})::int`,
+      })
+      .from(skillsTable)
+      .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
+      .where(
+        and(
+          inArray(
+            skillsTable.canonicalSkillId,
+            [...rows, ...moreIndexable].map(({ id }) => id)
+          ),
+          ne(reposTable.url, repo.url)
+        )
+      )
+      .groupBy(skillsTable.canonicalSkillId);
+    const copyCounts = new Map(
+      copies.map(({ skillId, repositories }) => [skillId, repositories])
+    );
+
     // The author most of its skills name: the page links to their showcase.
     const [author] = await db
       .select({ slug: sql<string>`${skillsTable.authorSlug}` })
@@ -648,12 +672,13 @@ export const fetchRepoPage = unstable_cache(
           name,
           description,
           indexable,
+          copyRepositories: copyCounts.get(id) ?? 0,
         })
       ),
       totalSkills: rows[0]?.total ?? 0,
     };
   },
-  ["browse:repo-page:all-indexable:author"],
+  ["browse:repo-page:all-indexable:author:copies"],
   { revalidate: BROWSE_REVALIDATE_SECONDS }
 );
 
