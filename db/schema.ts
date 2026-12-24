@@ -44,7 +44,10 @@ export const skillsTable = pgTable(
     name: varchar({ length: 128 }).notNull(),
     description: text().notNull(),
     category: varchar({ length: 64 }),
-    tags: text().array().notNull().default(sql`'{}'::text[]`),
+    tags: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     authorName: varchar({ length: 128 }),
     authorUrl: varchar({ length: 512 }),
     authorAvatarUrl: varchar({ length: 512 }),
@@ -72,7 +75,20 @@ export const skillsTable = pgTable(
     // Index for name searches - partial optimization for LIKE 'prefix%'
     index("skills_name_idx").on(table.name),
     // Partial index for the small selected set (sitemap, related links)
-    index("skills_indexable_idx").on(table.indexable).where(sql`"indexable"`),
+    index("skills_indexable_idx")
+      .on(table.indexable)
+      .where(sql`"indexable"`),
+    // The copies of a skill: read on every skill page, API and Markdown answer
+    index("skills_canonical_skill_id_idx")
+      .on(table.canonicalSkillId)
+      .where(sql`"canonicalSkillId" is not null`),
+    // A name page reads every skill that carries its name, in any letter case
+    index("skills_lower_name_idx").on(sql`lower(${table.name})`),
+    // Trigrams (pg_trgm) let search answer ILIKE '%query%' without a scan
+    index("skills_name_trgm_idx").using("gin", table.name.op("gin_trgm_ops")),
+    index("skills_description_trgm_idx").using(
+      "gin",
+      table.description.op("gin_trgm_ops")
+    ),
   ]
 );
-
