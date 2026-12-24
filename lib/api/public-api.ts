@@ -49,6 +49,8 @@ export function toApiSkillSummary(skill: Skill) {
 }
 
 // copyRepos: the other repositories that publish the skill, most starred first.
+// A skill removed from its repository carries the date of the check that found
+// it missing and no install command: the command would fail.
 export function toApiSkill(
   skill: SkillDetail,
   copyRepos: { url: string; stars: number }[] = []
@@ -70,8 +72,14 @@ export function toApiSkill(
       license: isRealLicense(skill.repoLicense) ? skill.repoLicense : null,
     },
     ...skillLinks(skill.id),
-    githubUrl: skillGithubUrl(skill.repoId, skill.bodyPath),
-    install: buildInstallCommands(skill.repoId, skill.name),
+    githubUrl: skillGithubUrl(
+      skill.repoId,
+      skill.goneAt ? null : skill.bodyPath
+    ),
+    removedUpstream: skill.goneAt?.toISOString().slice(0, 10) ?? null,
+    install: skill.goneAt
+      ? null
+      : buildInstallCommands(skill.repoId, skill.name),
     alsoIn: copyRepos.map(({ url, stars }) => ({
       repository: currentRepoId(url),
       url,

@@ -14,6 +14,7 @@ This repository is public: figures, the baseline included, stay in the maintaine
 
 ## 2026-12-24, second batch
 
+- `/api/v1/skills/{id}` gives a removed skill `removedUpstream` with the date of the check and `install: null` → assistants stop handing out a command that fails → 2027-01-20
 - A skill removed from its repository says so on its page and in its Markdown version, with the stored copy and without the install command → fewer readers and assistants handed a command that fails; visits and copy events on those pages → 2027-01-20
 - Relative links inside a SKILL.md lead to the file on GitHub instead of an address that does not exist here; about a quarter of the indexable skill pages had such links → 404s in Search Console, share of crawl requests that get a 404 → 2027-01-20
 - Skill pages whose SKILL.md was removed upstream leave the indexable set, unless readers still open them, and living skills take their places; the selection skips rows marked `goneAt` → indexable pages whose file exists upstream, share of crawled pages that get indexed → 2027-01-20
