@@ -34,13 +34,28 @@ const cachedRepoTree = timedCache<RepoTreeEntry[]>({
   weigh: (entries) => entries.length,
 });
 
+// GitHub treats owner and repository names case-insensitively.
+const repoKey = (owner: string, repo: string) =>
+  `${owner}/${repo}`.toLowerCase();
+
+export function repoFilesCacheTag(owner: string, repo: string) {
+  return `github-repo-files:${repoKey(owner, repo)}`;
+}
+
+// After a repository is read again its remembered tree is out of date, for
+// every token that asked for it.
+export function forgetRepoTree(owner: string, repo: string) {
+  const prefix = `${repoKey(owner, repo)}\n`;
+  cachedRepoTree.forget((key) => key.startsWith(prefix));
+}
+
 export function fetchRepoTree(
   owner: string,
   repo: string,
   token?: string
 ): Promise<RepoTreeEntry[]> {
   // A caller's own token may see what the site's token does not.
-  const key = `${owner}/${repo}`.toLowerCase() + `\n${token ?? ""}`;
+  const key = `${repoKey(owner, repo)}\n${token ?? ""}`;
   return cachedRepoTree(key, async () => {
     const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
     // HEAD is the default branch, without asking for its name first.
@@ -90,7 +105,8 @@ export async function fetchFileContent(
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
   return getJson(
     `${API_BASE}/repos/${owner}/${repo}/contents/${path}`,
-    headers
+    headers,
+    { next: { revalidate: 3600, tags: [repoFilesCacheTag(owner, repo)] } }
   );
 }
 

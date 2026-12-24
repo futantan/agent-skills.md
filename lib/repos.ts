@@ -1,9 +1,11 @@
 import { db } from "@/db";
 import { reposTable, skillsTable } from "@/db/schema";
 import { getAuthorSlug } from "@/lib/author-utils";
+import { forgetRepoTree, repoFilesCacheTag } from "@/lib/github-files";
 import { skillsToRemove } from "@/lib/skill-sync";
 import { fetchSkillsFromRepo, parseGitHubRepo } from "@/lib/skills-parser";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { revalidateTag } from "next/cache";
 
 type GitHubRepoInfo = {
   html_url?: string;
@@ -274,6 +276,11 @@ export async function submitRepo(repoInput: string, token?: string) {
       }
     }
   });
+
+  // A refreshed listing should not keep serving cached repository files.
+  // Expire only mutable repo data; blob SHAs are immutable.
+  forgetRepoTree(parsed.owner, parsed.repo);
+  revalidateTag(repoFilesCacheTag(parsed.owner, parsed.repo), { expire: 0 });
 
   return {
     repoId,

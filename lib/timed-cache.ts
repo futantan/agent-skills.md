@@ -13,6 +13,7 @@ type TimedCacheOptions<T> = {
 // Remembers what `load` answered for a key, in this process's memory. Callers
 // that ask while a load is running share its promise. Once the stored values
 // weigh more than `maxWeight`, the ones loaded longest ago are dropped.
+// `forget` drops the keys it is asked about, so their next read loads again.
 export function timedCache<T>({
   ttlMs,
   errorTtlMs,
@@ -28,7 +29,7 @@ export function timedCache<T>({
     entries.delete(key);
   };
 
-  return function get(key: string, load: () => Promise<T>): Promise<T> {
+  function get(key: string, load: () => Promise<T>): Promise<T> {
     const hit = entries.get(key);
     if (hit && hit.expires > now()) {
       return hit.value;
@@ -62,5 +63,15 @@ export function timedCache<T>({
       }
     );
     return entry.value;
-  };
+  }
+
+  function forget(matches: (key: string) => boolean) {
+    for (const key of [...entries.keys()]) {
+      if (matches(key)) {
+        drop(key);
+      }
+    }
+  }
+
+  return Object.assign(get, { forget });
 }

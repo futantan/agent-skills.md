@@ -69,6 +69,39 @@ describe("timedCache", () => {
     await expect(failing()).rejects.toThrow("attempt 2");
   });
 
+  it("forgets only the keys it is asked to, and their weight", async () => {
+    const { loads, get, load } = setup(4);
+
+    await load("a\n1", ["1", "2"]);
+    await load("a\n2", ["1", "2"]);
+    get.forget((key) => key.startsWith("a\n"));
+    // Room for both again: the forgotten weight no longer counts.
+    await load("b", ["1", "2"]);
+    await load("a\n1", ["again"]);
+    await load("b", ["again"]);
+
+    expect(loads).toEqual(["a\n1", "a\n2", "b", "a\n1"]);
+  });
+
+  it("does not keep a load that was forgotten while it ran", async () => {
+    const { loads, get, load } = setup();
+    let finish: (value: string[]) => void = () => {};
+    const slow = get(
+      "a",
+      () =>
+        new Promise<string[]>((resolve) => {
+          finish = resolve;
+        })
+    );
+
+    get.forget(() => true);
+    finish(["stale"]);
+
+    expect(await slow).toEqual(["stale"]);
+    expect(await load("a", ["fresh"])).toEqual(["fresh"]);
+    expect(loads).toEqual(["a"]);
+  });
+
   it("drops the values loaded longest ago once over the weight limit", async () => {
     const { loads, load } = setup(5);
 
