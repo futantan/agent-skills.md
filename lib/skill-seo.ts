@@ -39,6 +39,30 @@ export function skillGithubUrl(repoId: string, bodyPath: string | null) {
   return folder ? `${repoUrl}/tree/HEAD/${encodePath(folder)}` : repoUrl;
 }
 
+// Where an address written in a repository's file leads. A relative one, such as
+// "references/forms.md", counts from the file's folder on GitHub, not from the
+// page that shows the file; one that starts with a slash from the top of the
+// repository. "raw" gives the file itself, for images.
+export function repoFileLink(
+  repoId: string,
+  filePath: string,
+  url: string,
+  view: "blob" | "raw" = "blob"
+) {
+  if (url === "" || /^(#|\/\/|[a-z][a-z\d+.-]*:)/i.test(url)) {
+    return url;
+  }
+  const root = `https://github.com/${encodePath(repoId)}/${view}/HEAD/`;
+  let link: string;
+  try {
+    link = new URL(url.replace(/^\/+/, root), root + encodePath(filePath)).href;
+  } catch {
+    return undefined;
+  }
+  // More ".." than there are folders would leave the repository.
+  return link.startsWith(root) ? link : undefined;
+}
+
 // The name people search for; the first heading in SKILL.md often differs.
 export function skillTitle(name: string, repo: string) {
   return `${name} skill by ${repo}`;

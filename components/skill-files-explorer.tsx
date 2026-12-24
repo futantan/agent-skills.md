@@ -1,9 +1,10 @@
 "use client";
 
 import { client } from "@/lib/api/orpc";
+import { repoFileLink, repoIdOfSkill } from "@/lib/skill-seo";
 import { Download, FileText, Folder } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 type FileNode = {
@@ -213,7 +214,7 @@ export function SkillFilesExplorer({
               Loading file preview…
             </p>
           ) : preview ? (
-            <FilePreviewPanel preview={preview} />
+            <FilePreviewPanel preview={preview} skillId={skillId} />
           ) : (
             <a
               className="group flex items-center justify-between gap-4 p-5 text-sm text-foreground sm:p-6"
@@ -286,7 +287,13 @@ function TreeNode({ node, depth, onSelect, selectedPath }: TreeNodeProps) {
   );
 }
 
-function FilePreviewPanel({ preview }: { preview: FilePreview }) {
+function FilePreviewPanel({
+  preview,
+  skillId,
+}: {
+  preview: FilePreview;
+  skillId: string;
+}) {
   if (preview.kind === "text") {
     const isMarkdown = preview.path.toLowerCase().endsWith(".md");
     const markdownContent = isMarkdown
@@ -303,6 +310,14 @@ function FilePreviewPanel({ preview }: { preview: FilePreview }) {
           <article className="prose prose-neutral max-w-[72ch] min-w-0 wrap-break-word px-5 py-6 sm:px-8 sm:py-8 prose-headings:scroll-mt-20 prose-headings:font-display prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-foreground prose-h2:text-[1.75rem] prose-h3:text-[1.375rem] prose-h4:text-lg prose-p:text-foreground/85 prose-li:text-foreground/85 prose-a:text-brand prose-a:decoration-brand/40 prose-a:underline-offset-4 hover:prose-a:decoration-brand prose-strong:text-foreground prose-code:wrap-break-word prose-code:rounded prose-code:bg-foreground/6 prose-code:px-1.5 prose-code:py-0.5 prose-code:font-medium prose-code:text-foreground prose-code:before:content-none prose-code:after:content-none prose-pre:overflow-x-auto prose-pre:rounded-lg prose-pre:border prose-pre:border-line prose-pre:bg-foreground/3 prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:font-normal prose-blockquote:border-l-2 prose-blockquote:border-brand prose-blockquote:font-normal prose-li:marker:text-brand prose-hr:border-line prose-img:max-w-full prose-table:block prose-table:w-full prose-table:overflow-x-auto prose-td:border-line [&>:first-child]:mt-0">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
+              urlTransform={(url, key) =>
+                repoFileLink(
+                  repoIdOfSkill(skillId) ?? skillId,
+                  preview.path,
+                  defaultUrlTransform(url),
+                  key === "src" ? "raw" : "blob"
+                )
+              }
               components={{
                 h1: ({ children, ...props }) => <h2 {...props}>{children}</h2>,
                 h2: ({ children, ...props }) => <h3 {...props}>{children}</h3>,

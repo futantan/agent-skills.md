@@ -14,6 +14,7 @@ This repository is public: figures, the baseline included, stay in the maintaine
 
 ## 2026-12-24, second batch
 
+- Relative links inside a SKILL.md lead to the file on GitHub instead of an address that does not exist here; about a quarter of the indexable skill pages had such links → 404s in Search Console, share of crawl requests that get a 404 → 2027-01-20
 - Skill pages whose SKILL.md was removed upstream leave the indexable set, unless readers still open them, and living skills take their places; the selection skips rows marked `goneAt` → indexable pages whose file exists upstream, share of crawled pages that get indexed → 2027-01-20
 - `/skills/new` lists skills from new repositories after a review → pages indexed of type new, visitors looking for new skills → 2027-01-07, 2027-01-20
 - `/sitemap.xml` keeps the hubs, every skill name, repository and author page, and of the skill pages those readers have opened, the trending ones and those of new repositories; about 4,200 other skill pages leave it but stay indexable and stay in `/sitemap-all.xml`, which IndexNow reads → share of sampled URLs that Google has crawled or indexed → 2027-01-07, 2027-01-20

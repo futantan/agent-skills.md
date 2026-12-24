@@ -9,6 +9,7 @@ import {
   currentRepoId,
   listOncePerRepository,
   renamedSkillId,
+  repoFileLink,
   repoIdOfSkill,
   repoPath,
   skillGithubUrl,
@@ -144,6 +145,49 @@ describe("skillGithubUrl", () => {
   it("falls back to the repo for a root file or an unknown path", () => {
     expect(skillGithubUrl("o/r", "SKILL.md")).toBe("https://github.com/o/r");
     expect(skillGithubUrl("o/r", null)).toBe("https://github.com/o/r");
+  });
+});
+
+describe("repoFileLink", () => {
+  const link = (url: string, view?: "blob" | "raw") =>
+    repoFileLink("owner/repo", "skills/pdf tools/SKILL.md", url, view);
+
+  it("counts a relative address from the file's folder on GitHub", () => {
+    const folder = "https://github.com/owner/repo/blob/HEAD/skills";
+    expect(link("references/forms.md#fields")).toBe(
+      `${folder}/pdf%20tools/references/forms.md#fields`
+    );
+    expect(link("./my file.md")).toBe(`${folder}/pdf%20tools/my%20file.md`);
+    expect(link("../docx/SKILL.md")).toBe(`${folder}/docx/SKILL.md`);
+  });
+
+  it("counts a leading slash from the top of the repository", () => {
+    expect(link("/docs/setup.md")).toBe(
+      "https://github.com/owner/repo/blob/HEAD/docs/setup.md"
+    );
+  });
+
+  it("gives the file itself for an image", () => {
+    expect(link("flow.png", "raw")).toBe(
+      "https://github.com/owner/repo/raw/HEAD/skills/pdf%20tools/flow.png"
+    );
+  });
+
+  it("leaves full addresses and headings of the same file alone", () => {
+    for (const url of [
+      "https://example.com/a",
+      "mailto:a@example.com",
+      "//example.com/a",
+      "#usage",
+      "",
+    ]) {
+      expect(link(url)).toBe(url);
+    }
+  });
+
+  it("gives no address outside the repository, or for one that is no URL", () => {
+    expect(link("\\\\host:port")).toBeUndefined();
+    expect(link("../../../../../other/README.md")).toBeUndefined();
   });
 });
 
