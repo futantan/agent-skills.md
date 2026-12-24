@@ -47,6 +47,28 @@ afterEach(() => {
 });
 
 describe("fetchSkillsFromRepo", () => {
+  it.each([
+    ['[Code Review, "ci", c++]', ["Code Review", "ci", "c++"]],
+    ["web, testing docs", ["web", "testing", "docs"]],
+    ["[]", []],
+    ["- seo", ["seo"]],
+  ])("reads the tags %s", async (tags, expected) => {
+    stubGitHub({
+      "contents/skills": () => dirs("jira"),
+      "contents/skills/jira/SKILL.md": () =>
+        json({
+          type: "file",
+          content: Buffer.from(
+            `---\nname: jira\ndescription: Does jira.\nmetadata:\n  tags: ${tags}\n---\n`
+          ).toString("base64"),
+        }),
+    });
+
+    const { skills } = await fetchSkillsFromRepo("acme/tools/skills");
+
+    expect(skills[0].tags).toEqual(expected);
+  });
+
   it("skips a directory that has no SKILL.md", async () => {
     stubGitHub({
       "contents/skills": () => dirs("jira", "notes", "slack"),

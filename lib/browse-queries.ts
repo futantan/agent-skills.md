@@ -16,6 +16,7 @@ import { byIndexableSkills, indexableFirstWindow } from "@/lib/indexable-first";
 import {
   COPY_REPOS_SHOWN,
   currentRepoId,
+  isRealCategory,
   listOncePerRepository,
   REPO_MIN_INDEXABLE_SKILLS,
 } from "@/lib/skill-seo";
@@ -338,7 +339,8 @@ const fetchCategoriesIndexUncached = async () => {
   >();
   const entryOf = (spelling: string | null) => {
     const category = spelling?.trim();
-    if (!category) {
+    // Skills that name no category are stored as Uncategorized.
+    if (!category || !isRealCategory(category)) {
       return null;
     }
     const key = category.toLowerCase();
@@ -369,7 +371,7 @@ const fetchCategoriesIndexUncached = async () => {
 
 const fetchCategoriesIndexCached = unstable_cache(
   fetchCategoriesIndexUncached,
-  ["browse:categories-index:indexable-first"],
+  ["browse:categories-index:named"],
   { revalidate: BROWSE_REVALIDATE_SECONDS }
 );
 

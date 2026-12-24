@@ -435,10 +435,13 @@ function parseTags(rawTags?: string): string[] {
   if (!rawTags) {
     return [];
   }
-  return rawTags
-    .split(/[,\s]+/)
-    .map((tag) => tag.trim())
-    .filter(Boolean);
+  // A YAML list on one line, such as [code review, "ci"]: only its commas
+  // separate tags.
+  const list = rawTags.trim().match(/^\[(.*)\]$/);
+  return (list ? list[1].split(",") : rawTags.split(/[,\s]+/))
+    .map((tag) => tag.trim().replace(/^(["'])(.*)\1$/, "$2"))
+    // A lone dash or an empty [] names nothing.
+    .filter((tag) => /[\p{L}\p{N}]/u.test(tag));
 }
 
 function buildAuthor(metadataAuthor: string | undefined, owner: string) {
