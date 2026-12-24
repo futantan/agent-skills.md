@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   closestMatch,
+  githubPath,
   likePattern,
   namePatterns,
   searchFilter,
@@ -90,12 +91,13 @@ describe("searchFilter", () => {
   const queryOf = (query: string) =>
     new PgDialect().sqlToQuery(searchFilter(query)!);
 
-  it("matches the name, the description or a whole tag", () => {
+  it("matches the name, the description, a whole tag or the owner", () => {
     const { sql, params } = queryOf("pdf");
-    expect(sql).toBe(
+    expect(sql).toContain(
       '("skills"."name" ilike $1 or "skills"."description" ilike $2 or "skills"."tags" && $3)'
     );
-    expect(params).toEqual(["%pdf%", "%pdf%", '{"pdf","PDF","Pdf"}']);
+    expect(sql).toContain('lower("repos"."owner") = $4');
+    expect(params).toEqual(["%pdf%", "%pdf%", '{"pdf","PDF","Pdf"}', "pdf"]);
   });
 
   it("sends the query as parameters, escaped for LIKE", () => {
@@ -111,6 +113,42 @@ describe("searchFilter", () => {
     expect(params[0]).toBe("%machine%");
     expect(params[3]).toBe("%learning%");
     expect(params[6]).toContain("Machine Learning");
+  });
+});
+
+describe("githubPath", () => {
+  const pdf = { owner: "anthropics", repo: "skills", skill: "pdf" };
+
+  it("reads an owner, a repository and a skill's id", () => {
+    expect(githubPath("Anthropics")).toEqual({ owner: "anthropics" });
+    expect(githubPath("Anthropics/Skills")).toEqual({
+      owner: "anthropics",
+      repo: "skills",
+    });
+    expect(githubPath("anthropics/skills/pdf")).toEqual(pdf);
+  });
+
+  it("reads the addresses people copy from GitHub", () => {
+    for (const address of [
+      "https://github.com/anthropics/skills/tree/main/skills/pdf",
+      "https://github.com/anthropics/skills/tree/main/skills/pdf/",
+      "github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md?plain=1#L3",
+    ]) {
+      expect(githubPath(address)).toEqual(pdf);
+    }
+    for (const address of [
+      "https://github.com/vercel/next.js",
+      "https://github.com/vercel/next.js.git",
+      "http://www.github.com/vercel/next.js/#readme",
+    ]) {
+      expect(githubPath(address)).toEqual({ owner: "vercel", repo: "next.js" });
+    }
+  });
+
+  it("leaves other searches alone", () => {
+    for (const query of ["ui/ux design", "c++", "c#", "写作", "next.js", ""]) {
+      expect(githubPath(query)).toBeUndefined();
+    }
   });
 });
 

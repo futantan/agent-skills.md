@@ -1,4 +1,4 @@
-import { skillsTable } from "@/db/schema";
+import { reposTable, skillsTable } from "@/db/schema";
 import { and, arrayOverlaps, ilike, or, sql } from "drizzle-orm";
 
 // The LIKE pattern for text that contains the query. In a pattern % and _ are
@@ -59,11 +59,50 @@ const holds = (text: string) => {
   );
 };
 
-// Skills that hold every word of the query, in any order, or carry the query
-// as a tag. Each condition is answered from an index (trigrams for the two
+// What a query names on GitHub: an owner ("anthropics"), a repository
+// ("anthropics/skills"), a skill in it by its id or folder, or the address of
+// any of them. Any single word may be an owner, and "ci/cd" a repository; the
+// database tells. Undefined for a query of several words.
+export function githubPath(query: string) {
+  const match =
+    /^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/)?([a-z\d-]+)(?:\/([\w.-]+)?(?:\/([^\s?#]*))?(?:[?#]\S*)?)?$/i.exec(
+      query.trim()
+    );
+  if (!match) {
+    return undefined;
+  }
+  const [, owner, repo, rest = ""] = match;
+  return {
+    owner: owner.toLowerCase(),
+    repo: repo?.toLowerCase().replace(/\.git$/, ""),
+    skill: rest
+      .replace(/(^|\/)SKILL\.md$/i, "")
+      .split("/")
+      .filter(Boolean)
+      .at(-1),
+  };
+}
+
+// Skills of the owner or repository a query names. A renamed repository
+// answers to both names: its rows keep the old id and carry the new URL. The
+// ids are read into an array first, because Postgres can combine that with the
+// other indexes of a search, while "in (select ...)" makes it scan the table.
+const isFrom = ({ owner, repo }: { owner: string; repo?: string }) => {
+  const isNamed = repo
+    ? sql`lower(${reposTable.id}) = ${`${owner}/${repo}`} or lower(${reposTable.url}) = ${`https://github.com/${owner}/${repo}`}`
+    : sql`lower(${reposTable.owner}) = ${owner}`;
+  return sql`${skillsTable.repoId} = any(array(select ${reposTable.id} from ${reposTable} where ${isNamed}))`;
+};
+
+// Skills that hold every word of the query, in any order, carry the query as
+// a tag, or come from the owner or repository it names. Each condition is answered from an index (trigrams for the two
 // texts), so Postgres reads only the rows that match. A word shorter than
 // three characters holds no trigram; alone, it scans the table.
 export function searchFilter(query: string) {
+  const path = githubPath(query);
+  if (path) {
+    return or(holds(query), isFrom(path));
+  }
   const words = searchWords(query);
   if (words.length === 1) {
     return holds(words[0]);
@@ -75,8 +114,18 @@ export function searchFilter(query: string) {
 }
 
 // The matches to list first: the query as it was typed, or a name with all of
-// its words. Undefined for a single word, which every match holds as typed.
+// its words; for a repository its skills, or the one skill the query names.
+// Undefined for any other single word, which every match holds as typed.
 export function closestMatch(query: string) {
+  const path = githubPath(query);
+  if (path?.repo) {
+    return and(
+      isFrom(path),
+      path.skill
+        ? sql`${skillsTable.name} ~* ${namePatterns(path.skill).whole}`
+        : undefined
+    );
+  }
   const words = searchWords(query);
   if (words[0] === query) {
     return undefined;

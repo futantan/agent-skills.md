@@ -20,7 +20,7 @@ curl -s "https://agent-skills.md/api/v1/skills?q=release+notes&limit=20"
 | `limit`   | 1 to 50, 20 by default                            |
 | `page`    | Starts at 1                                       |
 
-A skill has to hold every word of `q` in its name, description or tags, in any order. Use two or three words that a skill's author would write, not the user's sentence: each further word leaves out more skills. When little fits, drop a word or search again with another one for the same thing: `changelog`, `release notes`, `commit`.
+A skill has to hold every word of `q` in its name, description or tags, in any order. Use two or three words that a skill's author would write, not the user's sentence: each further word leaves out more skills. When little fits, drop a word or search again with another one for the same thing: `changelog`, `release notes`, `commit`. To see what one repository or owner publishes, make it the whole of `q`: `anthropics/skills`, `anthropics`.
 
 One result, with its description cut short:
 
