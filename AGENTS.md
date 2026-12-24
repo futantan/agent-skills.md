@@ -7,7 +7,7 @@
 - Prefer work that grows indexable, useful pages and search or agent visibility. Keep ad placements visible and working when changing layouts.
 - Be data-driven: before choosing what to build, read the real numbers (Plausible for traffic, Google Search Console for queries and indexing), state the metric a change should move, and check that metric after it ships. Do not prioritise from intuition when data is reachable.
 - Google Search Console is read with `node scripts/gsc.mjs` (`sites`, `query`, `inspect`, `sitemaps`), which signs in as the service account in `$GSC_SERVICE_ACCOUNT_JSON`. `public/google8d33dbf26ff0cc42.html` verifies the site there; do not remove it.
-- A skill page that readers still reach stays indexable, whatever its repository's stars: its id belongs in `lib/proven-skills.json`, which the selection puts first.
+- A skill page that readers still reach stays indexable, whatever its repository's stars: its id belongs in `lib/proven-skills.json`, which the selection puts first. The list also holds a vendor's own skills that people search for while the repository sits under the 1,000-star floor.
 - The deployment has a health check on `/api/health`: a new build takes over only once that route answers 200. Keep the route free of the database. After a deploy, `builtAt` in its answer must be later than the push; if it is not, the new build never became healthy and the old one is still serving.
 - A deploy empties the page cache, so the first request for each page afterwards is slow. Data changes need no deploy; batch code changes. After each deploy, once `builtAt` shows the new build, run `pnpm warm`.
 
