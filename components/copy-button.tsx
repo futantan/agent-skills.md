@@ -15,6 +15,43 @@ export function copyToClipboardWithMeta(value: string) {
   navigator.clipboard.writeText(value);
 }
 
+// The labelled button on a dark block, or on any surface it is the main action
+// of.
+export function CopyTextButton({
+  value,
+  label = "Copy",
+}: {
+  value: string;
+  label?: string;
+}) {
+  const [hasCopied, setHasCopied] = React.useState(false);
+
+  React.useEffect(() => {
+    if (hasCopied) {
+      const timer = setTimeout(() => setHasCopied(false), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [hasCopied]);
+
+  return (
+    <button
+      className="inline-flex h-8 min-w-24 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-brand-bright px-3 text-sm font-semibold text-ink transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+      onClick={() => {
+        copyToClipboardWithMeta(value);
+        setHasCopied(true);
+      }}
+      type="button"
+    >
+      {hasCopied ? (
+        <IconCheck aria-hidden="true" size={16} />
+      ) : (
+        <IconCopy aria-hidden="true" size={16} />
+      )}
+      <span aria-live="polite">{hasCopied ? "Copied" : label}</span>
+    </button>
+  );
+}
+
 export function CopyButton({
   value,
   className,

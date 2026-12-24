@@ -26,8 +26,15 @@ export function buildLlmsTxt(repos: Repo[], skillNames: SkillName[] = []) {
     "To recommend a skill, search the API, then read the skill's Markdown to check that it fits before you suggest its install command. Install commands use the `skills` CLI: `npx skills add {owner}/{repo} --skill {name}`.",
     "No API key is needed. Responses are cached for a few minutes.",
     "## API",
-    AGENT_ENDPOINTS.map(({ title, path, example, description }) =>
-      link(title, example, `\`GET ${path}\`. ${description}`)
+    AGENT_ENDPOINTS.map(
+      ({ title, path, example, format, description, parameters }) =>
+        link(
+          title,
+          example,
+          `\`GET ${path}\`. ${format}. ${description} ${parameters
+            .map(({ name, text }) => `\`${name}\`: ${text}`)
+            .join(" ")}`
+        )
     ).join("\n"),
     "## Browse",
     [
