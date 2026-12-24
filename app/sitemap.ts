@@ -1,4 +1,9 @@
-import { fetchIndexableRepos, fetchSitemapSkills } from "@/lib/browse-queries";
+import { authorPageIndexable, authorPath } from "@/lib/author-showcase";
+import {
+  fetchAuthorLeaderboard,
+  fetchIndexableRepos,
+  fetchSitemapSkills,
+} from "@/lib/browse-queries";
 import { COLLECTION_PATHS } from "@/lib/collections";
 import { GUIDE_PATHS } from "@/lib/guides";
 import { absoluteUrl } from "@/lib/site-config";
@@ -27,10 +32,11 @@ const HUB_PATHS = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [skillRows, repoRows, nameRows] = await Promise.all([
+  const [skillRows, repoRows, nameRows, authorRows] = await Promise.all([
     fetchSitemapSkills(),
     fetchIndexableRepos(),
     fetchSkillNameIndex(),
+    fetchAuthorLeaderboard(),
   ]);
   const skills = skillRows.map(({ id, lastModified }) => ({
     url: absoluteUrl(skillPath(id)),
@@ -53,9 +59,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         )
       : undefined;
 
+  // The author pages that are indexable, as the page itself decides.
+  const authors = authorRows
+    .filter(({ indexableCount }) => authorPageIndexable(indexableCount))
+    .map(({ slug }) => ({ url: absoluteUrl(authorPath(slug)), lastModified }));
+
   return [
     ...HUB_PATHS.map((path) => ({ url: absoluteUrl(path), lastModified })),
     ...names,
+    ...authors,
     ...repos,
     ...skills,
   ];

@@ -6,6 +6,15 @@ import {
   metaDescription,
 } from "./skill-seo";
 
+// An author page is indexable once it leads to this many skills that can be
+// read here in full. Below that it says little a repository page does not,
+// and the site is judged by its thinnest indexable pages.
+export const AUTHOR_INDEX_MIN_SKILLS = 3;
+
+export function authorPageIndexable(indexableSkills: number) {
+  return indexableSkills >= AUTHOR_INDEX_MIN_SKILLS;
+}
+
 export function authorPath(slug: string) {
   return `/authors/${encodeURIComponent(slug)}`;
 }

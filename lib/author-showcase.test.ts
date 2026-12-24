@@ -8,6 +8,7 @@ import {
   authorDescription,
   authorDisplayName,
   authorImagePath,
+  authorPageIndexable,
   authorPath,
   authorRank,
   authorShareLinks,
@@ -40,6 +41,15 @@ describe("author paths", () => {
     expect(authorPath("a b")).toBe("/authors/a%20b");
     expect(authorCardPath("obra")).toBe("/authors/obra/card.svg");
     expect(authorImagePath("obra")).toBe("/authors/obra/opengraph-image");
+  });
+});
+
+describe("authorPageIndexable", () => {
+  it("needs three skills with a full page", () => {
+    expect(authorPageIndexable(0)).toBe(false);
+    expect(authorPageIndexable(2)).toBe(false);
+    expect(authorPageIndexable(3)).toBe(true);
+    expect(authorPageIndexable(120)).toBe(true);
   });
 });
 

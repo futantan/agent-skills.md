@@ -11,6 +11,7 @@ import {
   authorCardStats,
   authorDescription,
   authorImagePath,
+  authorPageIndexable,
   authorPath,
   authorShareLinks,
   authorShareText,
@@ -102,18 +103,21 @@ export async function generateMetadata(
     return { title: "Author not found", robots: NOINDEX };
   }
 
+  const path = authorPath(author.slug);
   return {
     ...pageMetadata({
       title: authorTitle(author),
       description: authorDescription(author),
-      path: authorPath(author.slug),
+      path,
       type: "profile",
       image: {
         path: authorImagePath(author.slug),
         alt: `${authorShareText(author)}`,
       },
     }),
-    robots: NOINDEX,
+    ...(authorPageIndexable(author.totals.indexableSkills)
+      ? { alternates: { canonical: path } }
+      : { robots: NOINDEX }),
   };
 }
 
