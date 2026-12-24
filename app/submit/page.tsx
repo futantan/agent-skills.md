@@ -3,6 +3,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { pageMetadata } from "@/lib/page-metadata";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SubmitForm } from "./submit-form";
 
 export const metadata: Metadata = {
@@ -18,7 +19,19 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     title: "What is listed",
-    text: "Every SKILL.md in the repository whose frontmatter has a name and a description.",
+    text: (
+      <>
+        Every SKILL.md in the repository whose frontmatter has a name and a
+        description. The{" "}
+        <Link
+          className="font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand"
+          href="/tools/skill-md-validator"
+        >
+          SKILL.md validator
+        </Link>{" "}
+        checks a file before you submit.
+      </>
+    ),
   },
   {
     title: "What you get",

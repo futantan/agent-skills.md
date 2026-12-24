@@ -6,6 +6,9 @@ const LINK_GROUPS = [
     title: "Browse",
     links: [
       { label: "Skills", href: "/skills" },
+      { label: "New Skills", href: "/skills/new" },
+      { label: "Popular Skills", href: "/skills/popular" },
+      { label: "Best Claude Skills", href: "/best-claude-skills" },
       { label: "Skill Names", href: "/skill" },
       { label: "Repositories", href: "/repos" },
       { label: "Authors", href: "/authors" },
@@ -18,6 +21,7 @@ const LINK_GROUPS = [
     title: "Learn",
     links: [
       { label: "Guides", href: "/guides" },
+      { label: "SKILL.md Validator", href: "/tools/skill-md-validator" },
       { label: "Methodology", href: "/methodology" },
       {
         label: "State of Agent Skills",

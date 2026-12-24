@@ -44,6 +44,16 @@ export function buildLlmsTxt(repos: Repo[], skillNames: SkillName[] = []) {
         "the selected skills, most starred repository first, 100 per page"
       ),
       link(
+        "New skills",
+        "/skills/new",
+        "skills from repositories that are new on GitHub"
+      ),
+      link(
+        "Best Claude skills",
+        "/best-claude-skills",
+        "skills ranked by how many separate repository owners copied them"
+      ),
+      link(
         "Skill names",
         SKILL_NAMES_PATH,
         "names that several repositories publish, each with its most starred source, install command and versions"
@@ -62,7 +72,12 @@ export function buildLlmsTxt(repos: Repo[], skillNames: SkillName[] = []) {
       link(
         "Guides",
         "/guides",
-        "what Agent Skills are, how to install them, skills and MCP"
+        "what Agent Skills are, the SKILL.md format, how to install them, SKILL.md and AGENTS.md, skills and MCP"
+      ),
+      link(
+        "SKILL.md validator",
+        "/tools/skill-md-validator",
+        "checks a SKILL.md file against the specification, in the browser"
       ),
       link(
         "Methodology",
