@@ -5,6 +5,7 @@ import {
   collectionJsonLd,
   faqJsonLd,
   itemListJsonLd,
+  profilePageJsonLd,
   serializeJsonLd,
   skillJsonLd,
 } from "./structured-data";
@@ -116,6 +117,53 @@ describe("faqJsonLd", () => {
           acceptedAnswer: { "@type": "Answer", text: "Run npx skills add." },
         },
       ],
+    });
+  });
+});
+
+describe("profilePageJsonLd", () => {
+  const author = {
+    slug: "obra",
+    name: "Jesse Vincent",
+    path: "/authors/obra",
+    description: "52 agent skills by Jesse Vincent.",
+    githubUrl: "https://github.com/obra",
+    avatarUrl: "https://avatars.githubusercontent.com/u/45416?v=4",
+  };
+
+  it("describes the page and the GitHub account it is about", () => {
+    expect(profilePageJsonLd(author)).toEqual({
+      "@context": "https://schema.org",
+      "@type": "ProfilePage",
+      url: "https://agent-skills.md/authors/obra",
+      name: "Jesse Vincent on Agent-Skills.md",
+      description: "52 agent skills by Jesse Vincent.",
+      mainEntity: {
+        "@type": "Thing",
+        name: "Jesse Vincent",
+        alternateName: "obra",
+        identifier: "obra",
+        url: "https://agent-skills.md/authors/obra",
+        image: "https://avatars.githubusercontent.com/u/45416?v=4",
+        sameAs: ["https://github.com/obra"],
+      },
+    });
+  });
+
+  it("leaves out what it does not know", () => {
+    const { mainEntity } = profilePageJsonLd({
+      ...author,
+      name: "obra",
+      githubUrl: null,
+      avatarUrl: null,
+    });
+    const serialized = JSON.parse(serializeJsonLd(mainEntity));
+
+    expect(serialized).toEqual({
+      "@type": "Thing",
+      name: "obra",
+      identifier: "obra",
+      url: "https://agent-skills.md/authors/obra",
     });
   });
 });

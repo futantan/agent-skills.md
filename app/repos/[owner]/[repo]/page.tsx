@@ -4,6 +4,11 @@ import { JsonLd } from "@/components/json-ld";
 import { RepoBadgeSnippet } from "@/components/repo-badge-snippet";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import {
+  authorAvatarUrl,
+  authorPath,
+  avatarAtSize,
+} from "@/lib/author-showcase";
 import { fetchRepoPage, repoPageId } from "@/lib/browse-queries";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import {
@@ -71,7 +76,7 @@ export default async function RepoPage(props: RepoPageProps) {
     notFound();
   }
 
-  const { repo, listed, totalSkills } = page;
+  const { repo, authorSlug, listed, totalSkills } = page;
 
   // The old name of a renamed repository leads to the page under its new one.
   const pageId = await repoPageId(repo);
@@ -116,6 +121,25 @@ export default async function RepoPage(props: RepoPageProps) {
               </p>
 
               <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {authorSlug ? (
+                  <a
+                    className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 py-1 pr-3 pl-1 text-sm font-semibold text-foreground transition hover:border-primary hover:bg-primary/15"
+                    href={authorPath(authorSlug)}
+                  >
+                    <img
+                      alt=""
+                      className="size-6 rounded-full bg-muted object-cover"
+                      height={24}
+                      src={
+                        avatarAtSize(authorAvatarUrl(authorSlug, [repo]), 48) ??
+                        undefined
+                      }
+                      width={24}
+                    />
+                    All skills by {authorSlug}
+                    <span className="text-primary">→</span>
+                  </a>
+                ) : null}
                 <span className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-background/60 px-2.5 py-1">
                   <Star className="h-3.5 w-3.5" />
                   {repo.stars.toLocaleString("en-US")}

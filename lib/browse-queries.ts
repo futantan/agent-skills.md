@@ -1,13 +1,35 @@
 import { db } from "@/db";
 import { reposTable, skillsTable } from "@/db/schema";
-import { getAuthorDisplayName } from "@/lib/author-utils";
+import {
+  authorAvatarUrl,
+  authorDisplayName,
+  authorRank,
+  authorTotals,
+  buildAuthorLeaderboard,
+  firstSkillsByRepository,
+  leaderboardPage,
+  listAuthorRepositories,
+  pickTopSkills,
+  summarizeCopies,
+} from "@/lib/author-showcase";
 import { byIndexableSkills, indexableFirstWindow } from "@/lib/indexable-first";
 import {
+  COPY_REPOS_SHOWN,
   currentRepoId,
   listOncePerRepository,
   REPO_MIN_INDEXABLE_SKILLS,
 } from "@/lib/skill-seo";
-import { and, desc, eq, isNotNull, not, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  not,
+  sql,
+  type SQL,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { unstable_cache } from "next/cache";
 
 export const BROWSE_REVALIDATE_SECONDS = 300;
@@ -26,54 +48,219 @@ export const AUTHORS_PAGE_SIZE = 100;
 
 const indexableSkillCount = sql<number>`count(*) filter (where ${skillsTable.indexable})`;
 
-// Authors with indexable skills first: the pages after them list authors whose
-// skill pages are all noindex.
-const fetchAuthorsPageUncached = async (page: number) => {
-  const rows = await db
-    .select({
-      slug: sql<string>`${skillsTable.authorSlug}`,
-      name: sql<
-        string | null
-      >`mode() within group (order by ${skillsTable.authorName})`,
-      avatarUrl: sql<string | null>`max(${skillsTable.authorAvatarUrl})`,
-      skillCount: sql<number>`count(*)::int`,
-      indexableCount: sql<number>`(${indexableSkillCount})::int`,
-      total: sql<number>`(count(*) over ())::int`,
-    })
-    .from(skillsTable)
-    .where(isNotNull(skillsTable.authorSlug))
-    .groupBy(skillsTable.authorSlug)
-    .orderBy(
-      desc(indexableSkillCount),
-      desc(sql`count(*)`),
-      skillsTable.authorSlug
-    )
-    .limit(AUTHORS_PAGE_SIZE)
-    .offset((page - 1) * AUTHORS_PAGE_SIZE);
+// Author pages change with repository syncs, which are rare next to reads.
+const AUTHOR_REVALIDATE_SECONDS = 3600;
 
-  return {
-    authors: rows.map(
-      ({ slug, name, avatarUrl, skillCount, indexableCount }) => ({
-        slug,
-        // Some frontmatter authors are bare URLs.
-        name: name?.trim() && !name.startsWith("http") ? name.trim() : slug,
-        avatarUrl,
-        skillCount,
-        indexableCount,
-      })
-    ),
-    total: rows[0]?.total ?? 0,
-  };
-};
+// The name most of an author's skills carry: one slug covers every name a
+// frontmatter gave next to the same GitHub address.
+const authorNameSql = sql<
+  string | null
+>`mode() within group (order by ${skillsTable.authorName})`;
 
-const fetchAuthorsPageCached = unstable_cache(
-  fetchAuthorsPageUncached,
-  ["browse:authors-page:indexable-first"],
-  { revalidate: BROWSE_REVALIDATE_SECONDS }
+// Every author with the totals of their page, most starred first: the ranks on
+// author pages and the authors index are both read from it. Read it next to
+// other cached reads, never inside one, where it would not be served from
+// cache.
+export const fetchAuthorLeaderboard = unstable_cache(
+  async () => {
+    const hasAuthor = isNotNull(skillsTable.authorSlug);
+    const [authors, repoRows] = await Promise.all([
+      db
+        .select({
+          slug: sql<string>`${skillsTable.authorSlug}`,
+          name: authorNameSql,
+        })
+        .from(skillsTable)
+        .where(hasAuthor)
+        .groupBy(skillsTable.authorSlug),
+      db
+        .select({
+          slug: sql<string>`${skillsTable.authorSlug}`,
+          id: reposTable.id,
+          url: reposTable.url,
+          ownerAvatarUrl: reposTable.ownerAvatarUrl,
+          stars: reposTable.stars,
+          skillCount: sql<number>`count(*)::int`,
+          indexableCount: sql<number>`(${indexableSkillCount})::int`,
+        })
+        .from(skillsTable)
+        .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
+        .where(hasAuthor)
+        .groupBy(skillsTable.authorSlug, reposTable.id)
+        .orderBy(reposTable.id),
+    ]);
+    return buildAuthorLeaderboard(authors, repoRows);
+  },
+  ["browse:author-leaderboard:owner-avatar"],
+  { revalidate: AUTHOR_REVALIDATE_SECONDS }
 );
 
+// Authors with indexable skills first: the pages after them list authors whose
+// skill pages are all noindex.
 export async function fetchAuthorsPage(page: number) {
-  return fetchAuthorsPageCached(page);
+  return leaderboardPage(
+    await fetchAuthorLeaderboard(),
+    page,
+    AUTHORS_PAGE_SIZE
+  );
+}
+
+export const AUTHOR_TOP_SKILLS = 6;
+// Repositories listed with their skills; an author with more gets the rest as
+// plain links.
+export const AUTHOR_REPOSITORIES_WITH_SKILLS = 24;
+export const AUTHOR_REPOSITORY_SKILLS_SHOWN = 10;
+export const AUTHOR_COPIED_SKILLS_SHOWN = 6;
+
+// Everything an author's page, social card and README card show, or null for
+// a slug no skill carries.
+export const fetchAuthorShowcase = unstable_cache(
+  async (author: string) => {
+    const slug = author.trim().toLowerCase();
+    // Longer than any stored slug.
+    if (!slug || slug.length > 128) {
+      return null;
+    }
+    const authorMatch = eq(skillsTable.authorSlug, slug);
+    const original = alias(skillsTable, "original");
+
+    const [[identity], repoRows, skills, copyRows] = await Promise.all([
+      db
+        .select({
+          name: authorNameSql,
+          url: sql<string | null>`max(${skillsTable.authorUrl})`,
+        })
+        .from(skillsTable)
+        .where(authorMatch),
+      db
+        .select({
+          id: reposTable.id,
+          url: reposTable.url,
+          ownerAvatarUrl: reposTable.ownerAvatarUrl,
+          license: reposTable.license,
+          stars: reposTable.stars,
+          forks: reposTable.forks,
+          skillCount: sql<number>`count(*)::int`,
+          indexableCount: sql<number>`(${indexableSkillCount})::int`,
+        })
+        .from(skillsTable)
+        .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
+        .where(authorMatch)
+        .groupBy(reposTable.id)
+        .orderBy(reposTable.id),
+      // Indexable skills first, as on a repository's own page.
+      db
+        .select({
+          id: skillsTable.id,
+          repoId: skillsTable.repoId,
+          name: skillsTable.name,
+          indexable: skillsTable.indexable,
+        })
+        .from(skillsTable)
+        .where(authorMatch)
+        .orderBy(desc(skillsTable.indexable), skillsTable.name, skillsTable.id),
+      // Skills anywhere whose primary is one of this author's.
+      db
+        .select({
+          originalId: original.id,
+          repoId: reposTable.id,
+          repoUrl: reposTable.url,
+          stars: reposTable.stars,
+        })
+        .from(skillsTable)
+        .innerJoin(original, eq(original.id, skillsTable.canonicalSkillId))
+        .innerJoin(reposTable, eq(reposTable.id, skillsTable.repoId))
+        .where(eq(original.authorSlug, slug)),
+    ]);
+    if (repoRows.length === 0) {
+      return null;
+    }
+
+    const repositories = listAuthorRepositories(slug, repoRows);
+    const copies = summarizeCopies(slug, copyRows);
+    const listedIds = new Set(repositories.map(({ id }) => id));
+    const listedSkills = skills.filter(({ repoId }) => listedIds.has(repoId));
+    const top = pickTopSkills(
+      listedSkills,
+      repositories,
+      copies.bySkill,
+      AUTHOR_TOP_SKILLS
+    );
+    const details =
+      top.length > 0
+        ? await db
+            .select({
+              id: skillsTable.id,
+              description: skillsTable.description,
+              words: sql<number>`coalesce(regexp_count(${skillsTable.body}, '\\S+'), 0)`,
+            })
+            .from(skillsTable)
+            .where(
+              inArray(
+                skillsTable.id,
+                top.map(({ id }) => id)
+              )
+            )
+        : [];
+    const detailOf = new Map(details.map((detail) => [detail.id, detail]));
+    const repositoryOf = new Map(repositories.map((repo) => [repo.id, repo]));
+    const firstSkills = firstSkillsByRepository(
+      listedSkills,
+      AUTHOR_REPOSITORY_SKILLS_SHOWN
+    );
+    const nameOf = new Map(skills.map(({ id, name }) => [id, name]));
+
+    return {
+      slug,
+      name: authorDisplayName(identity?.name ?? null, slug),
+      url: identity?.url ?? null,
+      avatarUrl: authorAvatarUrl(slug, repoRows),
+      totals: authorTotals(repositories),
+      repositories: repositories.map((repo, index) => ({
+        ...repo,
+        skills:
+          index < AUTHOR_REPOSITORIES_WITH_SKILLS
+            ? (firstSkills.get(repo.id) ?? []).map(
+                ({ id, name, indexable }) => ({ id, name, indexable })
+              )
+            : [],
+      })),
+      topSkills: top.map((skill) => ({
+        ...skill,
+        description: detailOf.get(skill.id)?.description ?? "",
+        words: detailOf.get(skill.id)?.words ?? 0,
+        copies: copies.bySkill[skill.id] ?? 0,
+        stars: repositoryOf.get(skill.repoId)?.stars ?? 0,
+        license: repositoryOf.get(skill.repoId)?.license ?? null,
+      })),
+      copies: {
+        repositoryCount: copies.repositoryCount,
+        skillCount: copies.skillCount,
+        repositories: copies.repositories.slice(0, COPY_REPOS_SHOWN),
+        skills: Object.entries(copies.bySkill)
+          .map(([id, count]) => ({ id, name: nameOf.get(id) ?? id, count }))
+          .sort(
+            (left, right) =>
+              right.count - left.count || left.name.localeCompare(right.name)
+          )
+          .slice(0, AUTHOR_COPIED_SKILLS_SHOWN),
+      },
+    };
+  },
+  ["browse:author-showcase:owner-avatar"],
+  { revalidate: AUTHOR_REVALIDATE_SECONDS }
+);
+
+// An author's showcase with their place among all authors. Two cached reads
+// side by side, so this one is not cached itself.
+export async function fetchAuthorPage(author: string) {
+  const [showcase, board] = await Promise.all([
+    fetchAuthorShowcase(author),
+    fetchAuthorLeaderboard(),
+  ]);
+  return showcase
+    ? { ...showcase, rank: authorRank(board, showcase.slug) }
+    : null;
 }
 
 const fetchTagsIndexUncached = async () => {
@@ -184,99 +371,6 @@ const fetchCategoriesIndexCached = unstable_cache(
 
 export async function fetchCategoriesIndex() {
   return fetchCategoriesIndexCached();
-}
-
-const fetchAuthorSummaryUncached = async (author: string) => {
-  const normalizedAuthor = author.trim().toLowerCase();
-  const authorMatch = eq(skillsTable.authorSlug, normalizedAuthor);
-
-  const [countRows, sampleRows] = await Promise.all([
-    db
-      .select({ count: sql<number>`count(*)` })
-      .from(skillsTable)
-      .where(authorMatch),
-    db
-      .select({
-        authorName: skillsTable.authorName,
-        authorUrl: skillsTable.authorUrl,
-        authorAvatarUrl: skillsTable.authorAvatarUrl,
-      })
-      .from(skillsTable)
-      .where(authorMatch)
-      .limit(1),
-  ]);
-
-  const totalCount = Number(countRows[0]?.count ?? 0);
-  const sample = sampleRows[0];
-  const displayName =
-    getAuthorDisplayName({
-      name: sample?.authorName ?? author,
-      url: sample?.authorUrl ?? undefined,
-    }) ?? author;
-
-  return {
-    totalCount,
-    displayName,
-    authorUrl: sample?.authorUrl ?? null,
-    authorAvatarUrl: sample?.authorAvatarUrl ?? null,
-  };
-};
-
-const fetchAuthorSummaryCached = unstable_cache(
-  fetchAuthorSummaryUncached,
-  ["browse:author-summary"],
-  { revalidate: BROWSE_REVALIDATE_SECONDS }
-);
-
-export async function fetchAuthorSummary(author: string) {
-  return fetchAuthorSummaryCached(author);
-}
-
-const fetchAuthorSkillsPageUncached = async ({
-  author,
-  page,
-  pageSize,
-}: {
-  author: string;
-  page: number;
-  pageSize: number;
-}) => {
-  const normalizedAuthor = author.trim().toLowerCase();
-  const authorMatch = eq(skillsTable.authorSlug, normalizedAuthor);
-  const offset = (page - 1) * pageSize;
-
-  const items = await db
-    .select({
-      id: skillsTable.id,
-      name: skillsTable.name,
-      description: skillsTable.description,
-      category: skillsTable.category,
-      tags: skillsTable.tags,
-      authorName: skillsTable.authorName,
-      authorUrl: skillsTable.authorUrl,
-      authorAvatarUrl: skillsTable.authorAvatarUrl,
-    })
-    .from(skillsTable)
-    .where(authorMatch)
-    .orderBy(desc(skillsTable.indexable), skillsTable.name, skillsTable.id)
-    .limit(pageSize)
-    .offset(offset);
-
-  return { items, page, pageSize };
-};
-
-const fetchAuthorSkillsPageCached = unstable_cache(
-  fetchAuthorSkillsPageUncached,
-  ["browse:author-skills-page:indexable-first"],
-  { revalidate: BROWSE_REVALIDATE_SECONDS }
-);
-
-export async function fetchAuthorSkillsPage(input: {
-  author: string;
-  page: number;
-  pageSize: number;
-}) {
-  return fetchAuthorSkillsPageCached(input);
 }
 
 const fetchTagSummaryUncached = async (tag: string) => {
@@ -517,8 +611,20 @@ export const fetchRepoPage = unstable_cache(
             .offset(REPO_PAGE_SKILL_LIMIT)
         : [];
 
+    // The author most of its skills name: the page links to their showcase.
+    const [author] = await db
+      .select({ slug: sql<string>`${skillsTable.authorSlug}` })
+      .from(skillsTable)
+      .where(
+        and(eq(skillsTable.repoId, repoId), isNotNull(skillsTable.authorSlug))
+      )
+      .groupBy(skillsTable.authorSlug)
+      .orderBy(desc(sql`count(*)`), skillsTable.authorSlug)
+      .limit(1);
+
     return {
       repo,
+      authorSlug: author?.slug ?? null,
       skills: [...rows, ...moreIndexable].map(
         ({ id, name, description, indexable }) => ({
           id,
@@ -530,7 +636,7 @@ export const fetchRepoPage = unstable_cache(
       totalSkills: rows[0]?.total ?? 0,
     };
   },
-  ["browse:repo-page:all-indexable"],
+  ["browse:repo-page:all-indexable:author"],
   { revalidate: BROWSE_REVALIDATE_SECONDS }
 );
 

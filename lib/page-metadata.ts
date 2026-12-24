@@ -9,6 +9,8 @@ type PageMetadataInput = {
   description: string;
   path: string;
   type?: "website" | "article" | "profile";
+  // A 1200x630 card of the page's own; the site's image when left out.
+  image?: { path: string; alt: string };
 };
 
 // A page that sets openGraph or twitter replaces the root layout's whole
@@ -18,7 +20,11 @@ export function pageMetadata({
   description,
   path,
   type = "website",
+  image,
 }: PageMetadataInput): Metadata {
+  const ownImage = image && [
+    { url: image.path, width: 1200, height: 630, alt: image.alt },
+  ];
   return {
     title,
     description,
@@ -28,13 +34,13 @@ export function pageMetadata({
       url: path,
       type,
       siteName: siteConfig.site.name,
-      images: ["/opengraph-image.png"],
+      images: ownImage ?? ["/opengraph-image.png"],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/twitter-image.png"],
+      images: ownImage ?? ["/twitter-image.png"],
     },
   };
 }

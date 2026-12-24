@@ -87,6 +87,35 @@ export function faqJsonLd(items: { question: string; answer: string }[]) {
   };
 }
 
+// An author's page. The database does not say whether a GitHub account is a
+// person or an organization, so the account is left a Thing: naming either
+// would be a guess. Google reads a profile only when it is one of the two.
+export function profilePageJsonLd(author: {
+  slug: string;
+  name: string;
+  path: string;
+  description: string;
+  githubUrl: string | null;
+  avatarUrl: string | null;
+}) {
+  return {
+    "@context": CONTEXT,
+    "@type": "ProfilePage",
+    url: absoluteUrl(author.path),
+    name: `${author.name} on ${siteConfig.site.name}`,
+    description: author.description,
+    mainEntity: {
+      "@type": "Thing",
+      name: author.name,
+      alternateName: author.name === author.slug ? undefined : author.slug,
+      identifier: author.slug,
+      url: absoluteUrl(author.path),
+      image: author.avatarUrl ?? undefined,
+      sameAs: author.githubUrl ? [author.githubUrl] : undefined,
+    },
+  };
+}
+
 export function skillJsonLd(skill: {
   id: string;
   name: string;
