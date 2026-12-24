@@ -124,12 +124,21 @@ export default async function SkillDetailPage({
   const skill = await fetchSkill(normalizedId);
 
   if (!skill) {
-    // A skill deleted upstream, or moved inside its repository: the old
-    // address leads to the repository's page, which lists what is there now.
     const repoId = repoIdOfSkill(normalizedId);
     const repoPage = repoId ? await fetchRepoPage(repoId) : null;
-    if (repoPage && repoPage.skills.length > 0) {
-      permanentRedirect(repoPath(await repoPageId(repoPage.repo)));
+    if (repoId && repoPage && repoPage.skills.length > 0) {
+      const currentRepoId = await repoPageId(repoPage.repo);
+      // An address under a name the repository had before leads to the same
+      // skill under its current name, when the skill is still there.
+      const sameSkill =
+        currentRepoId === repoId
+          ? null
+          : await fetchSkill(currentRepoId + normalizedId.slice(repoId.length));
+      // A skill deleted upstream, or moved inside its repository: the old
+      // address leads to the repository's page, which lists what is there now.
+      permanentRedirect(
+        sameSkill ? skillPath(sameSkill.id) : repoPath(currentRepoId)
+      );
     }
     notFound();
   }
