@@ -1,0 +1,1 @@
+ALTER TABLE "skills" ADD COLUMN "goneAt" timestamp with time zone;

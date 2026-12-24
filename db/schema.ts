@@ -62,6 +62,9 @@ export const skillsTable = pgTable(
     // sha256 of the body without frontmatter
     bodyHash: varchar({ length: 64 }),
     bodyFetchedAt: timestamp({ withTimezone: true }),
+    // When a check found no SKILL.md at bodyPath upstream; null while it is
+    // there. The row and its stored body stay.
+    goneAt: timestamp({ withTimezone: true }),
     indexable: boolean().notNull().default(false),
     // Primary skill for a copy of it; no FK, repo sync deletes skill rows
     canonicalSkillId: varchar({ length: 255 }),

@@ -57,6 +57,13 @@
       "when": 1798092972260,
       "tag": "0007_repos_github_created_at",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798109561486,
+      "tag": "0008_skills_gone_at",
+      "breakpoints": true
     }
   ]
 }
