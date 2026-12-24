@@ -36,6 +36,7 @@ function skill(overrides: Partial<SkillRow> = {}): SkillRow {
     forks: 10,
     indexable: false,
     githubCreatedAt: null,
+    goneAt: null,
     ...overrides,
   };
 }
@@ -207,6 +208,24 @@ describe("rankCandidates", () => {
     expect(candidates).toHaveLength(101);
     expect(ids(candidates)).toContain(elsewhere.id);
     expect(ids(candidates)).not.toContain("owner/repo/000");
+  });
+
+  it("leaves out a skill gone upstream, and lets a living copy be the primary", () => {
+    const gone = skill({ stars: 9000, goneAt: new Date("2026-12-24") });
+    const copy = skill({ name: gone.name, description: gone.description });
+
+    const { candidates, primaryOf } = rankCandidates([gone, copy]);
+
+    expect(ids(candidates)).toEqual([copy.id]);
+    expect(primaryOf.size).toBe(0);
+  });
+
+  it("keeps a proven skill that is gone upstream", () => {
+    const gone = skill({ goneAt: new Date("2026-12-24") });
+
+    expect(ids(rankCandidates([gone], [gone.id]).candidates)).toEqual([
+      gone.id,
+    ]);
   });
 
   it("returns candidates in ranked order", () => {

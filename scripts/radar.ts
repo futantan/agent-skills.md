@@ -298,6 +298,7 @@ type ImportedSkill = Pick<
   | "createdAt"
   | "indexable"
   | "canonicalSkillId"
+  | "goneAt"
   | "skillsPath"
 >;
 type NewRepo = {
@@ -329,6 +330,7 @@ const skillColumns = {
   createdAt: skillsTable.createdAt,
   indexable: skillsTable.indexable,
   canonicalSkillId: skillsTable.canonicalSkillId,
+  goneAt: skillsTable.goneAt,
 };
 
 const lowerName = sql<string>`lower(${skillsTable.name})`;
@@ -349,6 +351,7 @@ async function previewSkills(repo: NewRepo): Promise<ImportedSkill[]> {
     createdAt: new Date(),
     indexable: false,
     canonicalSkillId: null,
+    goneAt: null,
     skillsPath,
   }));
 }

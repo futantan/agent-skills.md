@@ -21,6 +21,8 @@ export type SkillRow = {
   indexable: boolean;
   // Set only by `pnpm radar`, for a new repository someone has looked at.
   githubCreatedAt: Date | null;
+  // When the SKILL.md was found missing upstream; null while it is there.
+  goneAt: Date | null;
 };
 
 export type SkillBody = {
@@ -193,7 +195,9 @@ function characterCount(value: string) {
 // carry equal counts: see withRepositoryCounts. Proven ids rank first and skip
 // the filters; the ordinary ranking orders them among themselves. The skills of
 // new repositories come next, but only among the candidates: a new copy of a
-// skill does not become its primary.
+// skill does not become its primary. A skill whose file is gone upstream is
+// left out altogether unless it is proven, so that a copy that still exists
+// can be the primary.
 export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
   const provenIds = new Set(proven);
   const templatedIds = templatedSkillIds(rows);
@@ -209,6 +213,9 @@ export function rankCandidates(rows: SkillRow[], proven: string[] = []) {
   );
 
   for (const row of ranked) {
+    if (row.goneAt !== null && !provenIds.has(row.id)) {
+      continue;
+    }
     const key = groupKey(row);
     const repositoryKey = repositoryGroupKey(row);
     const primary =

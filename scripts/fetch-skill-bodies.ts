@@ -154,6 +154,7 @@ async function main() {
         repoUrl: reposTable.url,
         indexable: skillsTable.indexable,
         githubCreatedAt: reposTable.githubCreatedAt,
+        goneAt: skillsTable.goneAt,
         skillsPath: reposTable.skillsPath,
         bodyHash: skillsTable.bodyHash,
         bodyFetchedAt: skillsTable.bodyFetchedAt,
