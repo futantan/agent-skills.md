@@ -30,6 +30,11 @@ const PLAUSIBLE_FROM = "2026-03-01";
 const CLICKS = { startDate: "2026-01-01", endDate: "2026-02-13" };
 // A referrer whose visitors all leave at once.
 const SPAM_SOURCE = "aocr.org";
+// Since July 2026 nearly every visit Plausible files under Google on
+// GNU/Linux leaves at once, on a page Google has not indexed: a crawler that
+// sends Google as its referrer. Before that such visits were readers.
+const CRAWLER_VISITS = "visit:source==Google;visit:os==GNU/Linux";
+const CRAWLER_FROM = "2026-07-01";
 const PLAUSIBLE_PAGE = 1000;
 const GSC_PAGE = 25_000;
 
@@ -37,7 +42,10 @@ const exec = promisify(execFile);
 
 type Visits = { path: string; visits: number };
 
-async function visitorsByPage(sourceFilter: string): Promise<Visits[]> {
+async function visitorsByPage(
+  visitFilter: string,
+  from = PLAUSIBLE_FROM
+): Promise<Visits[]> {
   const plausible = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN;
   if (!plausible) {
     throw new Error("NEXT_PUBLIC_PLAUSIBLE_DOMAIN is not set.");
@@ -47,12 +55,12 @@ async function visitorsByPage(sourceFilter: string): Promise<Visits[]> {
     const query = new URLSearchParams({
       site_id: "agent-skills.md",
       period: "custom",
-      date: `${PLAUSIBLE_FROM},${new Date().toISOString().slice(0, 10)}`,
+      date: `${from},${new Date().toISOString().slice(0, 10)}`,
       property: "event:page",
       metrics: "visitors",
       limit: String(PLAUSIBLE_PAGE),
       page: String(page),
-      filters: `event:page==/skills/**;visit:source${sourceFilter}`,
+      filters: `event:page==/skills/**;${visitFilter}`,
     });
     const response = await fetch(
       new URL(`/api/v1/stats/breakdown?${query}`, plausible),
@@ -75,18 +83,21 @@ async function visitorsByPage(sourceFilter: string): Promise<Visits[]> {
   }
 }
 
-// This Plausible takes one source per filter, so the spam is subtracted.
+// This Plausible takes one source per filter, so the visits that are not
+// readers are subtracted.
 async function sourcedVisitors() {
-  const all = await visitorsByPage("!=Direct / None");
-  const spam = new Map(
-    (await visitorsByPage(`==${SPAM_SOURCE}`)).map((row) => [
-      row.path,
-      row.visits,
-    ])
-  );
+  const [all, ...others] = await Promise.all([
+    visitorsByPage("visit:source!=Direct / None"),
+    visitorsByPage(`visit:source==${SPAM_SOURCE}`),
+    visitorsByPage(CRAWLER_VISITS, CRAWLER_FROM),
+  ]);
+  const notReaders = new Map<string, number>();
+  for (const { path, visits } of others.flat()) {
+    notReaders.set(path, (notReaders.get(path) ?? 0) + visits);
+  }
   return all.map(({ path, visits }) => ({
     path,
-    visits: Math.max(0, visits - (spam.get(path) ?? 0)),
+    visits: Math.max(0, visits - (notReaders.get(path) ?? 0)),
   }));
 }
 
