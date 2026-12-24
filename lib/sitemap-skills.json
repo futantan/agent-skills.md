@@ -914,6 +914,26 @@
     "emilkowalski/skills/remove-animations",
     "emilkowalski/skills/review-animations",
     "emilkowalski/skills/ui-research",
-    "emilkowalski/skills/write-swift"
+    "emilkowalski/skills/write-swift",
+    "canva-sdks/canva-skills/canva-agent-guide",
+    "canva-sdks/canva-skills/canva-apply-brand",
+    "canva-sdks/canva-skills/canva-autofill",
+    "canva-sdks/canva-skills/canva-brand-check",
+    "canva-sdks/canva-skills/canva-branded-presentation",
+    "canva-sdks/canva-skills/canva-bulk-create",
+    "canva-sdks/canva-skills/canva-classroom-helper",
+    "canva-sdks/canva-skills/canva-cli",
+    "canva-sdks/canva-skills/canva-create-flyer",
+    "canva-sdks/canva-skills/canva-design-feedback",
+    "canva-sdks/canva-skills/canva-edit-design",
+    "canva-sdks/canva-skills/canva-implement-feedback",
+    "canva-sdks/canva-skills/canva-instagram-post",
+    "canva-sdks/canva-skills/canva-presentation-time-fitting",
+    "canva-sdks/canva-skills/canva-product-ad",
+    "canva-sdks/canva-skills/canva-resize-for-social-media",
+    "canva-sdks/canva-skills/canva-social-media-campaign",
+    "canva-sdks/canva-skills/canva-template-autofill-setup",
+    "canva-sdks/canva-skills/canva-thumbnail-maker",
+    "canva-sdks/canva-skills/canva-translate-design"
   ]
 }
