@@ -16,7 +16,10 @@ import {
 import { getAuthorSlug } from "@/lib/author-utils";
 import { NOINDEX, pageMetadata } from "@/lib/page-metadata";
 import { skillAnswer, skillChecklist, skillFacts } from "@/lib/skill-facts";
-import { fetchBodyFetchedAt } from "@/lib/skill-facts-queries";
+import {
+  fetchBodyFetchedAt,
+  fetchOwnerSkillsElsewhere,
+} from "@/lib/skill-facts-queries";
 import { findSkillNameSlug } from "@/lib/skill-name-queries";
 import { skillNamePath } from "@/lib/skill-names";
 import {
@@ -163,6 +166,19 @@ export default async function SkillDetailPage({
   const renamedId = renamedSkillId(skill);
   if (renamedId) {
     permanentRedirect(skillPath(renamedId));
+  }
+
+  // A skill removed from its repository that the same owner publishes in
+  // another one has moved: its old address leads to the new one. An indexable
+  // page stays where its readers find it.
+  if (skill.goneAt && !skill.indexable && skill.repoOwner && skill.repoUrl) {
+    const movedId = respelledSkillId(
+      skill.name,
+      await fetchOwnerSkillsElsewhere(skill.repoOwner, skill.repoUrl)
+    );
+    if (movedId) {
+      permanentRedirect(skillPath(movedId));
+    }
   }
 
   const [markdownPreview, relatedSkills, copyRepos, bodyFetchedAt] =
