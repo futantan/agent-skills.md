@@ -1,7 +1,7 @@
-// Submits every URL in the live sitemap to IndexNow, which Bing and the
-// engines that share its index read. Run it after a deploy that adds or
-// changes pages; the deployed site must serve the same INDEXNOW_KEY at
-// /indexnow-key.txt.
+// Submits every indexable URL to IndexNow, which Bing and the engines that
+// share its index read. The list is /sitemap-all.xml: /sitemap.xml leaves out
+// most skill pages. Run it after a deploy that adds or changes pages; the
+// deployed site must serve the same INDEXNOW_KEY at /indexnow-key.txt.
 //
 //   pnpm indexnow            submit
 //   pnpm indexnow --dry-run  count the URLs, submit nothing
@@ -12,7 +12,7 @@ const ENDPOINT = "https://api.indexnow.org/indexnow";
 const MAX_URLS_PER_POST = 10_000;
 
 async function readSitemapUrls() {
-  const response = await fetch(absoluteUrl("/sitemap.xml"));
+  const response = await fetch(absoluteUrl("/sitemap-all.xml"));
   if (!response.ok) {
     throw new Error(`Sitemap answered ${response.status}.`);
   }

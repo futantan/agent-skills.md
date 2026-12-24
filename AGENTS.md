@@ -32,7 +32,9 @@
 - `pnpm db:push` pushes schema changes directly to the database.
 - `pnpm test` runs the Vitest suite.
 - `pnpm skills:fetch` fetches SKILL.md bodies for candidates and writes the indexable selection (rerunnable).
-- `pnpm indexnow` submits the live sitemap's URLs to IndexNow (Bing and others); needs `INDEXNOW_KEY`.
+- `pnpm radar` lists skill repositories created on GitHub in the last 30 days, with warnings; it writes nothing. After reading a repository's README and a SKILL.md, `pnpm radar --add owner/repo ... --dry-run` shows what adding it changes, and the same without `--dry-run` lists it on `/skills/new`. Each page it adds takes the place of a low-ranked page without readers, so the number of indexable pages stays the same.
+- `pnpm indexnow` submits every URL of the live `/sitemap-all.xml` (all indexable pages) to IndexNow (Bing and others); needs `INDEXNOW_KEY`.
+- `/sitemap.xml` is for Google and stays short, so that the few pages a crawler fetches in a day are the useful ones: hubs, name, repository and author pages, and only the skill pages that readers have used, that belong to trending repositories (both listed in `lib/sitemap-skills.json`) or whose repository is under 60 days old. The other skill pages stay indexable and linked.
 - `pnpm warm` requests the live site's hub pages and one page of each kind, to fill the cache after a deploy.
 
 ## Coding Style & Naming Conventions
