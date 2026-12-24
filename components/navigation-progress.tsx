@@ -66,6 +66,20 @@ export function NavigationProgress() {
     };
   }, []);
 
+  // When the request that fetches a page ahead of the click fails after the
+  // click, the router (Next 16.1) opens the address with nothing on it and
+  // does not ask again. Every page has a main element; without one, load the
+  // page anew. A fresh load starts with no click, so this cannot repeat.
+  useEffect(() => {
+    if (
+      leaving !== null &&
+      leaving !== address &&
+      !document.querySelector("main")
+    ) {
+      window.location.reload();
+    }
+  }, [address, leaving]);
+
   if (leaving !== address) {
     return null;
   }
