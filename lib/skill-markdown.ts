@@ -7,6 +7,7 @@ import {
   isRealLicense,
   skillGithubUrl,
   skillPath,
+  skillRawFolderUrl,
 } from "./skill-seo";
 
 export type MarkdownSkill = {
@@ -60,6 +61,12 @@ export function skillMarkdown(
     skill.goneAt
       ? `- Removed: no longer in the repository (checked ${skill.goneAt.toISOString().slice(0, 10)}); what follows is the copy stored before`
       : `- Install: \`${buildInstallCommands(skill.repoId, skill.name).npm}\``,
+    // SKILL.md often names files of its folder, which this site does not serve.
+    ...(skill.body && skill.bodyPath && !skill.goneAt
+      ? [
+          `- Files: relative paths below start from ${skillRawFolderUrl(skill.repoId, skill.bodyPath)}`,
+        ]
+      : []),
     `- Page: ${absoluteUrl(skillPath(skill.id))}`,
     ...(skill.tags.length > 0 ? [`- Tags: ${skill.tags.join(", ")}`] : []),
     ...(copyRepos.length > 0 ? [copyReposFact(copyRepos)] : []),

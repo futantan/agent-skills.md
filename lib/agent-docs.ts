@@ -41,7 +41,7 @@ export const AGENT_ENDPOINTS = [
     example: `/skills/${EXAMPLE_SKILL}.md`,
     format: "Markdown",
     description:
-      "The skill's repository, install command and full SKILL.md. Sending Accept: text/markdown to the page URL without .md returns the same document.",
+      "The skill's repository, install command, the address its other files are read from, and the full SKILL.md. Sending Accept: text/markdown to the page URL without .md returns the same document.",
     parameters: [SKILL_ID_PARAMETER],
   },
 ];

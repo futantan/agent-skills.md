@@ -39,6 +39,13 @@ export function skillGithubUrl(repoId: string, bodyPath: string | null) {
   return folder ? `${repoUrl}/tree/HEAD/${encodePath(folder)}` : repoUrl;
 }
 
+// The address that relative paths in the stored SKILL.md start from, for a
+// reader that fetches the plain files.
+export function skillRawFolderUrl(repoId: string, bodyPath: string) {
+  const folder = bodyPath.split("/").slice(0, -1).concat("").join("/");
+  return `https://raw.githubusercontent.com/${encodePath(repoId)}/HEAD/${encodePath(folder)}`;
+}
+
 // Where an address written in a repository's file leads. A relative one, such as
 // "references/forms.md", counts from the file's folder on GitHub, not from the
 // page that shows the file; one that starts with a slash from the top of the

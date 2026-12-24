@@ -25,6 +25,7 @@ describe("skillMarkdown", () => {
         "",
         "- Repository: [o/r](https://github.com/o/r/tree/HEAD/skills/agent-browser) (★ 44,608, MIT)",
         '- Install: `npx skills add o/r --skill "Agent Browser"`',
+        "- Files: relative paths below start from https://raw.githubusercontent.com/o/r/HEAD/skills/agent-browser/",
         "- Page: https://agent-skills.md/skills/o/r/Agent%20Browser",
         "",
         "---",
@@ -46,6 +47,7 @@ describe("skillMarkdown", () => {
       "- Repository: [o/r](https://github.com/o/r) (★ 44,608, MIT)\n- Removed: no longer in the repository (checked 2026-12-24); what follows is the copy stored before\n"
     );
     expect(markdown).not.toContain("npx skills add");
+    expect(markdown).not.toContain("- Files:");
     expect(markdown).toContain("Open a page.");
   });
 

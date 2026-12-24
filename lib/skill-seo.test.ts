@@ -13,6 +13,7 @@ import {
   repoIdOfSkill,
   repoPath,
   skillGithubUrl,
+  skillRawFolderUrl,
   skillHubPath,
   skillIndexing,
   skillPath,
@@ -145,6 +146,16 @@ describe("skillGithubUrl", () => {
   it("falls back to the repo for a root file or an unknown path", () => {
     expect(skillGithubUrl("o/r", "SKILL.md")).toBe("https://github.com/o/r");
     expect(skillGithubUrl("o/r", null)).toBe("https://github.com/o/r");
+  });
+});
+
+describe("skillRawFolderUrl", () => {
+  it("ends in a slash, so that a relative path can follow", () => {
+    const root = "https://raw.githubusercontent.com/o/r/HEAD/";
+    expect(skillRawFolderUrl("o/r", "my skills/a#b/SKILL.md")).toBe(
+      `${root}my%20skills/a%23b/`
+    );
+    expect(skillRawFolderUrl("o/r", "SKILL.md")).toBe(root);
   });
 });
 
