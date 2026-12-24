@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   closestMatch,
   likePattern,
+  namePatterns,
   searchFilter,
   searchWords,
   tagSpellings,
@@ -124,5 +125,36 @@ describe("closestMatch", () => {
     );
     expect(params[0]).toBe("%pdf_for_forms%");
     expect(params.slice(3)).toEqual(["%pdf%", "%forms%"]);
+  });
+});
+
+describe("namePatterns", () => {
+  // The patterns use only syntax that Postgres and JavaScript read alike.
+  const matches = (query: string, name: string) => {
+    const { whole, words } = namePatterns(query);
+    return {
+      whole: new RegExp(whole, "i").test(name),
+      words: words.every((word) => new RegExp(word, "i").test(name)),
+    };
+  };
+
+  it("tells a name that is the query from one that holds more", () => {
+    expect(matches("seo audit", "SEO Audit").whole).toBe(true);
+    expect(matches("find skills", "find-skills").whole).toBe(true);
+    expect(matches("seo audit", "seo-audit-pro")).toEqual({
+      whole: false,
+      words: true,
+    });
+  });
+
+  it("takes the words of a name whole", () => {
+    expect(matches("canva skill", "canva-agent-guide").words).toBe(true);
+    expect(matches("canva skill", "canvas-design").words).toBe(false);
+  });
+
+  it("reads the signs in a query as themselves", () => {
+    expect(matches("c++", "c++").whole).toBe(true);
+    expect(matches("next.js", "next-js").whole).toBe(false);
+    expect(matches("(", "pdf")).toEqual({ whole: false, words: false });
   });
 });

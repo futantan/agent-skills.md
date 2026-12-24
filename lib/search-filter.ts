@@ -1,5 +1,5 @@
 import { skillsTable } from "@/db/schema";
-import { and, arrayOverlaps, ilike, or } from "drizzle-orm";
+import { and, arrayOverlaps, ilike, or, sql } from "drizzle-orm";
 
 // The LIKE pattern for text that contains the query. In a pattern % and _ are
 // wildcards and \ escapes them, so all three are escaped in the query. A space
@@ -85,4 +85,28 @@ export function closestMatch(query: string) {
     holds(query),
     and(...words.map((word) => ilike(skillsTable.name, likePattern(word))))
   );
+}
+
+// Postgres regular expressions for a name that is the words of the query and
+// nothing else, and for one that holds each of them as a whole word: "canva"
+// is a word of "canva-agent-guide", not of "canvas-design".
+export function namePatterns(query: string) {
+  const words = searchWords(query)
+    .flatMap((word) => word.split(/\s+/))
+    .map((word) => word.replace(/[^\p{L}\p{N}]/gu, "\\$&"));
+  return {
+    whole: `^${words.join("[^a-z0-9]+")}$`,
+    words: words.map((word) => `(^|[^a-z0-9])${word}([^a-z0-9]|$)`),
+  };
+}
+
+// How near a skill's name is to the query: 0 when it is the query, 1 when it
+// holds every word, 2 otherwise.
+export function nameDistance(query: string) {
+  const { whole, words } = namePatterns(query);
+  return sql<number>`case
+    when ${skillsTable.name} ~* ${whole} then 0
+    when ${and(...words.map((word) => sql`${skillsTable.name} ~* ${word}`))} then 1
+    else 2
+  end`;
 }

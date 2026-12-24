@@ -8,7 +8,7 @@ import {
   fetchRepoTree,
 } from "@/lib/github-files";
 import { submitRepo } from "@/lib/repos";
-import { closestMatch, searchFilter } from "@/lib/search-filter";
+import { closestMatch, nameDistance, searchFilter } from "@/lib/search-filter";
 import {
   joinSkillsPath,
   parseSkillId,
@@ -83,10 +83,17 @@ const skillListColumns = {
 
 // A repo's position among its own skills. A renamed repo keeps its old id
 // with the new URL, so the URL is what tells two repos apart.
-const rankInRepo = (closest: SQL) => sql<number>`row_number() over (
-  partition by coalesce(${reposTable.url}, ${skillsTable.repoId}), ${closest}
-  order by ${skillsTable.indexable} desc, ${skillsTable.name}, ${skillsTable.id}
+const rankInRepo = (
+  closest: SQL,
+  distance: SQL
+) => sql<number>`row_number() over (
+  partition by coalesce(${reposTable.url}, ${skillsTable.repoId}), ${closest}, ${distance} < 2
+  order by ${skillsTable.indexable} desc, ${distance}, ${skillsTable.name}, ${skillsTable.id}
 )`;
+
+// A skill named exactly as the search counts as if its repo had this many times
+// the stars, so it leads the well-known ones, but not when hardly anyone knows it.
+const EXACT_NAME_WEIGHT = 10;
 
 async function fetchSkillsPage({
   where,
@@ -95,11 +102,15 @@ async function fetchSkillsPage({
   spreadRepos = false,
   totalInList = false,
   closest,
+  distance = sql<number>`2`,
   copiesLast = false,
 }: {
   where?: SQL;
   // With spreadRepos: the matches to list before all the others.
   closest?: SQL;
+  // With spreadRepos: how near the skill's name is to what was searched, as
+  // nameDistance gives it. Names that hold the words come before the others.
+  distance?: SQL<number>;
   // With spreadRepos: a skill that several repositories publish, under one
   // name and description, keeps its first place in the list. The others follow
   // after every other skill.
@@ -127,16 +138,18 @@ async function fetchSkillsPage({
       ...skillListColumns,
       indexable: skillsTable.indexable,
       closest: isClosest.as("closest"),
-      rankInRepo: rankInRepo(isClosest).as("rank_in_repo"),
+      distance: distance.as("distance"),
+      rankInRepo: rankInRepo(isClosest, distance).as("rank_in_repo"),
     })
     .from(skillsTable)
     .leftJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
     .where(where)
     .as("ranked");
 
-  // The subquery's own columns, without the three it is ordered by.
+  // The subquery's own columns, without the four it is ordered by.
   const {
     closest: isClosestMatch,
+    distance: rankedDistance,
     rankInRepo: rank,
     indexable,
     ...rankedColumns
@@ -145,8 +158,11 @@ async function fetchSkillsPage({
   const listOrder = [
     desc(isClosestMatch),
     desc(indexable),
+    desc(sql`${rankedDistance} < 2`),
     rank,
-    desc(sql`coalesce(${ranked.repoStars}, 0)`),
+    desc(
+      sql`coalesce(${ranked.repoStars}, 0) * case ${rankedDistance} when 0 then ${sql.raw(String(EXACT_NAME_WEIGHT))} else 1 end`
+    ),
     ranked.id,
   ];
   const isRepeat = sql`row_number() over (
@@ -247,6 +263,7 @@ const searchSkills = os
       totalInList: true,
       where: searchFilter(query),
       closest: closestMatch(query),
+      distance: nameDistance(query),
       copiesLast: true,
     });
   });

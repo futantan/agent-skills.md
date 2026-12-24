@@ -39,7 +39,7 @@ One result, with its description cut short:
 }
 ```
 
-Skills that hold `q` as you wrote it come first. Apart from that, results are ordered by the stars of the repository, not by how well they fit. Stars count for the whole repository and say nothing about one skill. A large project's skill often serves only that project: `microsoft/powertoys/release-note-generation` is near the top for `release notes` and writes them for PowerToys only. Read the descriptions and pick up to three that match the task.
+Skills named after the words of `q`, and those that hold it as you wrote it, come first. Apart from that, results are ordered by the stars of the repository, not by how well they fit. Stars count for the whole repository and say nothing about one skill. A large project's skill often serves only that project: `microsoft/powertoys/release-note-generation` is near the top for `release notes` and writes them for PowerToys only. Read the descriptions and pick up to three that match the task.
 
 ## 2. Read each candidate
 
