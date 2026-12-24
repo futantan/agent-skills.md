@@ -1,12 +1,12 @@
+import { IntentLink } from "@/components/intent-link";
 import { skillPath } from "@/lib/skill-seo";
 import type { Skill } from "@/lib/types";
 import { Star } from "lucide-react";
-import Link from "next/link";
 
 // One line of the ranked list that opens the home page.
 export function SkillRow({ skill, rank }: { skill: Skill; rank: number }) {
   return (
-    <Link
+    <IntentLink
       className="ledger-row md:grid-cols-[2.25rem_minmax(0,14rem)_minmax(0,1fr)_auto]"
       href={skillPath(skill.id)}
     >
@@ -21,6 +21,6 @@ export function SkillRow({ skill, rank }: { skill: Skill; rank: number }) {
         <span className="sr-only">Stars: </span>
         {(skill.repoStars ?? 0).toLocaleString("en-US")}
       </span>
-    </Link>
+    </IntentLink>
   );
 }

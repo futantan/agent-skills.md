@@ -23,7 +23,6 @@ import { SKILL_NAMES_PATH, skillNamePath } from "@/lib/skill-names";
 import { websiteJsonLd } from "@/lib/structured-data";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
 import type { Metadata } from "next";
-import Link from "next/link";
 
 const TOP_REPOS = 6;
 const TOP_SKILL_NAMES = 12;
@@ -164,7 +163,7 @@ export default async function Home({ searchParams }: HomeProps) {
               <ul className="grid grid-cols-2 gap-x-6 border-b border-line">
                 {COLLECTIONS.map(({ slug, name }) => (
                   <li key={slug} className="border-t border-line">
-                    <Link
+                    <IntentLink
                       className="group flex items-center justify-between gap-2 py-3.5 font-display font-semibold tracking-tight text-foreground hover:text-brand focus-visible:outline-2 focus-visible:outline-brand sm:text-lg"
                       href={collectionPath(slug)}
                     >
@@ -175,25 +174,25 @@ export default async function Home({ searchParams }: HomeProps) {
                       >
                         →
                       </span>
-                    </Link>
+                    </IntentLink>
                   </li>
                 ))}
               </ul>
               <p className="mt-5 text-sm text-muted-foreground">
                 New to skills? Read{" "}
-                <Link
+                <IntentLink
                   className={TEXT_LINK}
                   href={guidePath("what-are-agent-skills")}
                 >
                   what Agent Skills are
-                </Link>{" "}
+                </IntentLink>{" "}
                 and{" "}
-                <Link
+                <IntentLink
                   className={TEXT_LINK}
                   href={guidePath("install-agent-skills")}
                 >
                   how to install them
-                </Link>
+                </IntentLink>
                 .
               </p>
             </section>
@@ -209,7 +208,7 @@ export default async function Home({ searchParams }: HomeProps) {
                 <ul className="grid gap-x-6 border-t border-line pt-2 sm:grid-cols-2">
                   {topSkillNames.map(({ slug, repositories }) => (
                     <li key={slug} className="min-w-0">
-                      <Link
+                      <IntentLink
                         className="group block py-1.5 focus-visible:outline-2 focus-visible:outline-brand"
                         href={skillNamePath(slug)}
                       >
@@ -232,7 +231,7 @@ export default async function Home({ searchParams }: HomeProps) {
                             }}
                           />
                         </span>
-                      </Link>
+                      </IntentLink>
                     </li>
                   ))}
                 </ul>
@@ -268,12 +267,12 @@ function SectionHeading({
       <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
         {children}
       </h2>
-      <Link
+      <IntentLink
         className="text-sm font-semibold text-foreground hover:text-brand"
         href={href}
       >
         {more} <span className="text-brand">→</span>
-      </Link>
+      </IntentLink>
     </div>
   );
 }

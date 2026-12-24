@@ -5,7 +5,6 @@ import {
   NEW_REPOS_PATH,
 } from "@/lib/new-repos";
 import { skillPath } from "@/lib/skill-seo";
-import Link from "next/link";
 
 const SKILLS_SHOWN = 6;
 
@@ -26,12 +25,12 @@ export async function NewSkillsSection() {
         >
           New this week
         </h2>
-        <Link
+        <IntentLink
           className="text-sm font-semibold text-foreground hover:text-brand"
           href={NEW_REPOS_PATH}
         >
           All new skills <span className="text-brand">→</span>
-        </Link>
+        </IntentLink>
       </div>
       <ul className="grid gap-x-10 border-b border-line sm:grid-cols-2 lg:grid-cols-3">
         {repos.map(({ id, avatarUrl, lead, starsPerDay }) => (

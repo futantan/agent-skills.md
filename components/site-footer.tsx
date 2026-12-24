@@ -1,5 +1,5 @@
+import { IntentLink } from "@/components/intent-link";
 import { Github } from "lucide-react";
-import Link from "next/link";
 
 const LINK_GROUPS = [
   {
@@ -68,12 +68,12 @@ export function SiteFooter() {
                 >
                   {links.map(({ label, href }) => (
                     <li key={href}>
-                      <Link
+                      <IntentLink
                         className="text-foreground/75 transition-colors hover:text-brand"
                         href={href}
                       >
                         {label}
-                      </Link>
+                      </IntentLink>
                     </li>
                   ))}
                 </ul>

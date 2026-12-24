@@ -1,6 +1,6 @@
+import { IntentLink } from "@/components/intent-link";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
-import Link from "next/link";
 
 type Crumb = { name: string; path: string };
 
@@ -22,12 +22,12 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
                 {item.name}
               </span>
             ) : (
-              <Link
+              <IntentLink
                 className="truncate underline-offset-4 transition-colors hover:text-brand hover:underline"
                 href={item.path}
               >
                 {item.name}
-              </Link>
+              </IntentLink>
             )}
           </li>
         ))}

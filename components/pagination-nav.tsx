@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/intent-link";
 
 import {
   Pagination,
@@ -39,7 +39,7 @@ export function PaginationNav({
         <PaginationContent>
           <PaginationItem>
             {currentPage > 1 ? (
-              <Link
+              <IntentLink
                 className={buttonVariants({
                   variant: "ghost",
                   size: "default",
@@ -47,7 +47,7 @@ export function PaginationNav({
                 href={buildHref(currentPage - 1)}
               >
                 Previous
-              </Link>
+              </IntentLink>
             ) : (
               <span
                 className={cn(
@@ -67,7 +67,7 @@ export function PaginationNav({
               </PaginationItem>
             ) : (
               <PaginationItem key={item}>
-                <Link
+                <IntentLink
                   aria-current={item === currentPage ? "page" : undefined}
                   className={cn(
                     buttonVariants({ variant: "ghost", size: "icon" }),
@@ -78,13 +78,13 @@ export function PaginationNav({
                   href={buildHref(item)}
                 >
                   {item}
-                </Link>
+                </IntentLink>
               </PaginationItem>
             )
           )}
           <PaginationItem>
             {currentPage < totalPages ? (
-              <Link
+              <IntentLink
                 className={buttonVariants({
                   variant: "outline",
                   size: "default",
@@ -92,7 +92,7 @@ export function PaginationNav({
                 href={buildHref(currentPage + 1)}
               >
                 Next
-              </Link>
+              </IntentLink>
             ) : (
               <span
                 className={cn(

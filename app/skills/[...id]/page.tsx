@@ -1,3 +1,4 @@
+import { IntentLink } from "@/components/intent-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CarbonAdSlot } from "@/components/carbon-ad";
 import { CodeBlockCommand } from "@/components/code-block-command";
@@ -38,7 +39,6 @@ import { stripFrontmatter } from "@/lib/skill-selection";
 import { skillJsonLd } from "@/lib/structured-data";
 import { Copy, GitFork, Github, Scale, Star } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 
@@ -236,12 +236,12 @@ export default async function SkillDetailPage({
                   {skill.name}
                 </h1>
                 <p className="mt-3 text-sm wrap-anywhere text-muted-foreground sm:text-[15px]">
-                  <Link
+                  <IntentLink
                     className="font-semibold text-foreground underline-offset-4 transition-colors hover:text-brand hover:underline"
                     href={repoPath(skill.repoId)}
                   >
                     {skill.repoId}
-                  </Link>
+                  </IntentLink>
                   {skill.bodyPath ? ` · ${skill.bodyPath}` : null}
                 </p>
                 <p className="mt-5 max-w-[68ch] text-base leading-7 wrap-break-word text-foreground/80 sm:text-[17px]">
@@ -280,13 +280,13 @@ export default async function SkillDetailPage({
                     <span className={FACT}>{skill.category}</span>
                   ) : null}
                   {skill.tags.map((tag) => (
-                    <Link
+                    <IntentLink
                       key={tag}
                       className={FACT_LINK}
                       href={`/tags/${encodeURIComponent(tag)}`}
                     >
                       #{tag}
-                    </Link>
+                    </IntentLink>
                   ))}
                 </div>
               </header>
@@ -373,24 +373,30 @@ export default async function SkillDetailPage({
                     <Github className="h-4 w-4 text-white" />
                   </span>
                 )}
-                <Link
+                <IntentLink
                   className="min-w-0 font-semibold wrap-break-word text-foreground transition-colors hover:text-brand"
                   href={repoPath(skill.repoId)}
                 >
                   {repoLabel}
-                </Link>
+                </IntentLink>
               </div>
               <ul className="mt-4 space-y-2 text-sm">
                 <li>
-                  <Link className={SIDE_LINK} href={repoPath(skill.repoId)}>
+                  <IntentLink
+                    className={SIDE_LINK}
+                    href={repoPath(skill.repoId)}
+                  >
                     All skills in this repository
-                  </Link>
+                  </IntentLink>
                 </li>
                 {authorSlug && skill.authorName ? (
                   <li>
-                    <Link className={SIDE_LINK} href={`/authors/${authorSlug}`}>
+                    <IntentLink
+                      className={SIDE_LINK}
+                      href={`/authors/${authorSlug}`}
+                    >
                       More skills by {skill.authorName}
-                    </Link>
+                    </IntentLink>
                   </li>
                 ) : null}
                 <li>
@@ -431,12 +437,12 @@ export default async function SkillDetailPage({
                         className="flex items-baseline justify-between gap-3 py-2"
                       >
                         {repoPageIds.has(repoId) ? (
-                          <Link
+                          <IntentLink
                             className={`${SIDE_LINK} min-w-0 wrap-break-word`}
                             href={repoPath(repoId)}
                           >
                             {repoId}
-                          </Link>
+                          </IntentLink>
                         ) : (
                           <a
                             className={`${SIDE_LINK} min-w-0 wrap-break-word`}
@@ -464,9 +470,12 @@ export default async function SkillDetailPage({
                 ) : null}
                 {nameSlug ? (
                   <p className="mt-3 text-sm">
-                    <Link className={SIDE_LINK} href={skillNamePath(nameSlug)}>
+                    <IntentLink
+                      className={SIDE_LINK}
+                      href={skillNamePath(nameSlug)}
+                    >
                       Every repository and version of {nameSlug}
-                    </Link>
+                    </IntentLink>
                   </p>
                 ) : null}
               </section>
@@ -474,9 +483,12 @@ export default async function SkillDetailPage({
               <section className={`${SIDE_CARD} max-lg:order-3`}>
                 <h2 className={SIDE_LABEL}>Other versions</h2>
                 <p className="mt-3 text-sm">
-                  <Link className={SIDE_LINK} href={skillNamePath(nameSlug)}>
+                  <IntentLink
+                    className={SIDE_LINK}
+                    href={skillNamePath(nameSlug)}
+                  >
                     Every repository and version of {nameSlug}
-                  </Link>
+                  </IntentLink>
                 </p>
               </section>
             ) : null}
@@ -490,7 +502,7 @@ export default async function SkillDetailPage({
                 <ul className="mt-3 divide-y divide-line">
                   {sameRepoSkills.map((related) => (
                     <li key={related.id}>
-                      <Link
+                      <IntentLink
                         className="group block py-3"
                         href={skillPath(related.id)}
                       >
@@ -500,7 +512,7 @@ export default async function SkillDetailPage({
                         <span className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
                           {related.description}
                         </span>
-                      </Link>
+                      </IntentLink>
                     </li>
                   ))}
                 </ul>
@@ -517,7 +529,7 @@ export default async function SkillDetailPage({
             <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {otherSkills.map((related) => (
                 <li key={related.id}>
-                  <Link
+                  <IntentLink
                     className="group block h-full rounded-xl border border-line bg-card p-5 transition-colors hover:border-brand"
                     href={skillPath(related.id)}
                   >
@@ -527,7 +539,7 @@ export default async function SkillDetailPage({
                     <span className="mt-1 line-clamp-3 text-sm text-muted-foreground">
                       {related.description}
                     </span>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
             </ul>
