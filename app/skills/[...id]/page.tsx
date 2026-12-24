@@ -408,6 +408,7 @@ export default async function SkillDetailPage({
                 skillId={skill.id}
                 skillName={skill.name}
                 githubUrl={githubUrl}
+                removed={Boolean(removedOn)}
                 initialPreview={
                   markdownPreview
                     ? {

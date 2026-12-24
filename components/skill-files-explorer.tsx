@@ -33,6 +33,9 @@ type SkillFilesExplorerProps = {
   skillId: string;
   skillName: string;
   githubUrl: string;
+  // The skill is gone from its repository: there is no folder to list or to
+  // download, only the stored copy of SKILL.md, if any.
+  removed?: boolean;
   initialPreview?: FilePreview | null;
   initialSelectedPath?: string | null;
 };
@@ -73,6 +76,7 @@ export function SkillFilesExplorer({
   skillId,
   skillName,
   githubUrl,
+  removed = false,
   initialPreview = null,
   initialSelectedPath = null,
 }: SkillFilesExplorerProps) {
@@ -81,7 +85,7 @@ export function SkillFilesExplorer({
     .map((segment) => encodeURIComponent(segment))
     .join("/");
   const [root, setRoot] = useState<FileNode | null>(null);
-  const [treeLoading, setTreeLoading] = useState(true);
+  const [treeLoading, setTreeLoading] = useState(!removed);
   const [selectedPath, setSelectedPath] = useState<string | null>(
     initialSelectedPath
   );
@@ -116,7 +120,7 @@ export function SkillFilesExplorer({
   // The tree costs the site a GitHub request for each repository, so it
   // waits for a reader. The SKILL.md shown at first comes with the page.
   useEffect(() => {
-    if (!readerPresent) {
+    if (!readerPresent || removed) {
       return;
     }
     let mounted = true;
@@ -140,7 +144,7 @@ export function SkillFilesExplorer({
     return () => {
       mounted = false;
     };
-  }, [readerPresent, skillId]);
+  }, [readerPresent, removed, skillId]);
 
   useEffect(() => {
     if (!root || selectedPath) {
@@ -165,20 +169,24 @@ export function SkillFilesExplorer({
             Skill Files
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            The files that make up {skillName}.
+            {removed
+              ? `${skillName} is no longer in its repository.`
+              : `The files that make up ${skillName}.`}
           </p>
         </div>
         {/* A form, not a link: crawlers follow links and each zip costs a
             GitHub request per file. */}
-        <form action={`/api/skills/download/${downloadId}`} method="post">
-          <button
-            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            type="submit"
-          >
-            <Download aria-hidden="true" className="size-4" />
-            Download Skill
-          </button>
-        </form>
+        {removed ? null : (
+          <form action={`/api/skills/download/${downloadId}`} method="post">
+            <button
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              type="submit"
+            >
+              <Download aria-hidden="true" className="size-4" />
+              Download Skill
+            </button>
+          </form>
+        )}
       </div>
 
       {/* One window: the folder on the left, the open file on the right. */}
@@ -215,6 +223,10 @@ export function SkillFilesExplorer({
             </p>
           ) : preview ? (
             <FilePreviewPanel preview={preview} skillId={skillId} />
+          ) : removed ? (
+            <p className="p-5 text-sm text-muted-foreground sm:p-6">
+              No copy of its SKILL.md was stored here before it was removed.
+            </p>
           ) : (
             <a
               className="group flex items-center justify-between gap-4 p-5 text-sm text-foreground sm:p-6"
