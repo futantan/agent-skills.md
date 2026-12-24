@@ -682,6 +682,56 @@ export const COLLECTIONS: Collection[] = [
     },
   },
   {
+    slug: "resume-job-search",
+    name: "Resume and job search",
+    heading: "Claude skills for resumes, cover letters and job search",
+    title: "Claude Skills for Resumes, Cover Letters and Job Search",
+    description:
+      "Compare Claude and agent skills for job seekers: resume and CV tailoring, cover letters, LinkedIn profiles and interview practice, with stars and size.",
+    intro:
+      "These skills help with a job application: tailoring a resume or CV to a posting, writing the cover letter, reworking a LinkedIn profile and practicing interview answers. A useful one starts from the posting and your own history, asks for what is missing, and forbids making up experience or numbers. Several here never mention that last rule, so read every line before you send it. A thin one returns polished phrases that any applicant could use.",
+    rule: {
+      nameTerms: [
+        "resume builder",
+        "resume manager",
+        "resume tailor",
+        "resume formatter",
+        "resume writer",
+        "resume optimizer",
+        "resume generator",
+        "cover letter",
+        "cv",
+        "job search",
+        "job application",
+        "interview prep",
+        "interview coach",
+        "linkedin profile",
+        "salary negotiation",
+        "career",
+      ],
+      terms: [
+        "cover letter",
+        "cover letters",
+        "tailored resumes",
+        "resume writing",
+        "optimize resumes",
+        "job search",
+        "job seekers",
+        "job interview",
+        "job interviews",
+        "mock interview",
+        "mock interviews",
+        "linkedin profile",
+      ],
+      // One repository gets five rows: these two make room for its skills that
+      // more people need.
+      drop: [
+        "paramchoudhary/resumeskills/academic-cv-builder",
+        "paramchoudhary/resumeskills/executive-resume-writer",
+      ],
+    },
+  },
+  {
     slug: "app-development",
     name: "App development",
     heading:

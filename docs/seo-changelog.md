@@ -14,6 +14,7 @@ This repository is public: figures, the baseline included, stay in the maintaine
 
 ## 2026-12-24, second batch
 
+- New collection `/collections/resume-job-search` (resumes, cover letters, LinkedIn profiles, interviews), the largest topic that Google suggests after "claude skills for" without a page here → impressions of type collection, and visitors who enter on it → 2027-01-20
 - New collection `/collections/app-development` (iOS, Android, React Native, Flutter), a topic that Google suggests after "claude skills for" and no page covered → impressions of type collection, and visitors who enter on it → 2027-01-20
 - Thirteen skills for résumés, cover letters, interviews and LinkedIn profiles are indexable, a topic search suggestions name often and the site covered thinly; pages without any reader in the largest repository made room → visitors with a source on those pages and on the topic's collection page → 2027-01-20
 - An address that spells a skill's name another way than its id does (`telegram-bot-builder` for "Telegram Bot Builder") leads to that skill, no longer to its repository's page → visits that land on those skill pages → 2027-01-20
