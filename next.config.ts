@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const SKILL_MARKDOWN = "/md/skills/:id";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Seconds the browser keeps a page it has shown, so going back to it by a
+    // link needs no request. The server caches most lists as long.
+    staleTimes: { dynamic: 300 },
+  },
   async rewrites() {
     return {
       // Before the skill page, which would otherwise take both.
