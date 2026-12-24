@@ -20,7 +20,7 @@ export function CodeBlock({
       {label ? (
         <figcaption className="mb-2 flex items-center justify-between gap-3 font-mono text-xs text-muted-foreground">
           <span className="min-w-0 wrap-anywhere">{label}</span>
-          {copy ? <CopyTextButton value={children} /> : null}
+          {copy ? <CopyTextButton kind="File" value={children} /> : null}
         </figcaption>
       ) : null}
       <pre

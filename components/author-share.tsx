@@ -23,7 +23,7 @@ function useCopied() {
   }, [hasCopied]);
 
   const copy = (value: string) => {
-    copyToClipboardWithMeta(value);
+    copyToClipboardWithMeta(value, "Page link");
     setHasCopied(true);
   };
   return [hasCopied, copy] as const;
@@ -85,7 +85,7 @@ export function AuthorCardSnippet({ markdown }: { markdown: string }) {
       <pre className="no-scrollbar min-w-0 flex-1 overflow-x-auto py-3 pl-4">
         <code className="font-mono text-[13px] leading-6">{markdown}</code>
       </pre>
-      <CopyTextButton value={markdown} />
+      <CopyTextButton kind="Author card" value={markdown} />
     </div>
   );
 }

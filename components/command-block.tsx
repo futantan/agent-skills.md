@@ -14,7 +14,7 @@ export function CommandBlock({
         <span className="min-w-0 truncate font-mono text-[13px] text-ink-muted">
           {label}
         </span>
-        <CopyTextButton value={children} />
+        <CopyTextButton kind="Command" value={children} />
       </div>
       <pre className="space-y-1 px-4 py-4 font-mono text-sm leading-6 [font-variant-ligatures:none] sm:px-5">
         {children.split("\n").map((line) => (

@@ -52,7 +52,10 @@ export function CodeBlockCommand({
               </TabsTrigger>
             ))}
           </TabsList>
-          <CopyTextButton value={tabs[packageManager] ?? ""} />
+          <CopyTextButton
+            kind="Install command"
+            value={tabs[packageManager] ?? ""}
+          />
         </div>
         {Object.entries(tabs).map(([key, value]) => (
           <TabsContent key={key} value={key} className="px-4 py-4 sm:px-5">

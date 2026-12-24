@@ -277,8 +277,8 @@ export default function AboutPage() {
               <strong className="font-semibold text-foreground">
                 Visit statistics.
               </strong>{" "}
-              Page views, clicks on outbound links and file downloads are
-              counted with{" "}
+              Page views, clicks on outbound links, file downloads and uses of a
+              copy button are counted with{" "}
               <External href="https://plausible.io/">
                 Plausible Analytics
               </External>

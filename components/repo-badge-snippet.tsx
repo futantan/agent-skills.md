@@ -29,7 +29,7 @@ export function RepoBadgeSnippet({ repoId }: { repoId: string }) {
             loading="lazy"
             src={badge}
           />
-          <CopyTextButton value={markdown} />
+          <CopyTextButton kind="Badge" value={markdown} />
         </div>
         <pre className="px-4 py-4 font-mono text-[13px] leading-5.5 whitespace-pre-wrap wrap-anywhere sm:px-5">
           <code>{markdown}</code>

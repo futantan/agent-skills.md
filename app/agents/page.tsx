@@ -156,7 +156,7 @@ export default function AgentsPage() {
                 >
                   Paste this into your agent
                 </h2>
-                <CopyTextButton value={PROMPT} />
+                <CopyTextButton kind="Agent prompt" value={PROMPT} />
               </div>
               <p className="mt-4 border-t border-line pt-4 text-[17px] leading-7 wrap-anywhere">
                 {PROMPT}
