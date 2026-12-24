@@ -154,7 +154,8 @@ export default async function SkillDetailPage({
       client.skills.related({
         id: skill.id,
         repoId: skill.repoId,
-        tags: skill.tags,
+        name: skill.name,
+        description: skill.description,
       }),
       client.skills.copyRepos({ id: skill.id, repoUrl: skill.repoUrl }),
       skill.body ? fetchBodyFetchedAt(skill.id) : null,
@@ -565,7 +566,7 @@ export default async function SkillDetailPage({
         {otherSkills.length > 0 ? (
           <section className="mt-16 border-t border-line pt-8">
             <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-              More agent skills
+              Similar skills from other repositories
             </h2>
             <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {otherSkills.map((related) => (
@@ -577,7 +578,10 @@ export default async function SkillDetailPage({
                     <span className="block truncate font-display text-lg font-semibold tracking-tight text-foreground transition-colors group-hover:text-brand">
                       {related.name}
                     </span>
-                    <span className="mt-1 line-clamp-3 text-sm text-muted-foreground">
+                    <span className="block truncate font-mono text-xs text-muted-foreground">
+                      {related.repoId}
+                    </span>
+                    <span className="mt-2 line-clamp-3 text-sm text-muted-foreground">
                       {related.description}
                     </span>
                   </IntentLink>

@@ -7,6 +7,7 @@ import {
   fetchFileContent,
   fetchRepoTree,
 } from "@/lib/github-files";
+import { relatedSkillIndex } from "@/lib/related-skills";
 import { submitRepo } from "@/lib/repos";
 import { closestMatch, nameDistance, searchFilter } from "@/lib/search-filter";
 import {
@@ -17,14 +18,15 @@ import {
 } from "@/lib/skill-path";
 import { SKILL_HUB_PAGE_SIZE } from "@/lib/skill-seo";
 import { DEFAULT_PAGE_SIZE } from "@/lib/skills-pagination";
+import { timedCache } from "@/lib/timed-cache";
 import { os } from "@orpc/server";
 import {
   and,
   arrayContains,
   desc,
   eq,
+  isNull,
   ne,
-  notInArray,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -331,19 +333,43 @@ const findSkill = os
 
 // Per group: skills from the same repository, and skills from other ones.
 const RELATED_SKILLS_LIMIT = 6;
+const RELATED_INDEX_TTL_MS = 60 * 60 * 1000;
+
+// The indexable skills by the words they share. Built once an hour and kept in
+// memory: with every description it is too large for the data cache.
+const relatedIndexCache = timedCache<ReturnType<typeof relatedSkillIndex>>({
+  ttlMs: RELATED_INDEX_TTL_MS,
+  errorTtlMs: 30_000,
+  maxWeight: 1,
+  weigh: () => 1,
+});
+
+const relatedIndex = () =>
+  relatedIndexCache("indexable", async () =>
+    relatedSkillIndex(
+      await db
+        .select({
+          id: skillsTable.id,
+          repoId: skillsTable.repoId,
+          name: skillsTable.name,
+          description: skillsTable.description,
+        })
+        .from(skillsTable)
+        .where(and(eq(skillsTable.indexable, true), isNull(skillsTable.goneAt)))
+    )
+  );
 
 const relatedSkills = os
   .input(
     z.object({
       id: z.string(),
       repoId: z.string(),
-      tags: z.array(z.string()),
+      name: z.string(),
+      description: z.string(),
     })
   )
   .handler(async ({ input }) => {
-    // Hashing with the page id spreads links across the set; the same page
-    // always gets the same picks.
-    const query = (where: SQL | undefined, limit: number) =>
+    const [sameRepo, findRelated] = await Promise.all([
       db
         .select({
           id: skillsTable.id,
@@ -355,42 +381,16 @@ const relatedSkills = os
           and(
             eq(skillsTable.indexable, true),
             ne(skillsTable.id, input.id),
-            where
+            eq(skillsTable.repoId, input.repoId)
           )
         )
+        // Hashing with the page id spreads links across the set; the same page
+        // always gets the same picks.
         .orderBy(sql`md5(${skillsTable.id} || ${input.id})`)
-        .limit(limit);
-
-    const otherRepos = ne(skillsTable.repoId, input.repoId);
-    const [sameRepo, sharedTag] = await Promise.all([
-      query(eq(skillsTable.repoId, input.repoId), RELATED_SKILLS_LIMIT),
-      input.tags.length > 0
-        ? query(
-            and(
-              otherRepos,
-              sql`${skillsTable.tags} && ${sql.param(input.tags, skillsTable.tags)}`
-            ),
-            RELATED_SKILLS_LIMIT
-          )
-        : [],
+        .limit(RELATED_SKILLS_LIMIT),
+      relatedIndex(),
     ]);
-
-    // Few skills have tags, so fill up: every page links to other
-    // repositories, even one whose own repository fills its group.
-    const filler =
-      sharedTag.length < RELATED_SKILLS_LIMIT
-        ? await query(
-            and(
-              otherRepos,
-              notInArray(
-                skillsTable.id,
-                sharedTag.map(({ id }) => id)
-              )
-            ),
-            RELATED_SKILLS_LIMIT - sharedTag.length
-          )
-        : [];
-    return { sameRepo, otherRepos: [...sharedTag, ...filler] };
+    return { sameRepo, otherRepos: findRelated(input, RELATED_SKILLS_LIMIT) };
   });
 
 // Other GitHub repositories that hold this skill under the same name and
