@@ -75,6 +75,18 @@ export function breadcrumbJsonLd(items: Link[]) {
   };
 }
 
+export function faqJsonLd(items: { question: string; answer: string }[]) {
+  return {
+    "@context": CONTEXT,
+    "@type": "FAQPage",
+    mainEntity: items.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  };
+}
+
 export function skillJsonLd(skill: {
   id: string;
   name: string;

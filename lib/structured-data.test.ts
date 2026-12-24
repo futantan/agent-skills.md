@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   breadcrumbJsonLd,
   collectionJsonLd,
+  faqJsonLd,
   itemListJsonLd,
   serializeJsonLd,
   skillJsonLd,
@@ -87,6 +88,32 @@ describe("collectionJsonLd", () => {
           position: 2,
           name: "Stock Screener",
           item: "https://agent-skills.md/skills/o/r/Stock%20Screener",
+        },
+      ],
+    });
+  });
+});
+
+describe("faqJsonLd", () => {
+  it("pairs each question with its own answer, in order", () => {
+    expect(
+      faqJsonLd([
+        { question: "What is pdf?", answer: "A skill.", link: "ignored" },
+        { question: "How do I install pdf?", answer: "Run npx skills add." },
+      ] as { question: string; answer: string }[])
+    ).toEqual({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "What is pdf?",
+          acceptedAnswer: { "@type": "Answer", text: "A skill." },
+        },
+        {
+          "@type": "Question",
+          name: "How do I install pdf?",
+          acceptedAnswer: { "@type": "Answer", text: "Run npx skills add." },
         },
       ],
     });
