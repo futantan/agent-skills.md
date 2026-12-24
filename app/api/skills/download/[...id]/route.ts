@@ -1,11 +1,10 @@
 import { db } from "@/db";
 import { reposTable, skillsTable } from "@/db/schema";
 import { env } from "@/env";
-import { fetchBlobContent, fetchRepoTree } from "@/lib/github-files";
+import { fetchBlobContent, fetchSkillFolder } from "@/lib/github-files";
 import {
   joinSkillsPath,
   parseSkillId,
-  resolveSkillPrefixFromTree,
   resolveSkillsPath,
 } from "@/lib/skill-path";
 import { absoluteUrl } from "@/lib/site-config";
@@ -73,11 +72,13 @@ export async function POST(_request: Request, context: RouteContext) {
   const configuredPrefix = joinSkillsPath(basePath, skillDir);
 
   try {
-    const entries = await fetchRepoTree(owner, repo, env.GITHUB_TOKEN);
-    const prefixRoot = resolveSkillPrefixFromTree({
-      entries,
+    const { entries, prefix: prefixRoot } = await fetchSkillFolder({
+      owner,
+      repo,
       basePath,
       skillDir,
+      bodyPath: repoRow.bodyPath,
+      token: env.GITHUB_TOKEN,
     });
     const prefix = prefixRoot ? `${prefixRoot}/` : "";
     const files = entries.filter(

@@ -1,3 +1,4 @@
+import { resolveSkillPrefixFromTree } from "@/lib/skill-path";
 import { timedCache } from "@/lib/timed-cache";
 
 const API_BASE = "https://api.github.com";
@@ -49,33 +50,71 @@ export function forgetRepoTree(owner: string, repo: string) {
   cachedRepoTree.forget((key) => key.startsWith(prefix));
 }
 
+class TruncatedTreeError extends Error {}
+
+// With a folder, only what it holds. Paths count from the repository either way.
 export function fetchRepoTree(
   owner: string,
   repo: string,
-  token?: string
+  token?: string,
+  folder?: string
 ): Promise<RepoTreeEntry[]> {
   // A caller's own token may see what the site's token does not.
-  const key = `${repoKey(owner, repo)}\n${token ?? ""}`;
+  const key = `${repoKey(owner, repo)}\n${token ?? ""}\n${folder ?? ""}`;
   return cachedRepoTree(key, async () => {
     const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
     // HEAD is the default branch, without asking for its name first.
+    const tree = folder ? encodeURIComponent(`HEAD:${folder}`) : "HEAD";
     const treeResponse = await getJson<RepoTreeResponse>(
-      `${API_BASE}/repos/${owner}/${repo}/git/trees/HEAD?recursive=1`,
+      `${API_BASE}/repos/${owner}/${repo}/git/trees/${tree}?recursive=1`,
       headers,
       { cache: "no-store" }
     );
 
     if (treeResponse.truncated) {
-      throw new Error("Repository tree is too large to fetch.");
+      throw new TruncatedTreeError("Repository tree is too large to fetch.");
     }
 
     return treeResponse.tree.map(({ path, type, sha, size }) => ({
-      path,
+      path: folder ? `${folder}/${path}` : path,
       type,
       sha,
       size,
     }));
   });
+}
+
+// The folder of a skill, and entries that include all its files. bodyPath is
+// where its SKILL.md was last read; without it, or once the file has moved, the
+// folder is looked for in the tree. GitHub cuts the tree of a very large
+// repository short, and then the folder alone is read.
+export async function fetchSkillFolder({
+  owner,
+  repo,
+  basePath,
+  skillDir,
+  bodyPath,
+  token,
+}: {
+  owner: string;
+  repo: string;
+  basePath: string;
+  skillDir: string;
+  bodyPath: string | null;
+  token?: string;
+}) {
+  const folder = bodyPath?.split("/").slice(0, -1).join("/");
+  const entries = await fetchRepoTree(owner, repo, token).catch((error) => {
+    if (folder && error instanceof TruncatedTreeError) {
+      return fetchRepoTree(owner, repo, token, folder);
+    }
+    throw error;
+  });
+  const prefix =
+    folder && entries.some(({ path }) => path === bodyPath)
+      ? folder
+      : resolveSkillPrefixFromTree({ entries, basePath, skillDir });
+  return { entries, prefix };
 }
 
 export async function fetchBlobContent(

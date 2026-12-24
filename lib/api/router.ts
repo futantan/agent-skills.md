@@ -5,7 +5,7 @@ import { getAuthorDisplayName } from "@/lib/author-utils";
 import {
   buildFileTree,
   fetchFileContent,
-  fetchRepoTree,
+  fetchSkillFolder,
 } from "@/lib/github-files";
 import { relatedSkillIndex } from "@/lib/related-skills";
 import { submitRepo } from "@/lib/repos";
@@ -13,7 +13,6 @@ import { closestMatch, nameDistance, searchFilter } from "@/lib/search-filter";
 import {
   joinSkillsPath,
   parseSkillId,
-  resolveSkillPrefixFromTree,
   resolveSkillsPath,
 } from "@/lib/skill-path";
 import { SKILL_HUB_PAGE_SIZE } from "@/lib/skill-seo";
@@ -600,8 +599,12 @@ const skillTree = os
     const { owner, repo, skillDir } = params;
     const repoId = `${owner}/${repo}`;
     const [repoRow] = await db
-      .select({ skillsPath: reposTable.skillsPath })
+      .select({
+        skillsPath: reposTable.skillsPath,
+        bodyPath: skillsTable.bodyPath,
+      })
       .from(reposTable)
+      .leftJoin(skillsTable, eq(skillsTable.id, `${repoId}/${skillDir}`))
       .where(eq(reposTable.id, repoId))
       .limit(1);
     // The site's GitHub token is spent only on repositories it lists.
@@ -611,11 +614,13 @@ const skillTree = os
     const basePath = resolveSkillsPath(repoRow.skillsPath);
     const configuredPrefix = joinSkillsPath(basePath, skillDir);
     try {
-      const entries = await fetchRepoTree(owner, repo, token);
-      const prefix = resolveSkillPrefixFromTree({
-        entries,
+      const { entries, prefix } = await fetchSkillFolder({
+        owner,
+        repo,
         basePath,
         skillDir,
+        bodyPath: repoRow.bodyPath,
+        token,
       });
       const root = buildFileTree(entries, prefix);
       if (!root.children?.length) {
@@ -646,8 +651,12 @@ const skillFile = os
     const { owner, repo, skillDir } = params;
     const repoId = `${owner}/${repo}`;
     const [repoRow] = await db
-      .select({ skillsPath: reposTable.skillsPath })
+      .select({
+        skillsPath: reposTable.skillsPath,
+        bodyPath: skillsTable.bodyPath,
+      })
       .from(reposTable)
+      .leftJoin(skillsTable, eq(skillsTable.id, `${repoId}/${skillDir}`))
       .where(eq(reposTable.id, repoId))
       .limit(1);
     if (!repoRow) {
@@ -668,12 +677,14 @@ const skillFile = os
       configuredPrefixWithSlash &&
       !decodedPath.startsWith(configuredPrefixWithSlash)
     ) {
-      const entries = await fetchRepoTree(owner, repo, token);
-      resolvedPrefix = resolveSkillPrefixFromTree({
-        entries,
+      ({ prefix: resolvedPrefix } = await fetchSkillFolder({
+        owner,
+        repo,
         basePath,
         skillDir,
-      });
+        bodyPath: repoRow.bodyPath,
+        token,
+      }));
     }
     const resolvedPrefixWithSlash = resolvedPrefix ? `${resolvedPrefix}/` : "";
     if (
