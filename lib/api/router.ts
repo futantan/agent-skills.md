@@ -652,6 +652,7 @@ const skillTree = os
       .select({
         skillsPath: reposTable.skillsPath,
         bodyPath: skillsTable.bodyPath,
+        goneAt: skillsTable.goneAt,
       })
       .from(reposTable)
       .leftJoin(skillsTable, eq(skillsTable.id, `${repoId}/${skillDir}`))
@@ -660,6 +661,11 @@ const skillTree = os
     // The site's GitHub token is spent only on repositories it lists.
     if (!repoRow) {
       throw new Error("Repository is not listed.");
+    }
+    // Nor on a skill known to be gone from its repository: the request would
+    // fail, and for a deleted repository it would fail anew each time.
+    if (repoRow.goneAt) {
+      throw new Error("Skill was removed from its repository.");
     }
     const basePath = resolveSkillsPath(repoRow.skillsPath);
     const configuredPrefix = joinSkillsPath(basePath, skillDir);
