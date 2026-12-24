@@ -9,7 +9,13 @@ import {
 } from "@/lib/github-files";
 import { relatedSkillIndex } from "@/lib/related-skills";
 import { submitRepo } from "@/lib/repos";
-import { closestMatch, nameDistance, searchFilter } from "@/lib/search-filter";
+import {
+  closestMatch,
+  githubPath,
+  nameDistance,
+  searchFilter,
+  searchWords,
+} from "@/lib/search-filter";
 import {
   joinSkillsPath,
   parseSkillId,
@@ -236,12 +242,52 @@ const fetchDefaultSkillsPage = unstable_cache(
   { revalidate: 300 }
 );
 
+// A word is offered as the right spelling of another when the two share half
+// of their letter groups and it stands in skill names of this many
+// repositories, which leaves out the names that are misspelt themselves.
+const SPELLING_SIMILARITY = 0.5;
+const SPELLING_MIN_REPOS = 5;
+
+async function nearestNameWord(word: string) {
+  const { rows } = await db.execute<{ word: string }>(sql`
+    select word
+    from ${skillsTable}, regexp_split_to_table(lower(${skillsTable.name}), '[^a-z0-9]+') word
+    where ${word}::text <<% ${skillsTable.name}
+      and similarity(word, ${word}) >= ${SPELLING_SIMILARITY}
+    group by word
+    having count(distinct ${skillsTable.repoId}) >= ${SPELLING_MIN_REPOS}
+    order by similarity(word, ${word}) desc, count(distinct ${skillsTable.repoId}) desc
+    limit 1
+  `);
+  return rows[0]?.word ?? word;
+}
+
+// For a query that found nothing: the same words as skill names spell them,
+// when that finds something. A repository's address has no other spelling.
+async function suggestQuery(query: string) {
+  if (githubPath(query)?.repo) {
+    return undefined;
+  }
+  const words = searchWords(query.toLowerCase()).slice(0, 8);
+  const suggestion = (await Promise.all(words.map(nearestNameWord))).join(" ");
+  if (suggestion === words.join(" ")) {
+    return undefined;
+  }
+  const matches = await db.$count(skillsTable, searchFilter(suggestion));
+  return matches > 0 ? suggestion : undefined;
+}
+
 const listSkills = os.input(paginationInput).handler(async ({ input }) => {
   return fetchSkillsPage({
     page: input.page,
     pageSize: input.pageSize,
   });
 });
+
+type SearchPage = Awaited<ReturnType<typeof fetchSkillsPage>> & {
+  // Another spelling of a query that found nothing.
+  didYouMean?: string;
+};
 
 const searchSkills = os
   .input(
@@ -251,13 +297,13 @@ const searchSkills = os
       pageSize: z.number().int().min(1).max(60).default(DEFAULT_PAGE_SIZE),
     })
   )
-  .handler(async ({ input }) => {
+  .handler(async ({ input }): Promise<SearchPage> => {
     const query = input.query ?? "";
     if (!query) {
       return fetchDefaultSkillsPage(input.page, input.pageSize);
     }
 
-    return fetchSkillsPage({
+    const found = await fetchSkillsPage({
       page: input.page,
       pageSize: input.pageSize,
       spreadRepos: true,
@@ -267,6 +313,9 @@ const searchSkills = os
       distance: nameDistance(query),
       copiesLast: true,
     });
+    return found.total > 0
+      ? found
+      : { ...found, didYouMean: await suggestQuery(query) };
   });
 
 const listIndexableSkills = os

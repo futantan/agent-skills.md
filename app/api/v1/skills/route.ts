@@ -36,6 +36,7 @@ export async function GET(request: Request) {
     limit: result.pageSize,
     total: result.total,
     totalPages: result.totalPages,
+    didYouMean: result.didYouMean,
     skills: result.items.map(toApiSkillSummary),
   });
 }

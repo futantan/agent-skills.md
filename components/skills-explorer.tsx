@@ -16,6 +16,7 @@ import type { SkillsPage } from "@/lib/types";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Loader2, Search, X } from "lucide-react";
+import Link from "next/link";
 import { debounce, parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import {
   useCallback,
@@ -144,6 +145,7 @@ export function SkillsExplorer({
     }
   }, [page, searchQuery.isPlaceholderData, setPage, totalPages]);
 
+  const foundNothing = pageData.total === 0 && !searchQuery.isPlaceholderData;
   const isFrontPage = !activeQuery && currentPage === 1;
   const firstRank = (currentPage - 1) * pageSize + 1;
   const rankedRows = (from: number, to: number) =>
@@ -233,7 +235,7 @@ export function SkillsExplorer({
         <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:gap-10">
           <div className="contents lg:block lg:min-w-0">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 max-lg:order-1">
-              <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+              <h2 className="font-display text-2xl font-semibold tracking-tight wrap-anywhere text-foreground">
                 {activeQuery
                   ? `Skills matching “${activeQuery}”`
                   : "Popular skills"}
@@ -242,6 +244,12 @@ export function SkillsExplorer({
                 {pageData.total.toLocaleString("en-US")} skills
               </p>
             </div>
+            {foundNothing ? (
+              <NothingFound
+                didYouMean={pageData.didYouMean}
+                onSearch={handleSearchChange}
+              />
+            ) : null}
             <ol className="max-lg:order-1">{rankedRows(0, ROWS_BEFORE_AD)}</ol>
             <ol
               className="border-b border-line max-lg:order-3"
@@ -295,6 +303,47 @@ export function SkillsExplorer({
         />
       </main>
     </>
+  );
+}
+
+const TEXT_LINK =
+  "font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand";
+
+// In place of the list, above the ad, when no skill matches the search.
+function NothingFound({
+  didYouMean,
+  onSearch,
+}: {
+  didYouMean?: string;
+  onSearch: (query: string) => void;
+}) {
+  return (
+    <div className="border-t border-line pt-5 pb-8 text-base leading-7 text-foreground/80 max-lg:order-1 [&>p]:max-w-[60ch]">
+      {didYouMean ? (
+        <p className="mb-3 text-lg">
+          Did you mean{" "}
+          <button
+            className={cn(TEXT_LINK, "cursor-pointer")}
+            onClick={() => onSearch(didYouMean)}
+            type="button"
+          >
+            {didYouMean}
+          </button>
+          ?
+        </p>
+      ) : null}
+      <p>
+        A skill has to hold every word of the search in its name, description or
+        tags. Fewer or shorter words find more.
+      </p>
+      <p className="mt-3">
+        Looking for a GitHub repository that is not listed yet?{" "}
+        <Link className={TEXT_LINK} href="/submit">
+          Add its skills
+        </Link>
+        .
+      </p>
+    </div>
   );
 }
 
