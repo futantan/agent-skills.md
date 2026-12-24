@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/page-intro";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -25,9 +26,9 @@ function newIssueUrl(title: string) {
 }
 
 const LINK =
-  "font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary";
+  "font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition hover:text-brand";
 const ACTION =
-  "inline-flex items-center gap-2 text-sm font-semibold text-foreground transition hover:text-primary";
+  "inline-flex items-center gap-2 text-[15px] leading-7 font-semibold text-foreground transition-colors hover:text-brand";
 
 type Route = {
   reason: string;
@@ -107,19 +108,16 @@ export default function ContactPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="relative flex-1">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.16),transparent_65%)]" />
-        </div>
-
-        <div className="relative mx-auto w-full max-w-3xl px-6 py-14 sm:py-20">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">
-            Contact
-          </p>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
-            Contact {siteConfig.site.name}
-          </h1>
-          <p className="mt-4 text-base leading-7 text-muted-foreground">
+      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        <PageIntro
+          title={
+            <>
+              Contact{" "}
+              <span className="whitespace-nowrap">{siteConfig.site.name}</span>
+            </>
+          }
+        >
+          <p>
             The site has no email address and no contact form. It is run in the
             open on GitHub, and requests go through{" "}
             <a
@@ -133,51 +131,49 @@ export default function ContactPage() {
             , where the maintainer reads them and the answer stays public.
             Opening an issue needs a GitHub account.
           </p>
+        </PageIntro>
 
-          <ul className="mt-12 border-b border-border/60">
-            {ROUTES.map(({ reason, detail, action }) => (
-              <li
-                key={reason}
-                className="border-t border-border/60 py-7 sm:grid sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-8"
-              >
-                <h2 className="text-lg font-semibold leading-7 text-foreground">
-                  {reason}
-                </h2>
-                <div className="mt-2 sm:mt-0">
-                  <p className="text-base leading-7 text-foreground/75">
-                    {detail}
-                  </p>
-                  <p className="mt-3">
-                    {action.external ? (
-                      <a
-                        className={ACTION}
-                        href={action.href}
-                        rel="noopener noreferrer"
-                        target="_blank"
-                      >
-                        {action.label}
-                        <span className="text-primary">→</span>
-                      </a>
-                    ) : (
-                      <Link className={ACTION} href={action.href}>
-                        {action.label}
-                        <span className="text-primary">→</span>
-                      </Link>
-                    )}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+        <ul className="mt-10 border-b border-line">
+          {ROUTES.map(({ reason, detail, action }) => (
+            <li
+              key={reason}
+              className="grid gap-x-10 gap-y-2 border-t border-line py-7 lg:grid-cols-[20rem_minmax(0,1fr)_14rem]"
+            >
+              <h2 className="font-display text-xl leading-7 font-semibold tracking-tight text-foreground">
+                {reason}
+              </h2>
+              <p className="max-w-[68ch] text-base leading-7 text-foreground/80">
+                {detail}
+              </p>
+              <p className="lg:text-right">
+                {action.external ? (
+                  <a
+                    className={ACTION}
+                    href={action.href}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {action.label}
+                    <span className="text-brand">→</span>
+                  </a>
+                ) : (
+                  <Link className={ACTION} href={action.href}>
+                    {action.label}
+                    <span className="text-brand">→</span>
+                  </Link>
+                )}
+              </p>
+            </li>
+          ))}
+        </ul>
 
-          <p className="mt-8 text-sm leading-6 text-muted-foreground">
-            Who runs the site and how it works is on the{" "}
-            <Link className={LINK} href="/about">
-              about page
-            </Link>
-            .
-          </p>
-        </div>
+        <p className="mt-8 text-sm leading-6 text-muted-foreground">
+          Who runs the site and how it works is on the{" "}
+          <Link className={LINK} href="/about">
+            about page
+          </Link>
+          .
+        </p>
       </main>
 
       <SiteFooter />

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// A block of code that scrolls sideways instead of widening the page.
+// The contents of a file, on paper; commands go in a CommandBlock. A block that scrolls sideways instead of widening the page.
 export function CodeBlock({
   children,
   label,
@@ -19,7 +19,7 @@ export function CodeBlock({
         </figcaption>
       ) : null}
       <pre
-        className={`rounded-2xl bg-[#f4f4f4] px-4 py-3.5 font-mono text-sm leading-6 text-foreground [font-variant-ligatures:none] ${
+        className={`rounded-xl border border-line bg-card px-4 py-3.5 font-mono text-sm leading-6 text-foreground [font-variant-ligatures:none] ${
           wrap ? "wrap-break-word whitespace-pre-wrap" : "overflow-x-auto"
         }`}
       >
@@ -32,8 +32,8 @@ export function CodeBlock({
 // A table that scrolls inside its own box on a narrow screen.
 export function TableScroll({ children }: { children: ReactNode }) {
   return (
-    <div className="not-prose my-6 overflow-x-auto rounded-2xl border border-border/60">
-      <table className="w-full min-w-136 border-collapse text-left text-sm leading-6 [&_code]:font-mono [&_code]:text-[0.8125rem] [&_code]:[font-variant-ligatures:none] [&_td]:border-t [&_td]:border-border/60 [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_td]:text-foreground/80 [&_th]:bg-muted/60 [&_th]:px-4 [&_th]:py-2.5 [&_th]:font-semibold [&_th]:text-foreground [&_tbody_th]:border-t [&_tbody_th]:border-border/60 [&_tbody_th]:bg-transparent [&_tbody_th]:align-top">
+    <div className="not-prose my-6 overflow-x-auto rounded-xl border border-line">
+      <table className="w-full min-w-136 border-collapse text-left text-sm leading-6 [&_code]:font-mono [&_code]:text-[0.8125rem] [&_code]:[font-variant-ligatures:none] [&_td]:border-t [&_td]:border-line [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_td]:text-foreground/80 [&_th]:bg-foreground/3 [&_th]:px-4 [&_th]:py-2.5 [&_th]:font-semibold [&_th]:text-foreground [&_tbody_th]:border-t [&_tbody_th]:border-line [&_tbody_th]:bg-transparent [&_tbody_th]:align-top">
         {children}
       </table>
     </div>

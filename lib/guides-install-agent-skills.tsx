@@ -1,5 +1,6 @@
+import { CommandBlock } from "@/components/command-block";
 import type { Guide } from "@/lib/guides-types";
-import { CodeBlock, Ext, TableScroll } from "@/lib/guides-ui";
+import { Ext, TableScroll } from "@/lib/guides-ui";
 import Link from "next/link";
 
 export const installAgentSkills: Guide = {
@@ -28,7 +29,9 @@ export const installAgentSkills: Guide = {
             </Link>{" "}
             skill it is:
           </p>
-          <CodeBlock>{`npx skills add anthropics/skills --skill skill-creator`}</CodeBlock>
+          <div className="my-6">
+            <CommandBlock>{`npx skills add anthropics/skills --skill skill-creator`}</CommandBlock>
+          </div>
           <p>
             <code>skills</code> is an open-source command-line tool from Vercel
             Labs, and <code>npx</code> runs it without installing it. It needs
@@ -201,9 +204,11 @@ export const installAgentSkills: Guide = {
             No tool is required. Put the skill’s folder in one of the locations
             above:
           </p>
-          <CodeBlock>{`git clone https://github.com/anthropics/skills.git anthropic-skills
+          <div className="my-6">
+            <CommandBlock>{`git clone https://github.com/anthropics/skills.git anthropic-skills
 mkdir -p ~/.claude/skills
-cp -R anthropic-skills/skills/skill-creator ~/.claude/skills/`}</CodeBlock>
+cp -R anthropic-skills/skills/skill-creator ~/.claude/skills/`}</CommandBlock>
+          </div>
           <p>
             For Codex the target would be <code>~/.agents/skills/</code>. Two
             things to get right:
@@ -233,8 +238,10 @@ cp -R anthropic-skills/skills/skill-creator ~/.claude/skills/`}</CodeBlock>
       body: (
         <>
           <p>First confirm the files are where you meant them to be:</p>
-          <CodeBlock>{`npx skills list -p -a claude-code   # project
-npx skills list -g -a claude-code   # your user`}</CodeBlock>
+          <div className="my-6">
+            <CommandBlock>{`npx skills list -p -a claude-code   # project
+npx skills list -g -a claude-code   # your user`}</CommandBlock>
+          </div>
           <p>Then ask the agent:</p>
           <ul>
             <li>

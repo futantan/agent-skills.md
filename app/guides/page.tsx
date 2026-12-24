@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/page-intro";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { guidePath, GUIDES, GUIDES_PATH, GUIDES_REVIEWED } from "@/lib/guides";
@@ -21,6 +22,9 @@ const REVIEWED_LABEL = new Intl.DateTimeFormat("en-US", {
   dateStyle: "long",
   timeZone: "UTC",
 }).format(new Date(`${GUIDES_REVIEWED}T00:00:00Z`));
+
+const LINK =
+  "font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand";
 
 const DIRECTORY_LINKS = [
   {
@@ -50,106 +54,76 @@ export default function GuidesPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="relative flex-1">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.16),transparent_65%)]" />
-        </div>
-
-        <div className="relative mx-auto w-full max-w-3xl px-6 py-14 sm:py-20">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">
-            Guides
-          </p>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
-            Agent Skills, explained
-          </h1>
-          <p className="mt-4 max-w-[38rem] text-base leading-7 text-muted-foreground">
+      <main className="mx-auto container flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        <PageIntro
+          meta={
+            <>
+              Last reviewed{" "}
+              <time dateTime={GUIDES_REVIEWED}>{REVIEWED_LABEL}</time>
+            </>
+          }
+          title="Agent Skills, explained"
+        >
+          <p>
             What a skill is, how to install one, and when to reach for a skill
             instead of an MCP server. Each guide is checked against the
             specification and each product’s own documentation, and lists its
             sources.
           </p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Last reviewed{" "}
-            <time
-              className="font-medium text-foreground"
-              dateTime={GUIDES_REVIEWED}
-            >
-              {REVIEWED_LABEL}
-            </time>
-          </p>
+        </PageIntro>
 
-          <ol className="mt-12 border-t border-border/60">
-            {GUIDES.map((guide, index) => (
-              <li key={guide.slug} className="border-b border-border/60">
-                <article className="group relative flex gap-4 py-8">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-primary/40 bg-primary/10 text-xs font-semibold text-primary">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                      <Link
-                        className="transition-colors after:absolute after:inset-0 group-hover:text-primary"
-                        href={guidePath(guide.slug)}
-                      >
-                        {guide.title}
-                      </Link>
-                    </h2>
-                    <p className="mt-3 max-w-[38rem] text-base leading-7 text-muted-foreground">
-                      {guide.summary}
-                    </p>
-                    <p className="mt-4 font-mono text-xs text-muted-foreground">
-                      {guide.minutes} min read · {guide.sections.length}{" "}
-                      sections · {guide.sources.length} sources
-                      <span
-                        aria-hidden="true"
-                        className="ml-3 text-primary transition-transform group-hover:translate-x-0.5 inline-block"
-                      >
-                        →
-                      </span>
-                    </p>
-                  </div>
-                </article>
+        <ol className="mt-10 border-b border-line">
+          {GUIDES.map((guide) => (
+            <li key={guide.slug} className="border-t border-line">
+              <article className="group relative grid gap-x-10 gap-y-3 py-9 lg:grid-cols-2 lg:py-11">
+                <div>
+                  <h2 className="font-display text-3xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
+                    <Link
+                      className="transition-colors after:absolute after:inset-0 group-hover:text-brand"
+                      href={guidePath(guide.slug)}
+                    >
+                      {guide.title}
+                    </Link>
+                  </h2>
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    {guide.minutes} min read, {guide.sources.length} sources
+                  </p>
+                </div>
+                <p className="max-w-[68ch] text-[17px] leading-7 text-foreground/80">
+                  {guide.summary}
+                </p>
+              </article>
+            </li>
+          ))}
+        </ol>
+
+        <section aria-labelledby="then-the-directory" className="pt-14 pb-6">
+          <h2
+            className="font-display text-2xl font-semibold tracking-tight text-foreground"
+            id="then-the-directory"
+          >
+            Then use the directory
+          </h2>
+          <ul className="mt-5 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+            {DIRECTORY_LINKS.map((link) => (
+              <li key={link.href}>
+                <Link className={LINK} href={link.href}>
+                  {link.label}
+                </Link>
+                <p className="mt-1.5 text-[15px] leading-6 text-foreground/75">
+                  {link.text}
+                </p>
               </li>
             ))}
-          </ol>
-
-          <section
-            aria-labelledby="then-the-directory"
-            className="mt-14 rounded-2xl border border-border/40 bg-card/50 p-6"
-          >
-            <h2
-              className="text-lg font-semibold text-foreground"
-              id="then-the-directory"
-            >
-              Then use the directory
-            </h2>
-            <ul className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-              {DIRECTORY_LINKS.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    className="font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary"
-                    href={link.href}
-                  >
-                    {link.label}
-                  </Link>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    {link.text}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-6 text-sm leading-6 text-muted-foreground">
-              Maintain skills that are not listed?{" "}
-              <Link
-                className="font-semibold text-foreground underline decoration-primary/40 underline-offset-4 transition hover:text-primary"
-                href="/submit"
-              >
-                Submit the repository
-              </Link>
-              .
-            </p>
-          </section>
-        </div>
+          </ul>
+          <p className="mt-8 text-sm leading-6 text-muted-foreground">
+            Maintain skills that are not listed?{" "}
+            <Link className={LINK} href="/submit">
+              Submit the repository
+            </Link>
+            .
+          </p>
+        </section>
       </main>
 
       <SiteFooter />

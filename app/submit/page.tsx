@@ -1,6 +1,6 @@
+import { PageTitle } from "@/components/page-intro";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { Badge } from "@/components/ui/badge";
 import { pageMetadata } from "@/lib/page-metadata";
 import type { Metadata } from "next";
 import { SubmitForm } from "./submit-form";
@@ -15,38 +15,50 @@ export const metadata: Metadata = {
   alternates: { canonical: "/submit" },
 };
 
+const STEPS = [
+  {
+    title: "What is listed",
+    text: "Every SKILL.md in the repository whose frontmatter has a name and a description.",
+  },
+  {
+    title: "What you get",
+    text: "A page for the repository and one for each skill, with its SKILL.md and an install command. Listing is free.",
+  },
+  {
+    title: "Already listed?",
+    text: "Submit the repository again to read its list of skills, stars and license again at once.",
+  },
+];
+
 export default function SubmitPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
 
-      <main className="relative flex-1">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(75%_75%_at_10%_20%,rgba(56,189,248,0.18),transparent_65%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(70%_70%_at_90%_10%,rgba(14,116,144,0.14),transparent_60%)]" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(120,120,120,0.18)_1px,transparent_1px),linear-gradient(to_bottom,rgba(120,120,120,0.18)_1px,transparent_1px)] bg-size-[56px_56px] opacity-40" />
-          <div className="absolute -left-24 top-16 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
-          <div className="absolute -right-24 top-10 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+      <main className="mx-auto container grid flex-1 content-start gap-x-16 gap-y-9 px-4 py-8 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1fr)_30rem] lg:grid-rows-[auto_1fr]">
+        <div>
+          <PageTitle>Add skills to the website.</PageTitle>
+          <p className="mt-5 max-w-[60ch] text-lg leading-8 text-foreground/80">
+            Paste a GitHub repo link. We will add its skills to the site
+            automatically.
+          </p>
         </div>
 
-        <div className="relative mx-auto w-full max-w-3xl px-6 py-16 sm:py-20">
-          <div className="space-y-10">
-            <section className="space-y-6 text-center">
-              <Badge variant="outline" className="bg-background/70">
-                Submit repository
-              </Badge>
-              <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-                Add skills to the website.
-              </h1>
-              <p className="text-lg leading-8 text-muted-foreground">
-                Paste a GitHub repo link. We will add its skills to the site
-                automatically.
-              </p>
-            </section>
-
-            <SubmitForm />
-          </div>
+        {/* Before the notes on a phone, beside them on a wide screen. */}
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <SubmitForm />
         </div>
+
+        <ul className="max-w-[60ch] self-start border-b border-line text-base leading-7 text-foreground/80">
+          {STEPS.map(({ title, text }) => (
+            <li key={title} className="border-t border-line py-4">
+              <h2 className="font-display text-lg font-semibold tracking-tight text-foreground">
+                {title}
+              </h2>
+              <p className="mt-0.5">{text}</p>
+            </li>
+          ))}
+        </ul>
       </main>
 
       <SiteFooter />

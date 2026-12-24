@@ -1,3 +1,4 @@
+import { CommandBlock } from "@/components/command-block";
 import type { Guide } from "@/lib/guides-types";
 import { CodeBlock, TableScroll } from "@/lib/guides-ui";
 import Link from "next/link";
@@ -134,7 +135,9 @@ export const agentSkillsVsMcp: Guide = {
             output, or as a remote service over HTTP. Adding a remote one to
             Claude Code is one command:
           </p>
-          <CodeBlock>{`claude mcp add --transport http notion https://mcp.notion.com/mcp`}</CodeBlock>
+          <div className="my-6">
+            <CommandBlock>{`claude mcp add --transport http notion https://mcp.notion.com/mcp`}</CommandBlock>
+          </div>
         </>
       ),
     },
