@@ -1,11 +1,13 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
+import { ENGLISH_FOR_CHINESE } from "./chinese-terms";
 import {
   asksForAnySkill,
   closestMatch,
   githubPath,
   likePattern,
+  nameDistance,
   namePatterns,
   searchFilter,
   searchWords,
@@ -122,6 +124,35 @@ describe("a search in Chinese", () => {
     expect(searchWords("codex 写 小说 skill")).toEqual(["小说"]);
     // Without "skill" the program may be what is asked about.
     expect(searchWords("claude 教程")).toEqual(["claude", "教程"]);
+  });
+
+  it("reaches every listed word, whole", () => {
+    for (const word of Object.keys(ENGLISH_FOR_CHINESE)) {
+      expect(searchWords(word)).toEqual([word]);
+    }
+  });
+
+  it("also asks for the English words, and knows a name that is just them", () => {
+    const { params } = new PgDialect().sqlToQuery(searchFilter("前端设计")!);
+    expect(params).toContain("%前端%");
+    expect(params).toContain("%frontend%");
+    expect(params).toContain("%design%");
+    const whole = new RegExp(namePatterns("前端设计").whole, "i");
+    expect(whole.test("frontend-design")).toBe(true);
+    expect(whole.test("frontend-designer")).toBe(true);
+    expect(whole.test("frontend-design-review")).toBe(false);
+    const paper = new RegExp(namePatterns("论文").whole, "i");
+    expect(paper.test("papers")).toBe(true);
+    expect(paper.test("paperclip")).toBe(false);
+  });
+
+  it("puts two words side by side before the same words apart", () => {
+    const paramsOf = (query: string) =>
+      new PgDialect().sqlToQuery(nameDistance(query)).params;
+    expect(paramsOf("数据分析")).toContain("%数据分析%");
+    expect(paramsOf("claude 数据 分析 skill")).toContain("%数据分析%");
+    expect(paramsOf("写作")).not.toContain("%写作%");
+    expect(paramsOf("data analysis")).not.toContain("%dataanalysis%");
   });
 
   it("asks for any skill when it names no subject", () => {

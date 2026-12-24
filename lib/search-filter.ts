@@ -1,5 +1,6 @@
 import { reposTable, skillsTable } from "@/db/schema";
-import { and, arrayOverlaps, ilike, or, sql } from "drizzle-orm";
+import { ENGLISH_FOR_CHINESE } from "@/lib/chinese-terms";
+import { and, arrayOverlaps, gte, ilike, or, sql } from "drizzle-orm";
 
 // The LIKE pattern for text that contains the query. In a pattern % and _ are
 // wildcards and \ escapes them, so all three are escaped in the query. A space
@@ -127,6 +128,18 @@ export function singular(word: string) {
   return word.length > 4 ? word.replace(/(?<=[^\W\daijsu])s$/i, "") : word;
 }
 
+// What may follow the English for a Chinese word in a skill's name: "optimiz"
+// is the beginning of "optimizer", "paper" is not that of "paperclip".
+const ENGLISH_ENDING =
+  "(s|e|es|ed|ers?|ors?|ing|ions?|ations?|ments?|ements?|ure|y|i[sz](e|er|ation)|ial|sis|sts?|tics|ging|ger)?";
+
+// Dozens of repositories have a "code-review". With this many stars one leads
+// the skills in Chinese; all of them would fill the first page.
+const WELL_KNOWN_STARS = 50_000;
+
+const englishFor = (word: string) =>
+  Object.hasOwn(ENGLISH_FOR_CHINESE, word) ? ENGLISH_FOR_CHINESE[word] : [];
+
 // Text in the name or the description, or a whole tag.
 const holds = (text: string) => {
   const pattern = likePattern(text);
@@ -182,13 +195,17 @@ export function searchFilter(query: string) {
     return or(holds(query), isFrom(path));
   }
   const words = searchWords(query);
-  if (words[0] === query) {
+  if (words[0] === query && !englishFor(query).length) {
     return holds(query);
   }
   return or(
     and(
       ...words.map((word) =>
-        or(...[...new Set([word, singular(word)])].map(holds))
+        or(
+          ...[...new Set([word, singular(word), ...englishFor(word)])].map(
+            holds
+          )
+        )
       )
     ),
     arrayOverlaps(skillsTable.tags, tagSpellings(query))
@@ -197,7 +214,9 @@ export function searchFilter(query: string) {
 
 // The matches to list first: the query as it was typed, or a name with all of
 // its words; for a repository its skills, or the one skill the query names.
-// Undefined for any other single word, which every match holds as typed.
+// In Chinese, the skills that say it in Chinese and well-known ones with just
+// its English name; the others in English follow. Undefined for any other
+// single word, which every match holds as typed.
 export function closestMatch(query: string) {
   const path = githubPath(query);
   if (path?.repo) {
@@ -209,6 +228,17 @@ export function closestMatch(query: string) {
     );
   }
   const words = searchWords(query);
+  if (words.some((word) => englishFor(word).length > 0)) {
+    return or(
+      holds(query),
+      and(...words.map(holds)),
+      and(
+        skillsTable.indexable,
+        gte(reposTable.stars, WELL_KNOWN_STARS),
+        sql`${skillsTable.name} ~* ${namePatterns(query).whole}`
+      )
+    );
+  }
   if (words[0] === query) {
     return undefined;
   }
@@ -226,12 +256,20 @@ export function closestMatch(query: string) {
 // nothing else, and for one that holds each of them as a whole word: "canva"
 // is a word of "canva-agent-guide", not of "canvas-design".
 export function namePatterns(query: string) {
+  const escaped = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "\\$&");
   const words = searchWords(query)
     .flatMap((word) => word.split(/\s+/))
     .map((word) => {
+      const english = englishFor(word);
+      if (english.length > 0) {
+        const forms = english.map(
+          (term) =>
+            `${term.split(" ").map(escaped).join("[^a-z0-9]+")}${ENGLISH_ENDING}`
+        );
+        return `(${[word, ...forms].join("|")})`;
+      }
       const stem = singular(word);
-      const pattern = stem.replace(/[^\p{L}\p{N}]/gu, "\\$&");
-      return stem === word ? pattern : `${pattern}s?`;
+      return stem === word ? escaped(stem) : `${escaped(stem)}s?`;
     });
   return {
     whole: `^${words.join("[^a-z0-9]+")}$`,
@@ -240,12 +278,16 @@ export function namePatterns(query: string) {
 }
 
 // How near a skill's name is to the query: 0 when it is the query, 1 when it
-// holds every word, 2 otherwise.
+// holds every word, 2 otherwise. Few names are in Chinese, so there a skill
+// that holds the words side by side counts as 1 too: 数据分析 is a subject, 数据
+// and 分析 in two sentences may be anything.
 export function nameDistance(query: string) {
   const { whole, words } = namePatterns(query);
+  const isPhrase = HAN.test(query) && words.length > 1;
   return sql<number>`case
     when ${skillsTable.name} ~* ${whole} then 0
     when ${and(...words.map((word) => sql`${skillsTable.name} ~* ${word}`))} then 1
+    ${isPhrase ? sql`when ${holds(searchWords(query).join(""))} then 1` : sql``}
     else 2
   end`;
 }
