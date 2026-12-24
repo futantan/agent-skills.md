@@ -33,11 +33,19 @@ const isFiller = (word: string | undefined) =>
 
 // The words of a query that a skill has to hold. "skill" is one of them in
 // "skill creator", not in "trading skill" or "skill for pull requests". Next
-// to "skill", Claude is the program that runs it: "claude trading skill" asks
-// for trading.
+// to "skill", Claude and Codex are the programs that run it: "claude trading
+// skill" asks for trading, and so do "best trading skills" and "agent skills
+// for trading".
 export function searchWords(query: string) {
-  const task = /\bskills?\b/i.test(query)
-    ? query.replace(/\bclaude( code)?\b/gi, " ")
+  const isForSkills = /\bskills?\b/i.test(query);
+  const asked = isForSkills
+    ? query.replace(/^best\s+(?!practices?\b)/i, "")
+    : query;
+  const task = isForSkills
+    ? asked
+        .replace(/\bclaude( code)?\b/gi, " ")
+        .replace(/\bcodex(?=\s+skills?\b)/gi, " ")
+        .replace(/^\s*agent(?=\s+skills?\b)/i, " ")
     : query;
   const words = task.trim().split(/\s+/);
   const kept = words.filter(
@@ -46,7 +54,13 @@ export function searchWords(query: string) {
       !isFiller(word) &&
       !(/^skills?$/i.test(word) && isFiller(words[index + 1]))
   );
-  return kept.length > 0 ? [...new Set(kept)] : [query];
+  return kept.length > 0 ? [...new Set(kept)] : [asked];
+}
+
+// "engineers" as "engineer", so that a description with either is found. Short
+// words and endings that are seldom a plural stay: "aws", "canvas", "nextjs".
+export function singular(word: string) {
+  return word.length > 4 ? word.replace(/(?<=[^\W\daijsu])s$/i, "") : word;
 }
 
 // Text in the name or the description, or a whole tag.
@@ -104,11 +118,15 @@ export function searchFilter(query: string) {
     return or(holds(query), isFrom(path));
   }
   const words = searchWords(query);
-  if (words.length === 1) {
-    return holds(words[0]);
+  if (words[0] === query) {
+    return holds(query);
   }
   return or(
-    and(...words.map(holds)),
+    and(
+      ...words.map((word) =>
+        or(...[...new Set([word, singular(word)])].map(holds))
+      )
+    ),
     arrayOverlaps(skillsTable.tags, tagSpellings(query))
   );
 }
@@ -132,7 +150,11 @@ export function closestMatch(query: string) {
   }
   return or(
     holds(query),
-    and(...words.map((word) => ilike(skillsTable.name, likePattern(word))))
+    and(
+      ...words.map((word) =>
+        ilike(skillsTable.name, likePattern(singular(word)))
+      )
+    )
   );
 }
 
@@ -142,7 +164,11 @@ export function closestMatch(query: string) {
 export function namePatterns(query: string) {
   const words = searchWords(query)
     .flatMap((word) => word.split(/\s+/))
-    .map((word) => word.replace(/[^\p{L}\p{N}]/gu, "\\$&"));
+    .map((word) => {
+      const stem = singular(word);
+      const pattern = stem.replace(/[^\p{L}\p{N}]/gu, "\\$&");
+      return stem === word ? pattern : `${pattern}s?`;
+    });
   return {
     whole: `^${words.join("[^a-z0-9]+")}$`,
     words: words.map((word) => `(^|[^a-z0-9])${word}([^a-z0-9]|$)`),

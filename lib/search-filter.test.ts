@@ -8,6 +8,7 @@ import {
   namePatterns,
   searchFilter,
   searchWords,
+  singular,
   tagSpellings,
 } from "./search-filter";
 
@@ -77,6 +78,16 @@ describe("searchWords", () => {
     expect(searchWords("claude skills")).toEqual(["claude skills"]);
   });
 
+  it("drops best, and Codex or agent before skill", () => {
+    expect(searchWords("best claude skills for coding")).toEqual(["coding"]);
+    expect(searchWords("codex skills for games")).toEqual(["games"]);
+    expect(searchWords("agent skills for research")).toEqual(["research"]);
+    // Here they are part of what is asked for.
+    expect(searchWords("best practices skill")).toEqual(["best", "practices"]);
+    expect(searchWords("skill for agent teams")).toEqual(["agent", "teams"]);
+    expect(searchWords("codex review")).toEqual(["codex", "review"]);
+  });
+
   it("keeps skill where it is part of the name", () => {
     expect(searchWords("skill creator")).toEqual(["skill", "creator"]);
   });
@@ -84,6 +95,20 @@ describe("searchWords", () => {
   it("keeps a query made of dropped words only", () => {
     expect(searchWords("skills")).toEqual(["skills"]);
     expect(searchWords("find skills")).toEqual(["find skills"]);
+    expect(searchWords("agent skills")).toEqual(["agent skills"]);
+    expect(searchWords("best claude skills")).toEqual(["claude skills"]);
+  });
+});
+
+describe("singular", () => {
+  it("takes the plural s off", () => {
+    expect(singular("engineers")).toBe("engineer");
+    expect(singular("Videos")).toBe("Video");
+  });
+
+  it("leaves words that end in s without being a plural", () => {
+    for (const word of ["aws", "canvas", "css", "nextjs", "redis", "business"])
+      expect(singular(word)).toBe(word);
   });
 });
 
@@ -152,6 +177,16 @@ describe("githubPath", () => {
   });
 });
 
+describe("searchFilter for a plural", () => {
+  it("also asks for the singular, but not when it is all that was typed", () => {
+    const paramsOf = (query: string) =>
+      new PgDialect().sqlToQuery(searchFilter(query)!).params;
+    expect(paramsOf("network engineers")).toContain("%engineer%");
+    expect(paramsOf("network engineers")).toContain("%engineers%");
+    expect(paramsOf("engineers")).not.toContain("%engineer%");
+  });
+});
+
 describe("closestMatch", () => {
   it("lists nothing first for a single word", () => {
     expect(closestMatch("pdf")).toBeUndefined();
@@ -162,7 +197,7 @@ describe("closestMatch", () => {
       closestMatch("pdf for forms")!
     );
     expect(params[0]).toBe("%pdf_for_forms%");
-    expect(params.slice(3)).toEqual(["%pdf%", "%forms%"]);
+    expect(params.slice(3)).toEqual(["%pdf%", "%form%"]);
   });
 });
 
@@ -188,6 +223,12 @@ describe("namePatterns", () => {
   it("takes the words of a name whole", () => {
     expect(matches("canva skill", "canva-agent-guide").words).toBe(true);
     expect(matches("canva skill", "canvas-design").words).toBe(false);
+  });
+
+  it("takes a plural and its singular for one word", () => {
+    expect(matches("data engineers", "data-engineer").whole).toBe(true);
+    expect(matches("data engineers", "data-engineers").whole).toBe(true);
+    expect(matches("data engineers", "data-engineering").words).toBe(false);
   });
 
   it("reads the signs in a query as themselves", () => {
