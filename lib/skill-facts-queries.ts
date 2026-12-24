@@ -1,5 +1,6 @@
 import { db } from "@/db";
 import { reposTable, skillsTable } from "@/db/schema";
+import { respelledSkillId } from "@/lib/skill-seo";
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 
 // When the stored SKILL.md was fetched from GitHub: the facts on a skill page
@@ -16,12 +17,8 @@ export async function fetchBodyFetchedAt(skillId: string) {
 }
 
 // The skills an owner publishes in other repositories than the given one, and
-// that are still there. A skill removed from a repository is looked up among
-// them: an owner who moved a skill keeps its name.
-export async function fetchOwnerSkillsElsewhere(
-  repoOwner: string,
-  repoUrl: string
-) {
+// that are still there.
+async function fetchOwnerSkillsElsewhere(repoOwner: string, repoUrl: string) {
   return db
     .select({
       id: skillsTable.id,
@@ -38,4 +35,25 @@ export async function fetchOwnerSkillsElsewhere(
         isNull(skillsTable.goneAt)
       )
     );
+}
+
+// Where a skill removed from its repository has gone: the id of the living
+// skill of the same name that its owner publishes in another repository, an
+// indexable one first; null when none or several fit. An owner who moves a
+// skill keeps its name. An indexable page has not moved: it stays where its
+// readers find it.
+export async function findMovedSkillId(skill: {
+  name: string;
+  goneAt: Date | null;
+  indexable: boolean;
+  repoOwner: string | null;
+  repoUrl: string | null;
+}) {
+  if (!skill.goneAt || skill.indexable || !skill.repoOwner || !skill.repoUrl) {
+    return null;
+  }
+  return respelledSkillId(
+    skill.name,
+    await fetchOwnerSkillsElsewhere(skill.repoOwner, skill.repoUrl)
+  );
 }
