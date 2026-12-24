@@ -10,8 +10,11 @@ const webServerLimits =
         max: 10,
         // An idle connection stays open, so a request after a quiet spell
         // does not wait for a new one to be set up; the pool's default
-        // closes it after ten seconds.
-        idleTimeoutMillis: 0,
+        // closes it after ten seconds. Only in production: `next dev` builds
+        // a new pool at every hot reload and drops the old one unclosed, so
+        // connections that never close add up until the database refuses
+        // everyone, the live site included.
+        idleTimeoutMillis: process.env.NODE_ENV === "production" ? 0 : 10_000,
         // The network between the server and the database forgets a
         // connection that is silent for 15 minutes. Probes after 30 idle
         // seconds keep it known.
