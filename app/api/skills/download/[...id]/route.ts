@@ -62,7 +62,14 @@ export async function POST(_request: Request, context: RouteContext) {
     .leftJoin(skillsTable, eq(skillsTable.id, `${repoId}/${skillDir}`))
     .where(eq(reposTable.id, repoId))
     .limit(1);
-  const basePath = resolveSkillsPath(repoRow?.skillsPath);
+  // The site's GitHub token is spent only on repositories it lists.
+  if (!repoRow) {
+    return NextResponse.json(
+      { error: "Repository is not listed." },
+      { status: 404 }
+    );
+  }
+  const basePath = resolveSkillsPath(repoRow.skillsPath);
   const configuredPrefix = joinSkillsPath(basePath, skillDir);
 
   try {

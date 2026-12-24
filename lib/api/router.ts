@@ -542,7 +542,11 @@ const skillTree = os
       .from(reposTable)
       .where(eq(reposTable.id, repoId))
       .limit(1);
-    const basePath = resolveSkillsPath(repoRow?.skillsPath);
+    // The site's GitHub token is spent only on repositories it lists.
+    if (!repoRow) {
+      throw new Error("Repository is not listed.");
+    }
+    const basePath = resolveSkillsPath(repoRow.skillsPath);
     const configuredPrefix = joinSkillsPath(basePath, skillDir);
     try {
       const entries = await fetchRepoTree(owner, repo, token);
@@ -584,7 +588,10 @@ const skillFile = os
       .from(reposTable)
       .where(eq(reposTable.id, repoId))
       .limit(1);
-    const basePath = resolveSkillsPath(repoRow?.skillsPath);
+    if (!repoRow) {
+      throw new Error("Repository is not listed.");
+    }
+    const basePath = resolveSkillsPath(repoRow.skillsPath);
     const configuredPrefix = joinSkillsPath(basePath, skillDir);
     const configuredPrefixWithSlash = configuredPrefix
       ? `${configuredPrefix}/`
