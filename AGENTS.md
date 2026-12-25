@@ -26,7 +26,7 @@
 - `pnpm build` creates a production build.
 - `pnpm start` serves the production build locally.
 - `pnpm lint` runs Oxlint with the rules of the Next.js ESLint config, listed in `.oxlintrc.json`.
-- `pnpm format` formats the repo using Prettier.
+- `pnpm format` formats the repo with Oxfmt (`.oxfmtrc.json`).
 - `pnpm db:generate` creates Drizzle migration files from schema changes.
 - `pnpm db:migrate` applies migrations to the target database.
 - `pnpm db:push` pushes schema changes directly to the database.
