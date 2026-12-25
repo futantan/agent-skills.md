@@ -1,7 +1,8 @@
 import { db } from "@/db";
 import { reposTable, skillsTable } from "@/db/schema";
-import { fetchIndexableRepos, isListedSkill } from "@/lib/browse-queries";
+import { fetchIndexableRepos } from "@/lib/browse-queries";
 import { oneLine } from "@/lib/collections";
+import { isListedSkill } from "@/lib/listed-skill";
 import {
   countCopies,
   countRepositories,

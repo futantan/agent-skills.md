@@ -14,6 +14,7 @@ import {
   summarizeCopies,
 } from "@/lib/author-showcase";
 import { byIndexableSkills, indexableFirstWindow } from "@/lib/indexable-first";
+import { isListedSkill } from "@/lib/listed-skill";
 import {
   COPY_REPOS_SHOWN,
   currentRepoId,
@@ -48,11 +49,6 @@ const buildCategoryMatch = (normalizedCategory: string) =>
 
 // Written as the partial index on indexable skills states it.
 const isIndexable = sql`${skillsTable.indexable}`;
-
-// What the pages and counts of a repository or an author hold: the skills
-// still in their repository, and the removed ones that stay indexable because
-// readers still reach them.
-export const isListedSkill = sql`(${skillsTable.goneAt} is null or ${skillsTable.indexable})`;
 
 export const AUTHORS_PAGE_SIZE = 100;
 

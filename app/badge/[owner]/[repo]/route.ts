@@ -6,7 +6,8 @@ import {
   pickBadgeRepo,
   skillCountLabel,
 } from "@/lib/badge";
-import { isListedSkill, repoPageId } from "@/lib/browse-queries";
+import { repoPageId } from "@/lib/browse-queries";
+import { isListedSkill } from "@/lib/listed-skill";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
