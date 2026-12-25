@@ -8,7 +8,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SkillFilesExplorer } from "@/components/skill-files-explorer";
 import { client } from "@/lib/api/orpc";
+import { authorPath } from "@/lib/author-showcase";
 import {
+  fetchAuthorPage,
   fetchIndexableRepos,
   fetchRepoPage,
   repoPageId,
@@ -128,6 +130,21 @@ export default async function SkillDetailPage({
   const skill = await fetchSkill(normalizedId);
 
   if (!skill) {
+    // An address cut short names a repository or an owner, not a skill: their
+    // own pages answer for it.
+    const parts = normalizedId.split("/").filter(Boolean);
+    if (parts.length === 2) {
+      const cutRepoPage = await fetchRepoPage(parts.join("/"));
+      if (cutRepoPage && cutRepoPage.skills.length > 0) {
+        permanentRedirect(repoPath(await repoPageId(cutRepoPage.repo)));
+      }
+    }
+    if (parts.length === 1) {
+      const author = await fetchAuthorPage(parts[0]);
+      if (author) {
+        permanentRedirect(authorPath(author.slug));
+      }
+    }
     const repoId = repoIdOfSkill(normalizedId);
     const repoPage = repoId ? await fetchRepoPage(repoId) : null;
     if (repoId && repoPage && repoPage.skills.length > 0) {
