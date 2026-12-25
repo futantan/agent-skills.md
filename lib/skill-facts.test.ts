@@ -556,6 +556,14 @@ describe("skillAnswer", () => {
     expect(text).not.toContain("npx skills add");
   });
 
+  it("sends no one to GitHub for a removed skill without a stored copy", () => {
+    expect(
+      answer({ repoLicense: "NOASSERTION" }, { installCommand: null })
+    ).toBe(
+      "demo is an agent skill published on GitHub in acme/skills. This directory stores no copy of its SKILL.md. It has since been removed from that repository, so the command that installed it no longer works."
+    );
+  });
+
   it("leaves out what is unknown: no body, license, star or copy", () => {
     expect(answer({ repoLicense: "NOASSERTION" })).toBe(
       "demo is an agent skill published on GitHub in acme/skills. This directory stores no copy of its SKILL.md, so read the file on GitHub before you install. Install it with npx skills add acme/skills --skill demo."

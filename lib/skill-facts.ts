@@ -661,9 +661,17 @@ const countInWords = (value: number, singular: string) =>
 const UNSPACED_LETTER =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/gu;
 
-function answerContents({ body }: SkillFactsInput, facts: SkillFacts) {
+// removed: the skill is gone from its repository, so there is no file on
+// GitHub to send the reader to and nothing to install.
+function answerContents(
+  { body }: SkillFactsInput,
+  facts: SkillFacts,
+  removed: boolean
+) {
   if (!body) {
-    return "This directory stores no copy of its SKILL.md, so read the file on GitHub before you install.";
+    return removed
+      ? "This directory stores no copy of its SKILL.md."
+      : "This directory stores no copy of its SKILL.md, so read the file on GitHub before you install.";
   }
   if (!facts.body) {
     return "Its SKILL.md has frontmatter and no instructions below it.";
@@ -760,7 +768,7 @@ export function skillAnswer({
 }: SkillAnswerInput) {
   const starred = stars > 0 ? ` (${count(stars, "star")})` : "";
   const intro = `${skill.name} is an agent skill published on GitHub in ${repo}${starred}.`;
-  const contents = answerContents(skill, facts);
+  const contents = answerContents(skill, facts, !installCommand);
   const license = answerLicense(skill, facts);
   const needs = answerNeeds(facts);
   let copies = "";
