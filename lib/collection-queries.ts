@@ -7,11 +7,16 @@ import {
   repositoriesWithMore,
 } from "@/lib/collections";
 import { isListedSkill } from "@/lib/listed-skill";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { unstable_cache } from "next/cache";
 
 const COLLECTIONS_REVALIDATE_SECONDS = 3600;
 const MORE_REPOSITORIES_SHOWN = 6;
+
+// The skill a copy is a copy of, and its repository.
+const original = alias(skillsTable, "original");
+const originalRepos = alias(reposTable, "original_repos");
 
 // Every skill some collection matches, read once for all collection pages:
 // the rules run here over the indexable skills, then the matched ones get
@@ -56,13 +61,24 @@ const fetchCollectionCandidates = unstable_cache(
         })
         .from(skillsTable)
         .where(inArray(skillsTable.id, ids)),
+      // Counted as on the skill's own page: the other repositories that
+      // carry a copy, by address, so a renamed repository counts once.
       db
         .select({
           id: sql<string>`${skillsTable.canonicalSkillId}`,
-          copies: sql<number>`count(*)::int`,
+          copies: sql<number>`count(distinct ${reposTable.url})::int`,
         })
         .from(skillsTable)
-        .where(and(inArray(skillsTable.canonicalSkillId, ids), isListedSkill))
+        .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
+        .innerJoin(original, eq(original.id, skillsTable.canonicalSkillId))
+        .innerJoin(originalRepos, eq(originalRepos.id, original.repoId))
+        .where(
+          and(
+            inArray(skillsTable.canonicalSkillId, ids),
+            isListedSkill,
+            ne(reposTable.url, originalRepos.url)
+          )
+        )
         .groupBy(skillsTable.canonicalSkillId),
     ]);
     const wordsById = new Map(sizes.map(({ id, words }) => [id, words]));
@@ -74,7 +90,7 @@ const fetchCollectionCandidates = unstable_cache(
       copies: copiesById.get(skill.id) ?? 0,
     }));
   },
-  ["collections:candidates:listed-copies"],
+  ["collections:candidates:copy-repositories"],
   { revalidate: COLLECTIONS_REVALIDATE_SECONDS }
 );
 
