@@ -25,7 +25,7 @@
 - `pnpm dev` runs the Next.js dev server with hot reload.
 - `pnpm build` creates a production build.
 - `pnpm start` serves the production build locally.
-- `pnpm lint` runs ESLint with the Next.js config.
+- `pnpm lint` runs Oxlint with the rules of the Next.js ESLint config, listed in `.oxlintrc.json`.
 - `pnpm format` formats the repo using Prettier.
 - `pnpm db:generate` creates Drizzle migration files from schema changes.
 - `pnpm db:migrate` applies migrations to the target database.
@@ -41,7 +41,7 @@
 
 - TypeScript is used throughout; keep components in `.tsx` and helpers in `.ts`.
 - Prefer kebab-case filenames for components (e.g., `site-header.tsx`) and PascalCase for component exports.
-- Run `pnpm format` before committing; linting uses `eslint.config.mjs`.
+- Run `pnpm format` before committing.
 - Tailwind CSS is used for styling; global styles live in `app/globals.css`.
 
 ## Testing Guidelines
