@@ -135,7 +135,10 @@ export default async function SkillDetailPage({
     const parts = normalizedId.split("/").filter(Boolean);
     if (parts.length === 2) {
       const cutRepoPage = await fetchRepoPage(parts.join("/"));
-      if (cutRepoPage && cutRepoPage.skills.length > 0) {
+      if (
+        cutRepoPage &&
+        cutRepoPage.skills.length + cutRepoPage.removedSkills > 0
+      ) {
         permanentRedirect(repoPath(await repoPageId(cutRepoPage.repo)));
       }
     }

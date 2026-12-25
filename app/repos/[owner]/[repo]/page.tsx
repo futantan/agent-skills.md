@@ -28,6 +28,12 @@ const FACT = "inline-flex items-center gap-1.5";
 const FACT_LINK =
   "underline decoration-line underline-offset-4 transition-colors hover:text-brand hover:decoration-brand/50";
 
+// The skills the directory listed that the repository no longer holds.
+const removedSkillsNote = (count: number) =>
+  count === 1
+    ? "1 skill listed here before has been removed from the repository."
+    : `${count.toLocaleString("en-US")} skills listed here before have been removed from the repository.`;
+
 type RepoPageProps = {
   params: Promise<{ owner: string; repo: string }>;
 };
@@ -36,7 +42,8 @@ async function loadRepo({ params }: RepoPageProps) {
   const { owner, repo } = await params;
   const repoId = decodeURIComponent(`${owner}/${repo}`);
   const page = await fetchRepoPage(repoId);
-  if (!page || page.skills.length === 0) {
+  // A repository whose skills were all removed keeps its page, to say so.
+  if (!page || page.skills.length + page.removedSkills === 0) {
     return null;
   }
 
@@ -63,7 +70,10 @@ export async function generateMetadata(
   return {
     ...pageMetadata({
       title: `${repo.id} agent skills`,
-      description: `${listed.length} agent skills from ${repo.id} on GitHub. Read each SKILL.md in full and install with npx skills add ${repo.id}.`,
+      description:
+        listed.length > 0
+          ? `${listed.length} agent ${listed.length === 1 ? "skill" : "skills"} from ${repo.id} on GitHub. Read each SKILL.md in full and install with npx skills add ${repo.id}.`
+          : `The agent skills this directory listed from ${repo.id} have been removed from the repository on GitHub.`,
       path,
     }),
     ...(isIndexable
@@ -78,7 +88,7 @@ export default async function RepoPage(props: RepoPageProps) {
     notFound();
   }
 
-  const { repo, authorSlug, listed, totalSkills } = page;
+  const { repo, authorSlug, listed, totalSkills, removedSkills } = page;
 
   // The old name of a renamed repository leads to the page under its new one.
   const pageId = await repoPageId(repo);
@@ -100,11 +110,13 @@ export default async function RepoPage(props: RepoPageProps) {
             { name: repo.id, path: repoPath(repo.id) },
           ]}
         />
-        <JsonLd
-          data={itemListJsonLd(
-            listed.map(({ id, name }) => ({ name, path: skillPath(id) }))
-          )}
-        />
+        {listed.length > 0 ? (
+          <JsonLd
+            data={itemListJsonLd(
+              listed.map(({ id, name }) => ({ name, path: skillPath(id) }))
+            )}
+          />
+        ) : null}
 
         <header>
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -122,9 +134,18 @@ export default async function RepoPage(props: RepoPageProps) {
             </PageTitle>
           </div>
           <p className="mt-5 max-w-[68ch] text-base leading-7 text-foreground/80 sm:text-[17px]">
-            {listed.length} agent {listed.length === 1 ? "skill" : "skills"}
-            {repo.ownerName ? ` from ${repo.ownerName}` : ""}, each with its
-            full SKILL.md and an install command.
+            {listed.length > 0 ? (
+              <>
+                {listed.length} agent {listed.length === 1 ? "skill" : "skills"}
+                {repo.ownerName ? ` from ${repo.ownerName}` : ""}, each with its
+                full SKILL.md and an install command.
+              </>
+            ) : (
+              <>
+                {removedSkillsNote(removedSkills)} Nothing here can be installed
+                from it any more.
+              </>
+            )}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-foreground/80 tabular-nums">
             <span className={FACT}>
@@ -160,40 +181,49 @@ export default async function RepoPage(props: RepoPageProps) {
           </div>
         </header>
 
-        <section className="mt-8 max-w-3xl">
-          <h2 className="mb-3 font-display text-lg font-semibold tracking-tight wrap-anywhere text-foreground">
-            Install skills from {repo.id}
-          </h2>
-          <CodeBlockCommand
-            __bun__={installCommands.bun}
-            __npm__={installCommands.npm}
-            __pnpm__={installCommands.pnpm}
-            __yarn__={installCommands.yarn}
-          />
-        </section>
+        {listed.length > 0 ? (
+          <>
+            <section className="mt-8 max-w-3xl">
+              <h2 className="mb-3 font-display text-lg font-semibold tracking-tight wrap-anywhere text-foreground">
+                Install skills from {repo.id}
+              </h2>
+              <CodeBlockCommand
+                __bun__={installCommands.bun}
+                __npm__={installCommands.npm}
+                __pnpm__={installCommands.pnpm}
+                __yarn__={installCommands.yarn}
+              />
+            </section>
 
-        <section className="pt-14">
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-            Skills in this repository
-          </h2>
-          <div className="mt-5">
-            <RepoSkillList skills={listed} />
-          </div>
-          {unlisted > 0 ? (
-            <p className="mt-6 text-sm text-muted-foreground">
-              {unlisted.toLocaleString("en-US")} more skills from this
-              repository are not shown here.{" "}
-              <IntentLink
-                className="font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand"
-                href={repoSkillsPath(repo.id)}
-              >
-                Show all {totalSkills.toLocaleString("en-US")} skills
-              </IntentLink>
-            </p>
-          ) : null}
-        </section>
+            <section className="pt-14">
+              <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                Skills in this repository
+              </h2>
+              <div className="mt-5">
+                <RepoSkillList skills={listed} />
+              </div>
+              {unlisted > 0 ? (
+                <p className="mt-6 text-sm text-muted-foreground">
+                  {unlisted.toLocaleString("en-US")} more skills from this
+                  repository are not shown here.{" "}
+                  <IntentLink
+                    className="font-semibold text-foreground underline decoration-brand/50 underline-offset-4 transition-colors hover:text-brand"
+                    href={repoSkillsPath(repo.id)}
+                  >
+                    Show all {totalSkills.toLocaleString("en-US")} skills
+                  </IntentLink>
+                </p>
+              ) : null}
+              {removedSkills > 0 ? (
+                <p className="mt-6 text-sm text-muted-foreground">
+                  {removedSkillsNote(removedSkills)}
+                </p>
+              ) : null}
+            </section>
 
-        <RepoBadgeSnippet repoId={repo.id} />
+            <RepoBadgeSnippet repoId={repo.id} />
+          </>
+        ) : null}
       </main>
 
       <SiteFooter />

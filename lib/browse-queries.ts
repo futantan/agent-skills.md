@@ -587,6 +587,10 @@ const repoSkillColumns = {
   indexable: skillsTable.indexable,
 };
 
+// What a repository's page lists: the skills still in the repository, and the
+// removed ones that stay indexable because readers still reach them.
+const isListedInRepo = sql`(${skillsTable.goneAt} is null or ${skillsTable.indexable})`;
+
 // Indexable skills first, so a repo that has any fills the page with them.
 export const fetchRepoPage = unstable_cache(
   async (repoId: string) => {
@@ -613,9 +617,15 @@ export const fetchRepoPage = unstable_cache(
         total: sql<number>`(count(*) over ())::int`,
       })
       .from(skillsTable)
-      .where(eq(skillsTable.repoId, repoId))
+      .where(and(eq(skillsTable.repoId, repoId), isListedInRepo))
       .orderBy(desc(skillsTable.indexable), skillsTable.name, skillsTable.id)
       .limit(REPO_PAGE_SKILL_LIMIT);
+
+    // The skills the directory listed that the repository no longer holds.
+    const [removed] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(skillsTable)
+      .where(and(eq(skillsTable.repoId, repoId), not(isListedInRepo)));
 
     // The limit never cuts indexable skills: a repo with more of them than
     // fit lists them all.
@@ -676,9 +686,10 @@ export const fetchRepoPage = unstable_cache(
         })
       ),
       totalSkills: rows[0]?.total ?? 0,
+      removedSkills: removed?.count ?? 0,
     };
   },
-  ["browse:repo-page:all-indexable:author:copies"],
+  ["browse:repo-page:all-indexable:author:copies:removed"],
   { revalidate: BROWSE_REVALIDATE_SECONDS }
 );
 
@@ -688,11 +699,11 @@ export const fetchRepoSkillsPage = unstable_cache(
     db
       .select(repoSkillColumns)
       .from(skillsTable)
-      .where(eq(skillsTable.repoId, repoId))
+      .where(and(eq(skillsTable.repoId, repoId), isListedInRepo))
       .orderBy(desc(skillsTable.indexable), skillsTable.name, skillsTable.id)
       .limit(REPO_SKILLS_PAGE_SIZE)
       .offset((page - 1) * REPO_SKILLS_PAGE_SIZE),
-  ["browse:repo-skills-page"],
+  ["browse:repo-skills-page:living"],
   { revalidate: BROWSE_REVALIDATE_SECONDS }
 );
 
