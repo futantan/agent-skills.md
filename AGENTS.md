@@ -65,3 +65,4 @@
 - Each commit should be obviously safe to reviewers without running code.
 - Prefer Language Server Protocol (LSP)-powered rename for refactors.
 - For UI work, use the `frontend-design` skill.
+- After an edit, run `pnpm lint`, `pnpm test` and `pnpm exec tsc --noEmit`. Each takes a few seconds and exits non-zero on a failure. All three pass before the work is finished.
