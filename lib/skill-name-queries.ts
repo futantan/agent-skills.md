@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { reposTable, skillsTable } from "@/db/schema";
-import { fetchIndexableRepos } from "@/lib/browse-queries";
+import { fetchIndexableRepos, isListedSkill } from "@/lib/browse-queries";
 import { oneLine } from "@/lib/collections";
 import {
   countCopies,
@@ -34,7 +34,8 @@ const primarySkills = alias(skillsTable, "primary_skills");
 
 // Every name with a page, the name most repositories carry first, each with
 // the skill its page leads with. Read once for the index, the sitemap and the
-// links other pages make to a name.
+// links other pages make to a name. A repository carries a name while the
+// skill is listed: one it removed no longer counts.
 export const fetchSkillNameIndex = unstable_cache(
   async () => {
     const carried = and(
@@ -46,6 +47,7 @@ export const fetchSkillNameIndex = unstable_cache(
         .select({ slug: slugOf, repositories: repositoryCount })
         .from(skillsTable)
         .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
+        .where(isListedSkill)
         .groupBy(slugOf)
         .having(carried),
       // The skills a page could lead with: those with a full page.
@@ -70,6 +72,7 @@ export const fetchSkillNameIndex = unstable_cache(
                 .select({ slug: slugOf.as("slug") })
                 .from(skillsTable)
                 .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
+                .where(isListedSkill)
                 .groupBy(slugOf)
                 .having(carried)
             )
@@ -86,7 +89,9 @@ export const fetchSkillNameIndex = unstable_cache(
           primarySkills,
           eq(primarySkills.id, skillsTable.canonicalSkillId)
         )
-        .where(sql`lower(${primarySkills.name}) = ${slugOf}`)
+        .where(
+          and(sql`lower(${primarySkills.name}) = ${slugOf}`, isListedSkill)
+        )
         .groupBy(primarySkills.id),
     ]);
 
@@ -127,7 +132,7 @@ export const fetchSkillNameIndex = unstable_cache(
         (a, b) => b.repositories - a.repositories || (a.slug < b.slug ? -1 : 1)
       );
   },
-  ["skill-names:index"],
+  ["skill-names:index:listed"],
   { revalidate: SKILL_NAMES_REVALIDATE_SECONDS }
 );
 
@@ -174,7 +179,7 @@ const fetchSkillNameRows = unstable_cache(
       })
       .from(skillsTable)
       .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
-      .where(sql`${slugOf} = ${slug}`);
+      .where(and(sql`${slugOf} = ${slug}`, isListedSkill));
 
     const copies = countCopies(stored);
     const rows = stored.map((row) => ({
@@ -223,7 +228,7 @@ const fetchSkillNameRows = unstable_cache(
       })),
     };
   },
-  ["skill-names:rows"],
+  ["skill-names:rows:listed"],
   { revalidate: SKILL_NAMES_REVALIDATE_SECONDS }
 );
 
@@ -235,10 +240,10 @@ const fetchRepositorySlugs = unstable_cache(
       .selectDistinct({ slug: slugOf })
       .from(skillsTable)
       .innerJoin(reposTable, eq(skillsTable.repoId, reposTable.id))
-      .where(sql`${repositoryOf} = ${repository}`);
+      .where(and(sql`${repositoryOf} = ${repository}`, isListedSkill));
     return rows.map(({ slug }) => slug);
   },
-  ["skill-names:repository-slugs"],
+  ["skill-names:repository-slugs:listed"],
   { revalidate: SKILL_NAMES_REVALIDATE_SECONDS }
 );
 
