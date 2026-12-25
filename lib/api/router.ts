@@ -7,6 +7,7 @@ import {
   fetchFileContent,
   fetchSkillFolder,
 } from "@/lib/github-files";
+import { isListedSkill } from "@/lib/listed-skill";
 import { relatedSkillIndex } from "@/lib/related-skills";
 import { submitRepo } from "@/lib/repos";
 import {
@@ -457,6 +458,8 @@ const skillCopyRepos = os
         and(
           eq(skillsTable.canonicalSkillId, input.id),
           ne(skillsTable.id, input.id),
+          // A repository that removed its copy no longer publishes the skill.
+          isListedSkill,
           input.repoUrl ? ne(reposTable.url, input.repoUrl) : undefined
         )
       )

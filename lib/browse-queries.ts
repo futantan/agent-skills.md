@@ -176,7 +176,7 @@ export const fetchAuthorShowcase = unstable_cache(
         .from(skillsTable)
         .innerJoin(original, eq(original.id, skillsTable.canonicalSkillId))
         .innerJoin(reposTable, eq(reposTable.id, skillsTable.repoId))
-        .where(eq(original.authorSlug, slug)),
+        .where(and(eq(original.authorSlug, slug), isListedSkill)),
     ]);
     if (repoRows.length === 0) {
       return null;
@@ -256,7 +256,7 @@ export const fetchAuthorShowcase = unstable_cache(
       },
     };
   },
-  ["browse:author-showcase:owner-avatar:listed"],
+  ["browse:author-showcase:owner-avatar:listed:copies"],
   { revalidate: AUTHOR_REVALIDATE_SECONDS }
 );
 
@@ -651,6 +651,7 @@ export const fetchRepoPage = unstable_cache(
             skillsTable.canonicalSkillId,
             [...rows, ...moreIndexable].map(({ id }) => id)
           ),
+          isListedSkill,
           ne(reposTable.url, repo.url)
         )
       )
@@ -690,7 +691,7 @@ export const fetchRepoPage = unstable_cache(
       removedSkills: removed?.count ?? 0,
     };
   },
-  ["browse:repo-page:all-indexable:listed-author:copies:removed"],
+  ["browse:repo-page:all-indexable:listed-author:listed-copies:removed"],
   { revalidate: BROWSE_REVALIDATE_SECONDS }
 );
 

@@ -6,7 +6,8 @@ import {
   pickCollectionSkills,
   repositoriesWithMore,
 } from "@/lib/collections";
-import { eq, inArray, sql } from "drizzle-orm";
+import { isListedSkill } from "@/lib/listed-skill";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
 const COLLECTIONS_REVALIDATE_SECONDS = 3600;
@@ -61,7 +62,7 @@ const fetchCollectionCandidates = unstable_cache(
           copies: sql<number>`count(*)::int`,
         })
         .from(skillsTable)
-        .where(inArray(skillsTable.canonicalSkillId, ids))
+        .where(and(inArray(skillsTable.canonicalSkillId, ids), isListedSkill))
         .groupBy(skillsTable.canonicalSkillId),
     ]);
     const wordsById = new Map(sizes.map(({ id, words }) => [id, words]));
@@ -73,7 +74,7 @@ const fetchCollectionCandidates = unstable_cache(
       copies: copiesById.get(skill.id) ?? 0,
     }));
   },
-  ["collections:candidates"],
+  ["collections:candidates:listed-copies"],
   { revalidate: COLLECTIONS_REVALIDATE_SECONDS }
 );
 
