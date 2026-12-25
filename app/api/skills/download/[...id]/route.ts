@@ -56,6 +56,7 @@ export async function POST(_request: Request, context: RouteContext) {
     .select({
       skillsPath: reposTable.skillsPath,
       bodyPath: skillsTable.bodyPath,
+      goneAt: skillsTable.goneAt,
     })
     .from(reposTable)
     .leftJoin(skillsTable, eq(skillsTable.id, `${repoId}/${skillDir}`))
@@ -66,6 +67,14 @@ export async function POST(_request: Request, context: RouteContext) {
     return NextResponse.json(
       { error: "Repository is not listed." },
       { status: 404 }
+    );
+  }
+  // Nor on a skill known to be gone from its repository: there is no folder
+  // to pack.
+  if (repoRow.goneAt) {
+    return NextResponse.json(
+      { error: "Skill was removed from its repository." },
+      { status: 410 }
     );
   }
   const basePath = resolveSkillsPath(repoRow.skillsPath);
