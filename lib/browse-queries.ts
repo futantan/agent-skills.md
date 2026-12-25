@@ -49,6 +49,11 @@ const buildCategoryMatch = (normalizedCategory: string) =>
 // Written as the partial index on indexable skills states it.
 const isIndexable = sql`${skillsTable.indexable}`;
 
+// What the pages and counts of a repository or an author hold: the skills
+// still in their repository, and the removed ones that stay indexable because
+// readers still reach them.
+export const isListedSkill = sql`(${skillsTable.goneAt} is null or ${skillsTable.indexable})`;
+
 export const AUTHORS_PAGE_SIZE = 100;
 
 const indexableSkillCount = sql<number>`count(*) filter (where ${skillsTable.indexable})`;
@@ -68,7 +73,7 @@ const authorNameSql = sql<
 // cache.
 export const fetchAuthorLeaderboard = unstable_cache(
   async () => {
-    const hasAuthor = isNotNull(skillsTable.authorSlug);
+    const hasAuthor = and(isNotNull(skillsTable.authorSlug), isListedSkill);
     const [authors, repoRows] = await Promise.all([
       db
         .select({
@@ -96,7 +101,7 @@ export const fetchAuthorLeaderboard = unstable_cache(
     ]);
     return buildAuthorLeaderboard(authors, repoRows);
   },
-  ["browse:author-leaderboard:owner-avatar"],
+  ["browse:author-leaderboard:owner-avatar:listed"],
   { revalidate: AUTHOR_REVALIDATE_SECONDS }
 );
 
@@ -126,7 +131,7 @@ export const fetchAuthorShowcase = unstable_cache(
     if (!slug || slug.length > 128) {
       return null;
     }
-    const authorMatch = eq(skillsTable.authorSlug, slug);
+    const authorMatch = and(eq(skillsTable.authorSlug, slug), isListedSkill);
     const original = alias(skillsTable, "original");
 
     const [[identity], repoRows, skills, copyRows] = await Promise.all([
@@ -255,7 +260,7 @@ export const fetchAuthorShowcase = unstable_cache(
       },
     };
   },
-  ["browse:author-showcase:owner-avatar"],
+  ["browse:author-showcase:owner-avatar:listed"],
   { revalidate: AUTHOR_REVALIDATE_SECONDS }
 );
 
@@ -587,10 +592,6 @@ const repoSkillColumns = {
   indexable: skillsTable.indexable,
 };
 
-// What a repository's page lists: the skills still in the repository, and the
-// removed ones that stay indexable because readers still reach them.
-const isListedInRepo = sql`(${skillsTable.goneAt} is null or ${skillsTable.indexable})`;
-
 // Indexable skills first, so a repo that has any fills the page with them.
 export const fetchRepoPage = unstable_cache(
   async (repoId: string) => {
@@ -617,7 +618,7 @@ export const fetchRepoPage = unstable_cache(
         total: sql<number>`(count(*) over ())::int`,
       })
       .from(skillsTable)
-      .where(and(eq(skillsTable.repoId, repoId), isListedInRepo))
+      .where(and(eq(skillsTable.repoId, repoId), isListedSkill))
       .orderBy(desc(skillsTable.indexable), skillsTable.name, skillsTable.id)
       .limit(REPO_PAGE_SKILL_LIMIT);
 
@@ -625,7 +626,7 @@ export const fetchRepoPage = unstable_cache(
     const [removed] = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(skillsTable)
-      .where(and(eq(skillsTable.repoId, repoId), not(isListedInRepo)));
+      .where(and(eq(skillsTable.repoId, repoId), not(isListedSkill)));
 
     // The limit never cuts indexable skills: a repo with more of them than
     // fit lists them all.
@@ -667,7 +668,11 @@ export const fetchRepoPage = unstable_cache(
       .select({ slug: sql<string>`${skillsTable.authorSlug}` })
       .from(skillsTable)
       .where(
-        and(eq(skillsTable.repoId, repoId), isNotNull(skillsTable.authorSlug))
+        and(
+          eq(skillsTable.repoId, repoId),
+          isNotNull(skillsTable.authorSlug),
+          isListedSkill
+        )
       )
       .groupBy(skillsTable.authorSlug)
       .orderBy(desc(sql`count(*)`), skillsTable.authorSlug)
@@ -689,7 +694,7 @@ export const fetchRepoPage = unstable_cache(
       removedSkills: removed?.count ?? 0,
     };
   },
-  ["browse:repo-page:all-indexable:author:copies:removed"],
+  ["browse:repo-page:all-indexable:listed-author:copies:removed"],
   { revalidate: BROWSE_REVALIDATE_SECONDS }
 );
 
@@ -699,7 +704,7 @@ export const fetchRepoSkillsPage = unstable_cache(
     db
       .select(repoSkillColumns)
       .from(skillsTable)
-      .where(and(eq(skillsTable.repoId, repoId), isListedInRepo))
+      .where(and(eq(skillsTable.repoId, repoId), isListedSkill))
       .orderBy(desc(skillsTable.indexable), skillsTable.name, skillsTable.id)
       .limit(REPO_SKILLS_PAGE_SIZE)
       .offset((page - 1) * REPO_SKILLS_PAGE_SIZE),

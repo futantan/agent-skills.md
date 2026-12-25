@@ -6,8 +6,8 @@ import {
   pickBadgeRepo,
   skillCountLabel,
 } from "@/lib/badge";
-import { repoPageId } from "@/lib/browse-queries";
-import { eq, inArray, or, sql } from "drizzle-orm";
+import { isListedSkill, repoPageId } from "@/lib/browse-queries";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
 const REVALIDATE_SECONDS = 3600;
@@ -47,9 +47,12 @@ const fetchBadgeRepo = unstable_cache(
       })
       .from(skillsTable)
       .where(
-        inArray(
-          skillsTable.repoId,
-          repos.map(({ id }) => id)
+        and(
+          inArray(
+            skillsTable.repoId,
+            repos.map(({ id }) => id)
+          ),
+          isListedSkill
         )
       )
       .groupBy(skillsTable.repoId);
@@ -64,7 +67,7 @@ const fetchBadgeRepo = unstable_cache(
     const repo = pickBadgeRepo(requestedId, rows);
     return repo ? { repo, rows } : null;
   },
-  ["badge:repo:rows"],
+  ["badge:repo:rows:listed"],
   { revalidate: REVALIDATE_SECONDS }
 );
 

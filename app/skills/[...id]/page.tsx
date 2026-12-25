@@ -272,6 +272,9 @@ export default async function SkillDetailPage({
     url: skill.authorUrl,
     avatarUrl: skill.authorAvatarUrl,
   });
+  // An author's page holds the skills still in their repositories and the
+  // removed ones that stay indexable: only those link to it.
+  const onAuthorPage = !removedOn || skill.indexable;
   // A skill id is its repo id and its name.
   const { sameRepo: sameRepoSkills, otherRepos: otherSkills } = relatedSkills;
 
@@ -479,7 +482,7 @@ export default async function SkillDetailPage({
                     All skills in this repository
                   </IntentLink>
                 </li>
-                {authorSlug && skill.authorName ? (
+                {authorSlug && skill.authorName && onAuthorPage ? (
                   <li>
                     <IntentLink
                       className={SIDE_LINK}
