@@ -19,24 +19,41 @@ const PAGE_KINDS = [
   /^\/authors\/.+/,
 ];
 
+// A page that takes longer was not worth waiting for: the next one may answer.
+const PAGE_TIMEOUT_MS = 120_000;
+
 const seconds = (milliseconds: number) => (milliseconds / 1000).toFixed(1);
 
+// Status 0 stands for a request that got no whole answer: a connection cut
+// on the way must not end the run, the pages after it still need their
+// request.
 async function timed(url: string) {
   const start = performance.now();
-  const response = await fetch(url, { redirect: "manual" });
-  const body = await response.text();
-  return {
-    url,
-    status: response.status,
-    milliseconds: performance.now() - start,
-    body,
-  };
+  const answer = await fetch(url, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+  })
+    .then(async (response) => ({
+      status: response.status,
+      body: await response.text(),
+    }))
+    .catch(() => ({ status: 0, body: "" }));
+  const result = { url, ...answer, milliseconds: performance.now() - start };
+  // Printed as it comes, so a run that is stopped shows how far it got.
+  console.log(
+    `${result.status || "cut"} ${seconds(result.milliseconds).padStart(5)} s ${new URL(url).pathname}`
+  );
+  return result;
 }
 
 async function main() {
   const sitemap = await timed(absoluteUrl("/sitemap.xml"));
   if (sitemap.status !== 200) {
-    throw new Error(`Sitemap answered ${sitemap.status}.`);
+    throw new Error(
+      sitemap.status
+        ? `Sitemap answered ${sitemap.status}.`
+        : "Sitemap did not arrive."
+    );
   }
   const paths = [...sitemap.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
     ([, url]) => new URL(url.replaceAll("&amp;", "&")).pathname
@@ -54,11 +71,6 @@ async function main() {
     results.push(await timed(absoluteUrl(path)));
   }
 
-  for (const { url, status, milliseconds } of results) {
-    console.log(
-      `${status} ${seconds(milliseconds).padStart(5)} s ${new URL(url).pathname}`
-    );
-  }
   const failed = results.filter(({ status }) => status !== 200);
   const total = results.reduce((sum, result) => sum + result.milliseconds, 0);
   console.log(
